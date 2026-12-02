@@ -1,6 +1,6 @@
-# COMP30760 exam notes
+# DS in Python Notes
 
-Searchable open-book notes for COMP30760 Data Science in Python: a jump table from exam wording to recipes, pandas, plotting, modelling, text mining, a worked sample exam and an errors lookup.
+Searchable open-book notes for Data Science in Python: a jump table from exam wording to recipes, pandas, plotting, modelling, text mining, a worked sample exam and an errors lookup.
 
 **Live site:** https://keelanmurphy11.github.io/DataScienceInPythonNotes/
 

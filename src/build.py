@@ -101,7 +101,7 @@ n_sections = len(re.findall(r'<h2 id="sec-', body))
 n_code = body.count('<div class="hl">')
 
 intro = f'''<div class="intro">
-<h1>COMP30760 exam notes</h1>
+<h1>DS in Python Notes</h1>
 <p>Data Science in Python, open-book practical exam. Search for a keyword or an error message, or start with the jump table to go from a question's wording to the recipe.</p>
 <p class="meta">Updated 1 December 2026 &middot; {n_sections} sections &middot; {n_code} code recipes &middot; click any code in a table to copy it</p>
 </div>'''
@@ -113,7 +113,7 @@ ICON_THEME = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 
 page_body = f'''<header class="top">
 <button id="menuBtn" class="iconbtn" type="button" aria-label="Open contents">{ICON_MENU}<span class="lbl">Contents</span></button>
-<a class="brand" href="#start">COMP30760<span> <b>notes</b></span></a>
+<a class="brand" href="#start">DS in Python<span> <b>Notes</b></span></a>
 <div class="search" role="search">{ICON_SEARCH}<input id="q" type="search" placeholder="Search: rolling, crosstab, KeyError, 7.6" autocomplete="off" spellcheck="false" aria-label="Search the notes"><kbd>/</kbd></div>
 <button id="themeBtn" class="iconbtn" type="button" aria-label="Switch light or dark theme">{ICON_THEME}</button>
 </header>
@@ -134,7 +134,7 @@ page_body = f'''<header class="top">
 css = (HERE / "style.css").read_text(encoding="utf-8")
 js = (HERE / "app.js").read_text(encoding="utf-8")
 FONTS = "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600&display=swap"
-TITLE = "COMP30760 Exam Notes"
+TITLE = "DS in Python Notes"
 
 # 2) standalone page for GitHub Pages or any static host
 full = f'''<!doctype html>
@@ -142,7 +142,7 @@ full = f'''<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Open-book exam notes for COMP30760 Data Science in Python: searchable recipes for pandas, plotting, modelling and text mining.">
+<meta name="description" content="Searchable open-book notes for Data Science in Python: searchable recipes for pandas, plotting, modelling and text mining.">
 <title>{TITLE}</title>
 <link rel="stylesheet" href="{FONTS}">
 <style>
