@@ -1,0 +1,493 @@
+=== missing-count | Count missing values (per column and in total)
+topic: prep
+sub: Missing values
+data: raw
+level: Essential
+tags: missing values, count missing, how many nulls, NaN count, isna, isnull, blank cells, empty cells, na per column, null values per column, percentage missing per column
+exam: Count the missing values in each column; Which features have missing values?
+plain: A missing value shows up as `NaN` ("not a number"). `df.isna()` gives a table of True/False, one cell per value, and `.sum()` adds up the Trues for each column. `isnull()` does exactly the same thing.
+step: Number missing in each column
+```python
+df.isna().sum()
+```
+step: Percentage missing in each column
+```python
+(df.isna().mean() * 100).round(2)
+```
+step: Total number of missing cells in the whole table
+```python
+df.isna().sum().sum()
+```
+note: `.mean()` of True/False values is the fraction of Trues, so `mean() * 100` is a percentage.
+note: Only real `NaN` is counted. Placeholders such as `"?"`, `"N/A"` or `""` are text, not NaN, so they are not counted until you convert them. See [[missing-markers]].
+mistake: `df.isna.sum()` (no brackets on `isna`) -> `df.isna().sum()`. Methods need `()`.
+mistake: `df.isna().sum` -> `df.isna().sum()`; without brackets you get the method, not the numbers.
+see: missing-pct-rows, missing-drop, missing-markers, methods-vs-attributes
+
+=== missing-pct-rows | Percentage of rows with missing values, then remove them
+topic: prep
+sub: Missing values
+data: raw
+level: Essential
+tags: percentage of rows with missing values, percent rows missing, how many rows have NaN, rows with at least one missing value, report missing, remove rows with missing values, dropna, any axis=1, no value recorded, percentage of cars with no mileage recorded, share of incomplete rows
+exam: Report the percentage of rows with missing values and remove these rows from the dataset
+plain: Two jobs in the right order. First **measure** (count the rows that have at least one NaN and turn that into a percentage of all rows). Then **remove** them with `dropna()`. Always report the numbers with a label, because a number that is only stored in a variable has not been reported.
+step: 1. Mark each row that has at least one missing value (`axis=1` means "look across the row")
+```python
+has_missing = df.isna().any(axis=1)
+print(has_missing.sum(), "rows have at least one missing value")
+```
+step: 2. Turn that into a percentage of the original number of rows
+```python
+pct = has_missing.mean() * 100
+print(f"{pct:.2f}% of the rows have a missing value")
+```
+step: 3. Remove those rows, keep the result, and check the new size
+```python
+before = len(df)
+df = df.dropna()
+print("rows before:", before, "| rows after:", len(df), "| removed:", before - len(df))
+```
+note: Do step 3 **after** steps 1 and 2. Once the rows are gone you can no longer count them.
+note: `axis=1` across the row, `axis=0` down the column. `any(axis=1)` means "True if any value in this row is NaN".
+md: **[x]%** of the rows ([n] of [N]) contained at least one missing value. I removed them with `dropna()`, leaving **[m]** rows. I treated the result as the cleaned full dataset for the later tasks.
+mistake: `df.dropna()` on its own line -> `df = df.dropna()`; the method returns a new table and does not change `df`.
+mistake: Dividing by the wrong total -> use the row count **before** removal for the percentage.
+see: missing-count, missing-drop, missing-float-why, clean-pipeline
+
+=== missing-drop | Drop rows or columns with missing values (all the options)
+topic: prep
+sub: Missing values
+data: none
+tags: dropna, drop missing, remove rows with nan, remove columns with nan, subset, how all, thresh, delete null rows, drop na in one column
+exam: Remove rows with missing values; Remove rows where fuel_type is missing
+plain: `dropna()` has options for **which** rows or columns to drop. The small table below makes the differences easy to see. Every version returns a new table, so write `df = df.dropna(...)` to keep it.
+```python
+toy = pd.DataFrame({"a": [1, 2, None, 4],
+                    "b": [None, None, None, "x"],
+                    "c": [1, 2, 3, 4]})
+toy
+```
+step: Default: drop any row that has at least one NaN
+```python
+toy.dropna()
+```
+step: Only look at certain columns (keeps rows where `a` is present, even if `b` is missing)
+```python
+toy.dropna(subset=["a"])
+```
+step: Drop a row only if **all** of its values are missing
+```python
+toy.dropna(how="all")
+```
+step: Drop **columns** that contain a NaN (`axis=1`)
+```python
+toy.dropna(axis=1)
+```
+note: `thresh=n` keeps rows that have at least `n` real values. `toy.dropna(thresh=2)`.
+mistake: `df.dropna(inplace=True)` inside a chain, or relying on `inplace` -> prefer `df = df.dropna()`.
+see: missing-pct-rows, missing-fill-mean
+
+=== missing-fill-mean | Fill missing numbers with the mean, median or most common value
+topic: prep
+sub: Missing values
+data: raw
+level: Essential
+tags: fillna, fill missing, replace nan with mean, impute, imputation, fill with median, fill with mode, replace missing values, fill nulls, average fill, df['x'] = df.fillna, fillna on the whole dataframe, fill one column only, df[col] = df.fillna wrong, assign fillna result to the column
+exam: Fill the missing mileage values with the mean; Impute missing values
+plain: Instead of throwing rows away you can **fill** the gaps with a typical value. Use the **mean** for roughly symmetric numbers, the **median** when there are extreme values (it is not pulled by them), and the **mode** (most common value) for categories. Call `fillna` on the **column**, not on the whole table.
+step: Fill one numeric column with its mean
+```python
+print("missing before:", df["mileage"].isna().sum())
+df["mileage"] = df["mileage"].fillna(df["mileage"].mean())
+print("missing after: ", df["mileage"].isna().sum())
+```
+step: Median for skewed data
+```python
+df["sale_amount"] = df["sale_amount"].fillna(df["sale_amount"].median())
+```
+step: Most common value for a text column (`mode()` returns a Series, so take `[0]`)
+```python
+df["fuel_type"] = df["fuel_type"].fillna(df["fuel_type"].mode()[0])
+```
+mistake: `df["mileage"] = df.fillna(df["mileage"].mean())` -> `df["mileage"] = df["mileage"].fillna(df["mileage"].mean())`. Without `["mileage"]` after `df` you are filling the whole table and assigning a table into a column.
+mistake: `df["mileage"].fillna(value)` with no assignment -> save it: `df["mileage"] = ...`
+mistake: `df["col"].fillna(x, inplace=True)` -> may silently do nothing in newer pandas; assign the result instead.
+note: Filling a text column with the mode invents data. Say so in your Markdown, or use `fillna("unknown")`.
+see: missing-fill-group, missing-compare-impute, missing-choose
+
+=== missing-fill-group | Fill missing values using the group average (e.g. per year)
+topic: prep
+sub: Missing values
+data: raw
+tags: fill by group, group mean fill, transform median, fill missing per category, impute within group, fillna groupby transform
+exam: Fill missing mileage using the median mileage of cars from the same year
+plain: A smarter fill: use the typical value of **similar rows**. `groupby(...)["col"].transform("median")` gives every row the median of its own group, then `fillna` uses it only where a value is missing.
+```python
+group_median = df.groupby("year")["mileage"].transform("median")
+df["mileage"] = df["mileage"].fillna(group_median)
+print(df["mileage"].isna().sum(), "still missing")
+```
+note: Rows whose `year` is itself missing have no group, so they stay NaN. Fill those with the overall median afterwards: `df["mileage"] = df["mileage"].fillna(df["mileage"].median())`.
+note: `transform` returns one value per original row (same length as the table), unlike `agg` which returns one row per group.
+see: missing-fill-mean, group-transform
+
+=== missing-ffill | Forward fill, back fill and interpolate (for ordered data)
+topic: prep
+sub: Missing values
+data: none
+tags: ffill, bfill, forward fill, backward fill, interpolate, fill gaps in time series, carry last value forward, fill previous value
+plain: For data in time order, a missing value is often best filled from its neighbours. `ffill()` copies the previous value forward, `bfill()` copies the next value backward, and `interpolate()` draws a straight line between the neighbours.
+```python
+s = pd.Series([10, None, None, 16, None, 20])
+print(s.ffill().tolist())
+print(s.bfill().tolist())
+print(s.interpolate().tolist())
+```
+note: Only use these when the order means something (dates). On unordered rows (like car sales) they would copy values from unrelated rows.
+note: The old form `fillna(method="ffill")` is deprecated. Use `.ffill()`.
+see: missing-fill-mean, ts-missing-dates
+
+=== missing-compare-impute | Compare drop versus fill: how the statistics change
+topic: prep
+sub: Missing values
+data: raw
+tags: compare imputation, effect of filling missing values, mean fill std shrinks, describe before and after, drop versus fill, compare strategies
+exam: Compare the summary statistics before and after imputing; Discuss the effect of your choice
+plain: Filling with the mean keeps the **mean** the same, but adds many identical values, so the **standard deviation shrinks** and the **count goes up**. Dropping rows keeps the remaining values as they were but **loses rows** (and maybe loses information). Compare with `describe()`.
+```python
+s = df["mileage"]
+summary = pd.DataFrame({
+    "original (NaN skipped)": s.describe(),
+    "filled with mean":       s.fillna(s.mean()).describe(),
+    "filled with median":     s.fillna(s.median()).describe(),
+}).round(1)
+summary
+```
+note: `describe()` ignores NaN, so the "original" column describes only the rows that have a value.
+note: Mean-fill: same mean, smaller std, quartiles squeezed towards the middle. Median-fill: mean can shift a little.
+md: Filling with the mean left the mean at **[x]** but reduced the standard deviation from **[a]** to **[b]**, because every filled value is identical. Dropping rows avoids this but removes **[n]** rows.
+see: missing-fill-mean, missing-pct-rows
+
+=== missing-markers | Placeholders like "?", "N/A", "-" or blank that are really missing
+topic: prep
+sub: Missing values
+data: none
+tags: question mark missing, N/A, na_values, placeholder, blank string, empty string, dash, hidden missing values, text instead of nan, unknown, replace ? with nan
+plain: Pandas only treats real `NaN` (and a few standard markers like an empty cell or `NA`) as missing. If the file uses `?`, `-` or `unknown`, those stay as text and `isna()` will not count them. Tell `read_csv` what counts as missing, or replace them afterwards.
+step: At load time (best)
+```python
+import io
+text = "id,price\n1,100\n2,?\n3,N/A\n4,250\n"
+d = pd.read_csv(io.StringIO(text), na_values=["?", "N/A", "-", ""])
+print(d["price"].isna().sum(), "missing,", d["price"].dtype)
+```
+step: After loading
+```python
+d2 = pd.DataFrame({"price": ["100", "?", "250", " "]})
+d2["price"] = d2["price"].replace(["?", " "], np.nan)
+d2["price"] = pd.to_numeric(d2["price"])
+d2
+```
+note: With `read_csv(..., na_values=[...])` the column becomes numeric straight away. Without it, one `?` makes the whole column text.
+see: dtype-to-numeric, missing-count
+
+=== missing-float-why | Why is my whole-number column showing as decimals (2022.0)?
+topic: prep
+sub: Missing values
+data: raw
+level: Essential
+trouble: yes
+tags: float instead of int, 2022.0, year as float, decimal point in integer column, astype int fails nan, cannot convert float NaN to integer, Int64, nullable integer, why float
+exam: Convert year to whole numbers
+err: ValueError: cannot convert float NaN to integer; IntCastingNaNError
+plain: A plain `int64` column cannot hold `NaN`. As soon as even one value is missing, pandas stores the whole column as `float64`, so `2022` appears as `2022.0`. That float is the **clue that the column has missing values**. Remove or fill the NaN first, then convert.
+step: The clue
+```python
+print(df["year"].dtype)
+print(df["year"].head(3).tolist())
+```
+step: Converting before dealing with NaN fails
+```python raises
+df["year"].astype(int)
+```
+step: Drop (or fill) the NaN first, then convert
+```python
+df = df.dropna()
+df["year"] = df["year"].astype(int)
+print(df["year"].dtype)
+```
+step: Alternative that keeps the NaN: the nullable integer type `"Int64"` (capital I)
+```python
+raw2 = pd.read_csv("cars.tsv", sep="\t")
+raw2["year"] = raw2["year"].astype("Int64")
+raw2["year"].head(3)
+```
+mistake: `.astype(int)` while NaN is still present -> `dropna()` or `fillna(...)` first, or use `.astype("Int64")`.
+mistake: `.astype("int64")` on text like `"2,022"` -> clean the text first (see [[dtype-to-numeric]]).
+see: dtype-astype, missing-pct-rows
+
+=== missing-which-rows | Show the rows that contain missing values
+topic: prep
+sub: Missing values
+data: raw
+tags: show rows with nan, find missing rows, display rows with null, which rows are missing, inspect missing values, rows where column is null
+plain: Before deleting or filling, look at what you are about to change.
+```python
+df[df.isna().any(axis=1)].head()
+```
+step: Rows where one particular column is missing
+```python
+df[df["mileage"].isna()].head()
+```
+step: Rows where it is **not** missing
+```python
+df[df["mileage"].notna()].shape
+```
+see: missing-count, filter-boolean
+
+=== missing-choose | Drop or fill? How to decide (and what to write)
+topic: prep
+sub: Missing values
+data: none
+level: Essential
+tags: should i drop or fill, which imputation method, handle missing values strategy, mean or median, justify, explain choice, missing completely at random
+exam: Explain how you handled missing values; Justify your approach
+plain: There is no single right answer. The exam wants a **sensible choice and a stated reason**, plus the numbers.
+- **Few rows affected (about 5% or less) and plenty of data:** drop them. Simple and honest.
+- **Many rows affected, or each row is precious:** fill instead of dropping.
+- **Numeric, roughly symmetric:** fill with the mean. **Skewed or has outliers:** use the median.
+- **Category:** fill with the most common value or an explicit `"unknown"`.
+- **Ordered data (dates):** forward fill or interpolate.
+- **Anything you do:** report how many rows or values were affected.
+md: [x]% of rows had missing values. Because this is a small share of a large dataset, I dropped them rather than inventing values. (Alternative: I filled mileage with the median because it is skewed by a few very high-mileage cars.)
+see: missing-pct-rows, missing-fill-mean, missing-compare-impute
+
+=== dup-exact | Find and remove duplicate rows
+topic: prep
+sub: Duplicates
+data: none
+level: Essential
+tags: duplicates, duplicate rows, dupes, repeated rows, drop_duplicates, duplicated, remove copies, same row twice, distinct rows, how many duplicates
+exam: Remove any duplicate rows; Report how many duplicates there were
+plain: Two rows are duplicates when **every** value in them is identical. `duplicated()` marks the second and later copies as True. `drop_duplicates()` keeps the first copy and removes the rest, and returns a new table, so save the result back into `df`.
+```python
+df = pd.DataFrame({"make": ["Ford", "Audi", "Ford", "Kia"],
+                   "price": [100, 200, 100, 150]})
+df
+```
+step: 1. Count them first so you can report the number
+```python
+print(df.duplicated().sum(), "duplicate rows")
+df[df.duplicated(keep=False)]      # show every row involved in a duplicate
+```
+step: 2. Remove them and keep the result
+```python
+before = len(df)
+df = df.drop_duplicates()
+print(before - len(df), "rows removed;", len(df), "rows left")
+df
+```
+mistake: `df.drop_duplicates()` with no `df =` in front -> `df = df.drop_duplicates()`
+mistake: Expecting it to catch "nearly equal" rows (`Ford` versus `ford`) -> standardise the text first (see [[card-clean-str]]), **then** drop duplicates.
+md: I found **[n]** exact duplicate rows and removed them, leaving **[m]** rows.
+see: dup-subset, dup-conflict, clean-order
+
+=== dup-subset | Duplicates judged on some columns only (subset, keep)
+topic: prep
+sub: Duplicates
+data: none
+tags: drop_duplicates subset, duplicates based on column, unique ids, keep first, keep last, keep=False, duplicate customer, duplicate key
+exam: Remove records that repeat the same order_id
+plain: Sometimes rows are "the same record" because one **key** column (an ID) repeats, even if other columns differ. `subset=[...]` tells pandas which columns to compare. `keep` says which copy survives: `"first"` (default), `"last"`, or `False` (drop **all** copies).
+```python
+df = pd.DataFrame({"order_id": [1, 2, 2, 3],
+                   "amount":   [10, 20, 25, 30]})
+print(df.drop_duplicates(subset=["order_id"]))                # keeps the first 2
+print(df.drop_duplicates(subset=["order_id"], keep="last"))   # keeps the last 2
+print(df.drop_duplicates(subset=["order_id"], keep=False))    # drops both 2s
+```
+see: dup-exact, dup-conflict
+
+=== dup-conflict | Conflicting duplicates: same key, different values
+topic: prep
+sub: Duplicates
+data: none
+trouble: yes
+tags: conflicting duplicates, same key different values, inconsistent records, remove both rows, keep=False, near duplicates, duplicate country region, contradictory rows
+exam: Remove duplicate rows, and remove records that have the same country and region but different values
+plain: Two different problems, handled in **this order**.
+- **Exact duplicates:** identical rows. `drop_duplicates()` first.
+- **Conflicts:** the same key (for example country + region) but different values. You cannot tell which row is right, so remove **all** of them with `keep=False`.
+The order matters. If you did the conflict step first, an exact duplicate pair would be treated as a conflict and both copies would vanish.
+```python
+df = pd.DataFrame({"country": ["IE", "IE", "FR", "FR", "UK"],
+                   "region":  ["N", "N", "S", "S", "E"],
+                   "value":   [5, 5, 7, 9, 3]})
+df = df.drop_duplicates()                                   # IE/N twins become one row
+df = df.drop_duplicates(subset=["country", "region"], keep=False)   # FR/S conflict: drop both
+df
+```
+note: Result: `IE N 5` survives (a true duplicate, kept once), `FR S` is gone entirely (7 versus 9 cannot both be right), `UK E` is untouched.
+see: dup-exact, dup-subset
+
+=== dtype-check | Check the data types of every column
+topic: prep
+sub: Data types
+data: raw
+level: Essential
+tags: dtypes, data types, info, column types, check type, what type is this column, object, float64, int64, datetime64, str type, loop over columns and print dtype, for col in df.columns, col.dtype vs df[col].dtype, type of each column
+exam: Check that each feature has an appropriate data type
+plain: `df.dtypes` lists the type of each column. `df.info()` shows types **and** non-missing counts in one go. Types are clues about problems.
+```python
+df.dtypes
+```
+step: One summary with counts of non-missing values
+```python
+df.info()
+```
+step: Loop version (note `df[col]`, not `col`)
+```python
+for col in df.columns:
+    print(f"{col} data type = {df[col].dtype}")
+```
+note: **`object`** or **`str`** = text (pandas 3 shows `str`, older pandas shows `object`). **`float64`** = decimals, or whole numbers that have NaN. **`int64`** = whole numbers. **`datetime64[ns]`** = real dates. **`bool`** = True/False. **`category`** = labelled categories.
+note: Clues: a **date** stored as text needs `pd.to_datetime`; a **number** stored as text means odd characters in the column; a whole-number column that is **float** means missing values.
+mistake: `col.dtype` inside `for col in df.columns` -> `df[col].dtype`. `col` is only the column's **name**, a string.
+mistake: `"data type = " + df[col].dtype` -> use an f-string: `f"{col}: {df[col].dtype}"`. You cannot add text and a dtype.
+mistake: `df.dtypes()` -> `df.dtypes`. It is an attribute, so no brackets.
+see: methods-vs-attributes, dtype-astype, dtype-to-numeric, time-parse
+
+=== dtype-to-numeric | Convert text to numbers (strip symbols, handle bad values)
+topic: prep
+sub: Data types
+data: none
+tags: to_numeric, text to number, string to float, remove euro sign, remove comma from number, convert price column, errors coerce, could not convert string to float, numbers stored as text, convert string to number, string column to numeric, pd.to_numeric
+err: ValueError: could not convert string to float; ValueError: Unable to parse string
+exam: The sale_amount column is stored as text; convert it to a number
+plain: A column that looks numeric but is text (`"€1,200"`) cannot be used in maths. Remove the symbols with `.str.replace`, then convert with `pd.to_numeric`. `errors="coerce"` turns anything it cannot parse into `NaN` instead of crashing, so you can count the bad values.
+```python
+s = pd.Series(["€1,200", "€950", "n/a", "€2,050"])
+s
+```
+step: 1. Remove the symbols (the pattern `[€,]` means "euro sign or comma")
+```python
+clean = s.str.replace("[€,]", "", regex=True)
+clean.tolist()
+```
+step: 2. Convert; unparseable values become NaN
+```python
+nums = pd.to_numeric(clean, errors="coerce")
+nums
+```
+step: 3. See how many values could not be converted
+```python
+print(nums.isna().sum(), "value(s) became NaN")
+```
+mistake: `df["x"].astype(float)` on text with symbols -> remove the symbols first, or use `pd.to_numeric(..., errors="coerce")`.
+mistake: `df["x"].replace("€", "")` -> `.str.replace("€", "", regex=False)`. Plain `replace` only swaps **whole** values.
+see: dtype-astype, missing-markers
+
+=== dtype-astype | Change a column's type with astype (int, float, str, category)
+topic: prep
+sub: Data types
+data: none
+level: Essential
+tags: astype, change data type, convert column to int, convert to float, convert to string, convert to category, cast type, wrong data type
+err: ValueError: invalid literal for int() with base 10; TypeError: cannot astype
+exam: Convert year and mileage to integers
+plain: `astype` changes the type of a whole column and returns a new column, so assign it back. It fails if some values cannot be converted (text, or NaN into `int`).
+```python
+d = pd.DataFrame({"year": [2019.0, 2021.0, 2020.0], "code": [1, 2, 3], "flag": ["1", "0", "1"]})
+d["year"] = d["year"].astype(int)          # 2019.0 -> 2019
+d["code"] = d["code"].astype(str)          # 1 -> "1"
+d["flag"] = d["flag"].astype(int)          # "1" -> 1
+d["code"] = d["code"].astype("category")   # labelled categories
+d.dtypes
+```
+step: What happens with NaN (needs fixing first)
+```python raises
+pd.Series([1.0, None]).astype(int)
+```
+step: Option that keeps the NaN
+```python
+pd.Series([1.0, None]).astype("Int64")
+```
+mistake: `df["year"].astype(int)` with no assignment -> `df["year"] = df["year"].astype(int)`
+mistake: `astype(int)` on a column with NaN -> remove/fill NaN first, or `astype("Int64")`.
+see: missing-float-why, dtype-to-numeric, dtype-check
+
+=== dtype-category | The category type: when to use it
+topic: prep
+sub: Data types
+data: clean
+tags: category dtype, convert to categorical, categorical column, pandas category, memory saving, ordered categories
+plain: `category` stores a column that has few distinct values (fuel type, region) as labelled codes. It is optional, but it saves memory and lets you give categories an **order** (`low < medium < high`).
+```python
+df["fuel_type"] = df["fuel_type"].astype("category")
+print(df["fuel_type"].dtype)
+print(df["fuel_type"].cat.categories.tolist())
+```
+step: With a meaningful order
+```python
+size = pd.Series(["small", "large", "medium"]).astype(pd.CategoricalDtype(["small", "medium", "large"], ordered=True))
+size.sort_values().tolist()
+```
+see: enc-ordinal, dtype-astype
+
+=== dtype-bool | Turn Yes/No (and Y/N/yes/NO) into True/False or 1/0
+topic: prep
+sub: Data types
+data: orders
+tags: yes no to boolean, map yes no, binary column, convert yes no to 1 0, true false, late column, binary encoding
+exam: Convert the late column to 1 and 0
+plain: First make the text consistent (strip spaces, lowercase) so `"NO"`, `"no"` and `"N"` mean the same thing, then `map` each possible value to the number you want.
+```python
+print(df["late"].unique())
+```
+step: Standardise, then map every variant
+```python
+df["late_flag"] = (df["late"].str.strip().str.lower()
+                   .map({"yes": 1, "y": 1, "no": 0, "n": 0}))
+print(df["late_flag"].isna().sum(), "unmapped")
+df["late_flag"].value_counts()
+```
+note: `map` gives `NaN` for any value that is not in your dictionary, which is a useful way to spot variants you forgot. The count of unmapped values should be 0.
+see: card-map-nan, card-clean-str
+
+=== dtype-validate | Find impossible or invalid values (negative, out of range)
+topic: prep
+sub: Data types
+data: none
+tags: invalid values, impossible values, negative values, out of range, sanity check, validity check, negative age, year in the future, zero price, data validation, check range
+exam: Check the data for invalid values; Are there any impossible values?
+plain: Validity checks ask "could this value exist in the real world?". Build a True/False test for each rule, count the Trues, look at the offenders, then decide: remove them, set them to NaN, or fix them.
+```python
+d = pd.DataFrame({"year": [2019, 2031, 2020, 2018],
+                  "mileage": [40000, 52000, -10, 90000],
+                  "sale_amount": [9000, 12000, 8000, 0]})
+d.describe().loc[["min", "max"]]        # min and max reveal impossible values quickly
+```
+step: Test each rule and count the breaches
+```python
+bad_year = d["year"] > 2025
+bad_mileage = d["mileage"] < 0
+bad_price = d["sale_amount"] <= 0
+print(bad_year.sum(), bad_mileage.sum(), bad_price.sum())
+```
+step: Look at them, then remove them (`~` means NOT, `|` means OR)
+```python
+bad = bad_year | bad_mileage | bad_price
+print(d[bad])                       # inspect first
+d = d[~bad].copy()                  # keep only the good rows
+d
+```
+step: Or blank out just the bad value and keep the row
+```python
+d2 = pd.DataFrame({"mileage": [40000, -10, 90000]})
+d2.loc[d2["mileage"] < 0, "mileage"] = np.nan
+d2
+```
+note: Allowed-values check for text columns: `df[~df["fuel_type"].isin(["petrol", "diesel", "hybrid"])]`.
+note: Use `.copy()` after filtering, so later column assignments do not raise `SettingWithCopyWarning`.
+see: filter-boolean, out-iqr, new-age-at-sale

@@ -1,0 +1,473 @@
+=== time-parse | Turn text into real dates (pd.to_datetime)
+topic: time
+sub: Dates basics
+data: raw
+level: Essential
+trouble: yes
+tags: to_datetime, convert to datetime, parse dates, date as text, string to date, date column is object, change date format, dayfirst, format="%d/%m/%Y", datetime64, convert date column
+err: ValueError: time data doesn't match format; TypeError: to_datetime() got an unexpected keyword argument 'date_format'
+exam: Convert the date column to a datetime type
+plain: Dates loaded from a file are usually **text**. Until you convert them you cannot pull out the month, resample or sort by time properly. `pd.to_datetime(column)` converts them. If the text is in an unusual layout, tell pandas the layout with `format=`.
+step: 1. Look first: what type is it now, and what do the strings look like?
+```python
+print(df["date"].dtype)
+print(df["date"].head(3).tolist())
+```
+step: 2. Convert and keep the result
+```python
+df["date"] = pd.to_datetime(df["date"])
+print(df["date"].dtype)
+df["date"].head(3)
+```
+step: 3. Text in day/month/year layout needs the format spelled out (`%d` day, `%m` month, `%Y` 4-digit year, `%y` 2-digit year, `%H:%M` time)
+```python
+pd.to_datetime(pd.Series(["31/01/2020", "01/02/2020"]), format="%d/%m/%Y")
+```
+step: 4. Bad dates become `NaT` (the date version of NaN) instead of crashing
+```python
+pd.to_datetime(pd.Series(["2025-01-05", "not a date"]), errors="coerce")
+```
+step: A format that does not match the text fails
+```python raises
+pd.to_datetime(pd.Series(["2025-01-05"]), format="%d/%m/%Y")
+```
+mistake: `pd.to_datetime(..., date_format="%Y")` -> the parameter is called `format=`. (`date_format=` belongs to `read_csv`, see [[time-read-parse-dates]].)
+mistake: `format="%d/%m/%Y"` on strings that look like `2025-01-05` -> the format must match the actual text. Print `df["date"].head()` first.
+mistake: Not saving the result -> `df["date"] = pd.to_datetime(df["date"])`.
+mistake: `pd.to_datetime(df["year"])` on whole-number years like 2022 -> pandas reads the number as nanoseconds after 1970. For the year use `df["date"].dt.year` or leave the integer alone.
+mistake: `.dt.year` on a column that is still text -> `AttributeError: Can only use .dt accessor with datetimelike values`. Convert first.
+note: Check `df["date"].dtype` before converting. If it already says `datetime64`, no conversion is needed.
+see: time-read-parse-dates, time-dt-parts, err-dt-accessor
+
+=== time-read-parse-dates | Parse dates while loading the file (read_csv parse_dates)
+topic: time
+sub: Dates basics
+data: none
+tags: parse_dates, read_csv dates, index_col date, load with dates, dates at load time, date_format read_csv, dayfirst read_csv, date column index
+plain: `read_csv` can convert date columns as it loads. `parse_dates=["date"]` converts them, and `index_col="date"` makes the date the index straight away (handy for time series).
+```python
+import io
+text = "date,sales\n2025-01-31,10\n2025-02-28,14\n2025-03-31,12\n"
+ts = pd.read_csv(io.StringIO(text), parse_dates=["date"], index_col="date")
+print(ts.index.dtype)
+ts
+```
+step: With day-first dates in the file
+```python
+text2 = "date,sales\n31/01/2025,10\n28/02/2025,14\n"
+pd.read_csv(io.StringIO(text2), parse_dates=["date"], date_format="%d/%m/%Y")
+```
+note: In `read_csv` the layout parameter is `date_format=`. In `pd.to_datetime` it is `format=`.
+see: time-parse, time-set-index
+
+=== time-dt-parts | Pull the year, month, day or weekday out of a date (.dt)
+topic: time
+sub: Dates basics
+data: cleandt
+level: Essential
+tags: dt accessor, extract year, extract month, day of week, weekday name, quarter, dt.year, dt.month, dt.day_name, month name, date parts, new column from date
+exam: Create a column with the month of each sale
+plain: Once a column is a real date, `.dt` gives access to its parts. Each returns a whole column.
+```python
+d = df["date"]
+parts = pd.DataFrame({
+    "date": d, "year": d.dt.year, "month": d.dt.month, "month_name": d.dt.month_name(),
+    "day": d.dt.day, "weekday": d.dt.day_name(), "quarter": d.dt.quarter,
+})
+parts.sample(3, random_state=2)
+```
+note: `dayofweek` counts Monday = 0 to Sunday = 6. `.dt.to_period("M")` gives a year-month label (2025-03) which is handy for grouping.
+mistake: `df["date"].year` -> `df["date"].dt.year`
+mistake: `.dt` on text -> convert with `pd.to_datetime` first.
+see: time-parse, time-weekday
+
+=== time-set-index | Make the date the index (needed for resample and slicing by date)
+topic: time
+sub: Dates basics
+data: cleandt
+tags: set_index date, DatetimeIndex, date as index, time series index, sort_index dates, index must be datetime, only valid with DatetimeIndex
+err: TypeError: Only valid with DatetimeIndex, TimedeltaIndex or PeriodIndex
+plain: Many time-series tools (`resample`, slicing like `df["2025-03"]`) work off the **index**. Convert the date column to datetime, set it as the index, and sort.
+```python
+ts = df.set_index("date").sort_index()
+print(type(ts.index).__name__)
+ts.head(3)
+```
+note: You do not have to set the index: `df.resample("ME", on="date")` uses a date **column** directly.
+mistake: `resample` on a plain numbered index -> `TypeError: Only valid with DatetimeIndex`. Use `set_index("date")` or `resample(..., on="date")`.
+see: time-resample, time-select-dates
+
+=== time-select-dates | Select rows by date (a month, a range, before/after a date)
+topic: time
+sub: Dates basics
+data: cleandt
+tags: select by date, filter by date, rows in march, date range, between two dates, after a date, before a date, slice dates, last 3 months, one month of data
+exam: Select all sales made in the first quarter
+plain: With the date as a **column** use comparisons with a date string. With the date as the **index** you can slice with text.
+```python
+mar = df[(df["date"] >= "2025-03-01") & (df["date"] < "2025-04-01")]    # column version
+print(len(mar), "sales in March")
+```
+```python
+q1 = df[df["date"].between("2025-01-01", "2025-03-31")]
+print(len(q1), "sales in Q1")
+```
+step: With a date index (strings slice **inclusively**)
+```python
+ts = df.set_index("date").sort_index()
+print(len(ts.loc["2025-03"]), "sales in March")
+print(len(ts.loc["2025-02-01":"2025-02-28"]), "sales in February")
+```
+step: Relative to the last date in the data (last 30 days)
+```python
+cutoff = df["date"].max() - pd.Timedelta(days=30)
+df[df["date"] > cutoff].shape[0]
+```
+note: For a month, use `>= first day` and `< first day of next month`, so nothing from the last day of the month is lost when times are included.
+see: time-set-index, filter-between
+
+=== time-freq-aliases | Frequency codes for resample: D, W, ME, QE, YE (and the older M, Q, Y)
+topic: time
+sub: Resampling
+data: none
+level: Essential
+tags: frequency codes, resample frequency, ME, QE, YE, MS, M, W, D, Q, A, offset aliases, month end, month start, quarter end, invalid frequency, deprecated M
+err: ValueError: Invalid frequency: M; FutureWarning: 'M' is deprecated and will be removed in a future version, please use 'ME' instead
+plain: `resample` needs a **frequency code** saying how big each time bucket is. Codes changed in pandas 2.2, which is why the same code works on one machine and fails on another. **The lecture slides use `ME` and `QE`.** If yours fails, use the alternative.
+- **`D`** day, **`W`** week (ends Sunday), **`h`** hour
+- **Month end:** `ME` (pandas 2.2 or newer) or `M` (older pandas)
+- **Month start:** `MS` (works in **every** version)
+- **Quarter:** `QE` / `Q` end, `QS` start
+- **Year:** `YE` / `A` / `Y` end, `YS` start
+```python
+s = pd.Series(range(6), index=pd.date_range("2025-01-01", periods=6, freq="MS"))
+print(s.resample("QE").sum())     # quarter totals, labelled by quarter end
+print(s.resample("QS").sum())     # same totals, labelled by quarter start
+```
+note: **Error says `Invalid frequency: ME`?** Your pandas is older: use `M`, or `MS`. **Error says `Invalid frequency: M`?** Your pandas is new: use `ME`.
+note: Same buckets either way. `ME` labels each month by its **last** day (2025-01-31); `MS` by its **first** day (2025-01-01).
+see: time-resample, err-future-m
+
+=== time-resample | Resample: change the time period (daily to monthly, etc.)
+topic: time
+sub: Resampling
+data: cleandt
+level: Essential
+tags: resample, downsample, change frequency, daily to monthly, aggregate by month, group by month, per month, monthly totals, monthly average, resample sum mean, weekly totals, quarterly
+exam: Create a monthly time series
+plain: `resample` groups time-ordered data into **buckets** (months, weeks) and combines each bucket with a function (`sum`, `mean`, `count`, `size`). It is `groupby` for time. It needs a date **index**, or `on="date"` to use a date column.
+```python
+ts = df.set_index("date").sort_index()
+ts["sale_amount"].resample("ME").sum().head(4)       # total euros per month
+```
+```python
+ts["sale_amount"].resample("ME").mean().round(0).head(4)       # average price per month
+```
+```python
+df.resample("ME", on="date")["sale_amount"].sum().head(4)      # same, using the date COLUMN
+```
+step: Weekly and quarterly
+```python
+print(ts["sale_amount"].resample("W").sum().head(3))
+print(ts["sale_amount"].resample("QE").sum())
+```
+note: **Downsampling** = fewer, bigger periods (daily to monthly) and needs an aggregation function. **Upsampling** = more, smaller periods (monthly to daily) and needs a fill rule such as `.ffill()`.
+note: `size()` counts rows per bucket. `count()` counts non-missing values in a column. `sum()` adds a number column.
+mistake: `df.resample("ME")` with no date index and no `on=` -> `TypeError: Only valid with DatetimeIndex`.
+mistake: `resample("ME")` with nothing after it -> add `.sum()`, `.mean()` or `.size()`.
+see: time-monthly-count, time-freq-aliases, time-set-index
+
+=== time-monthly-count | Number of sales per month
+topic: time
+sub: Resampling
+data: cleandt
+level: Essential
+tags: monthly number of sales, sales per month, count per month, how many sales each month, monthly count, rows per month, monthly time series
+exam: Create a time series showing the monthly number of sales
+plain: Each row is one sale, so counting sales per month means counting **rows** per month: `size()`.
+```python
+monthly = df.resample("ME", on="date").size()
+monthly.head(6)
+```
+```python
+ax = monthly.plot(title="Number of sales per month", xlabel="Month", ylabel="Number of sales", marker="o")
+```
+step: Cross-check: the monthly counts must add up to the number of rows
+```python
+print(monthly.sum(), len(df))
+```
+see: time-monthly-by-category, time-resample, plot-line
+
+=== time-monthly-by-category | Monthly number of sales for each category (one column per category)
+topic: time
+sub: Resampling
+data: cleandt
+level: Essential
+tags: monthly sales for each fuel type, time series per category, count per month per category, multiple time series, one line per fuel type, group by month and category, resample with groupby, unstack, monthly count by region
+exam: Create time series showing the monthly number of sales for each fuel type
+plain: You want **one time series per category**: months down the side, one column per fuel type. Three ways to get the same table, from easiest to most flexible. Read the column names of the result: they should be the categories.
+step: A. Group by (month, category), count, then `unstack` the category into columns
+```python
+monthly = (df.groupby([pd.Grouper(key="date", freq="ME"), "fuel_type"])
+             .size()
+             .unstack(fill_value=0))
+monthly.head(4)
+```
+step: B. `crosstab` of the month against the category
+```python
+alt = pd.crosstab(df["date"].dt.to_period("M"), df["fuel_type"])
+alt.head(4)
+```
+step: C. Date as the index, resample each category separately
+```python
+ts = df.set_index("date").sort_index()
+by_fuel = ts.groupby("fuel_type")["sale_amount"].resample("ME").size().unstack(0, fill_value=0)
+by_fuel.head(4)
+```
+step: Check
+```python
+print(monthly.columns.tolist(), monthly.shape)
+print(monthly.sum().sum() == len(df))
+```
+note: `fill_value=0` puts 0 where a category had no sales that month (instead of NaN).
+note: Method B labels the months as periods (`2025-01`). Add `.to_timestamp()` to the index if a plot complains.
+mistake: `df.groupby("fuel_type").resample("ME")` without `on=`/an index -> use method A, or set the date index first.
+see: time-plot-multi, time-rolling-plot, filter-retained
+
+=== time-plot-multi | Plot several time series on one figure
+topic: time
+sub: Plotting time series
+data: cleandt
+level: Essential
+tags: plot multiple time series, several lines one figure, plot all series together, line chart per category, single figure, plot dataframe, legend title, three time series
+exam: Visualise all three time series on a single figure
+plain: Plotting a DataFrame draws **one line per column** on the **same axes**. Add a title, axis labels and a legend title so the reader knows what each line is.
+```python
+monthly = (df.groupby([pd.Grouper(key="date", freq="ME"), "fuel_type"]).size().unstack(fill_value=0))
+ax = monthly.plot(figsize=(8, 4), marker="o",
+                  title="Monthly number of sales by fuel type",
+                  xlabel="Month", ylabel="Number of sales")
+ax.legend(title="Fuel type")
+```
+note: Use **one** `.plot()` call on the whole DataFrame. Calling `.plot()` three times draws three separate figures unless you pass `ax=ax`.
+note: Several lines on the same axes need the same units. Do not mix a count (hundreds) with a price (thousands) on one axis.
+see: time-monthly-by-category, plot-labels, plot-multi-lines
+
+=== time-rolling | Rolling (moving) average: smooth a time series
+topic: time
+sub: Rolling and changes
+data: cleandt
+level: Essential
+tags: rolling average, moving average, rolling mean, 3-month rolling average, smoothing, window, rolling window, smooth time series, sma, rolling(3)
+exam: Calculate a 3-month rolling average for each fuel type
+plain: A rolling mean replaces each value with the **average of the last few values** (the "window"), smoothing out short spikes so the underlying trend is easier to see. `rolling(3).mean()` on monthly data is a 3-month rolling average. It works on a Series or on every column of a DataFrame at once.
+```python
+monthly = (df.groupby([pd.Grouper(key="date", freq="ME"), "fuel_type"]).size().unstack(fill_value=0))
+roll3 = monthly.rolling(window=3).mean()
+roll3.head(5).round(1)
+```
+step: Look at the first rows: the first `window - 1` values are `NaN`, because there are not yet 3 months of history
+```python
+print(roll3.isna().sum().to_dict())
+```
+step: Keep the early values using a smaller window at the start
+```python
+monthly.rolling(window=3, min_periods=1).mean().head(3).round(1)
+```
+note: A **bigger window** = smoother line but slower to react. `center=True` puts the average in the middle of the window instead of at its end.
+note: Rolling needs the rows in **time order** with **no gaps**. If months are missing, add them first: [[ts-missing-dates]].
+note: You can roll over a time span instead of a count: `s.rolling("30D").mean()` (needs a date index).
+mistake: `rolling(3)` with nothing after it -> `rolling(3).mean()`
+mistake: Rolling a column that is text, or a column that includes the date -> roll only the **number** columns.
+see: time-rolling-plot, ts-missing-dates
+
+=== time-rolling-plot | Plot the rolling averages (and compare with the original)
+topic: time
+sub: Rolling and changes
+data: cleandt
+level: Essential
+tags: plot rolling average, plot moving average, smoothed vs original, rolling average chart, discuss patterns time series, compare original and smoothed, three rolling averages one figure
+exam: Plot all three rolling averages together on a single figure and briefly discuss the patterns in the time series
+plain: Plot the rolled table the same way as any DataFrame. To show the smoothing, draw the raw series in a pale colour first and the rolling average on top.
+```python
+monthly = (df.groupby([pd.Grouper(key="date", freq="ME"), "fuel_type"]).size().unstack(fill_value=0))
+roll3 = monthly.rolling(3).mean()
+ax = roll3.plot(figsize=(8, 4), title="3-month rolling average of monthly sales by fuel type",
+                xlabel="Month", ylabel="Sales (3-month average)")
+ax.legend(title="Fuel type")
+```
+step: Raw (pale) against rolling (bold) for one series
+```python
+ax = monthly["Petrol"].plot(color="lightgray", label="Monthly", figsize=(8, 3.5))
+monthly["Petrol"].rolling(3).mean().plot(ax=ax, color="tab:red", label="3-month average",
+                                         title="Petrol sales: raw and smoothed", ylabel="Number of sales")
+ax.legend()
+```
+md: The 3-month rolling averages smooth the monthly noise. **[Petrol]** is the largest category throughout and **[Hybrid]** is the smallest. All three series [fall from a January peak and recover in the second half of the year]. The rolling line starts in March because the first two months lack a full 3-month window.
+see: time-describe, time-rolling, plot-labels
+
+=== time-shift-diff | Change from the previous period: diff, shift, pct_change
+topic: time
+sub: Rolling and changes
+data: cleandt
+tags: diff, shift, pct_change, month on month change, growth rate, percentage change, previous value, lag, change from last month, increase from previous
+exam: Calculate the month-on-month change in sales
+plain: `shift(1)` moves values down one row, so each row can see the **previous** value. `diff()` is "this minus previous". `pct_change()` is "(this minus previous) divided by previous", the growth rate. The first row has no previous value, so it is `NaN`.
+```python
+monthly = df.resample("ME", on="date").size()
+out = pd.DataFrame({"sales": monthly,
+                    "previous": monthly.shift(1),
+                    "change": monthly.diff(),
+                    "growth %": (monthly.pct_change() * 100).round(1)})
+out.head(5)
+```
+note: `shift(12)` looks one **year** back in monthly data. See [[time-yoy]]. `shift(-1)` looks at the **next** row.
+see: time-yoy, time-peak
+
+=== time-yoy | Compare with the same month last year (shift 12)
+topic: time
+sub: Rolling and changes
+data: none
+tags: year over year, yoy, same month last year, compared with last year, shift(12), annual growth, pct_change(12)
+plain: In **monthly** data the same month last year is 12 rows back. `pct_change(12)` is the year-on-year growth rate.
+```python
+idx = pd.date_range("2024-01-31", periods=15, freq="ME")
+s = pd.Series(range(100, 115), index=idx)
+pd.DataFrame({"sales": s, "last_year": s.shift(12), "yoy %": (s.pct_change(12) * 100).round(1)}).tail(3)
+```
+note: This needs at least 13 months. A one-year dataset has no year-on-year values.
+see: time-shift-diff
+
+=== ts-missing-dates | Fill in missing dates or months (asfreq, reindex)
+topic: time
+sub: Rolling and changes
+data: none
+tags: missing dates, missing months, gaps in time series, fill gaps, asfreq, reindex, date_range, zero for missing month, regular frequency, upsample
+plain: If a month has no rows it is simply **absent**, and rolling averages or plots then skip it silently. Build the full range of periods and `reindex`, filling the gaps with 0 (counts) or a fill method.
+```python
+s = pd.Series([5, 7, 4], index=pd.to_datetime(["2025-01-31", "2025-02-28", "2025-04-30"]))
+full = pd.date_range("2025-01-31", "2025-04-30", freq="ME")
+s.reindex(full, fill_value=0)
+```
+step: Upsample monthly data to daily and carry the last value forward
+```python
+s.resample("D").ffill().head(4)
+```
+see: time-rolling, missing-ffill
+
+=== time-describe | How to describe a time series in words (what to write)
+topic: time
+sub: Reading time series
+data: none
+level: Essential
+kind: guide
+tags: describe time series, discuss patterns, trend seasonality, interpret time series, markdown time series, what to write about time series, briefly discuss, patterns in the time series
+exam: Briefly discuss the patterns in the time series in a Markdown cell
+plain: A good discussion has **three parts, each with a number**.
+- **Trend:** does it go up, down or stay flat overall? From what to what?
+- **Pattern or seasonality:** peaks, dips, repeating shape, sudden jumps or gaps. Which months?
+- **Comparison:** which series is largest, do they move together or apart? Then one honest limit.
+md: Sales show a **[downward]** trend over the year, falling from about **[x]** in [January] to **[y]** in [December]. There is a **[peak in July]** that all fuel types share, which may reflect [the summer registration period]. **[Petrol]** is consistently highest and **[Hybrid]** lowest, but all three move together. The rolling average smooths the spikes, so the peak looks lower and the trend clearer. Only one year of data is available, so a seasonal pattern cannot be confirmed.
+note: Use words like "suggests" and "may reflect". The data shows **what** happened, not **why**.
+note: Quote at least one number from your own output.
+see: time-rolling-plot, time-concepts
+
+=== time-concepts | Time series vocabulary: trend, seasonality, noise, stationary, univariate
+topic: time
+sub: Reading time series
+data: none
+tags: trend, seasonality, seasonal pattern, noise, stationary, non-stationary, univariate, multivariate, cyclic, time series definition, smoothing, window size
+plain: Short definitions for the Markdown cells.
+- **Time series:** observations recorded over time, where **order matters**.
+- **Trend:** the long-term direction (up, down, flat).
+- **Seasonality:** a pattern that repeats at fixed intervals (summer peaks, weekly cycles).
+- **Noise:** random short-term ups and downs.
+- **Univariate / multivariate:** one variable, or several tracked together.
+- **Stationary:** statistical properties (mean, spread) stay constant over time. Most real series are **non-stationary**.
+- **Resampling:** changing the frequency. **Downsampling** daily to monthly needs an aggregation; **upsampling** monthly to daily needs a fill rule.
+- **Moving average (rolling mean):** smooths short-term variation to reveal the trend. **A larger window gives a smoother series.**
+see: time-describe, time-rolling
+
+=== time-peak | Which month was highest or lowest? Biggest rise or fall?
+topic: time
+sub: Reading time series
+data: cleandt
+tags: peak month, highest month, lowest month, busiest month, idxmax time series, largest increase, biggest drop, maximum of series, best month
+exam: Which month had the most sales?
+plain: Build the monthly series, then use `idxmax()` and `idxmin()` for the **label** (the month) and `max()`/`min()` for the **value**. The biggest rise is the largest value of `diff()`.
+```python
+monthly = df.resample("ME", on="date").size()
+print("peak:   ", monthly.idxmax().strftime("%B %Y"), monthly.max())
+print("lowest: ", monthly.idxmin().strftime("%B %Y"), monthly.min())
+change = monthly.diff()
+print("largest rise:", change.idxmax().strftime("%B %Y"), change.max())
+print("largest fall:", change.idxmin().strftime("%B %Y"), change.min())
+```
+see: sort-idxmax, time-shift-diff
+
+=== time-weekday | Sales by day of the week
+topic: time
+sub: Reading time series
+data: cleandt
+tags: day of week, weekday counts, busiest day, sales by weekday, group by day name, weekend versus weekday
+plain: Extract the weekday name with `.dt.day_name()`, then count and put the days in calendar order.
+```python
+order = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+df["date"].dt.day_name().value_counts().reindex(order)
+```
+see: time-dt-parts, freq-table
+
+=== time-between-dates | Time between two dates (days, Timedelta)
+topic: time
+sub: Dates basics
+data: none
+tags: days between dates, date difference, timedelta, subtract dates, how many days, duration, delivery time, age in days
+plain: Subtracting two dates gives a **Timedelta**. `.dt.days` turns a column of them into plain numbers of days.
+```python
+d = pd.DataFrame({"ordered": pd.to_datetime(["2025-01-01", "2025-01-10"]),
+                  "delivered": pd.to_datetime(["2025-01-04", "2025-01-15"])})
+d["days"] = (d["delivered"] - d["ordered"]).dt.days
+d
+```
+```python
+pd.Timestamp("2025-12-11") - pd.Timestamp("2025-12-01")
+```
+see: time-dt-parts
+
+=== time-compare-two | Compare two time series (two stocks, normalise to 100)
+topic: time
+sub: Reading time series
+data: stocks
+tags: compare two time series, two stocks, alpha beta, normalise to 100, relative performance, correlation of two series, stock prices, daily closing price, merge two series by date
+exam: Compare the performance of the two stocks
+plain: Two series on different scales are hard to compare. **Rebase** each to 100 at the start so the lines show relative growth. Load with the correct date layout (day first here).
+```python
+for d in (alpha, beta):
+    d["date"] = pd.to_datetime(d["date"], format="%d/%m/%Y")
+both = pd.DataFrame({"alpha": alpha.set_index("date")["close"],
+                     "beta": beta.set_index("date")["close"]})
+base100 = both / both.iloc[0] * 100
+ax = base100.plot(figsize=(8, 3.5), title="Closing price rebased to 100", ylabel="Index (start = 100)")
+```
+step: How closely do they move together? (correlation of daily changes is more honest than of prices)
+```python
+print(both.corr().round(2).loc["alpha", "beta"], both.pct_change().corr().round(2).loc["alpha", "beta"])
+```
+see: time-shift-diff, model-corr
+
+=== time-stock-returns | Daily returns and volatility
+topic: time
+sub: Reading time series
+data: stocks
+tags: daily return, volatility, rolling standard deviation, stock returns, percent change daily, risk, rolling std, moving average of price
+plain: A **return** is the percentage change from the previous day. **Volatility** is how much returns jump around: the standard deviation, often over a rolling window. Moving averages of price show the trend.
+```python
+alpha["date"] = pd.to_datetime(alpha["date"], format="%d/%m/%Y")
+p = alpha.set_index("date")["close"]
+ret = p.pct_change() * 100
+print("average daily return %:", round(ret.mean(), 3), "| volatility (std) %:", round(ret.std(), 3))
+vol30 = ret.rolling(30).std()
+ma = p.rolling(30).mean()
+print(ma.dropna().head(2).round(2).to_dict())
+```
+see: time-rolling, time-shift-diff

@@ -1,0 +1,7 @@
+pandas>=3.0
+numpy
+matplotlib
+scikit-learn
+pillow
+# tests only
+playwright

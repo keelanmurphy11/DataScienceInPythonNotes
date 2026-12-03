@@ -1,0 +1,41 @@
+import sys
+from playwright.sync_api import sync_playwright
+path = "file://" + sys.argv[1]
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    errs = []
+    def mk(**kw):
+        ctx = b.new_context(**kw); pg = ctx.new_page()
+        pg.on("console", lambda m: errs.append(m.text) if m.type == "error" else None)
+        pg.on("pageerror", lambda e: errs.append(str(e)))
+        return ctx, pg
+    ctx, pg = mk(viewport={"width": 1280, "height": 900})
+    pg.goto(path); pg.wait_for_timeout(500)
+    pg.screenshot(path="shots/home_desktop.png", full_page=False)
+    pg.fill("#q", "percentage of rows with missing values"); pg.wait_for_timeout(500)
+    pg.screenshot(path="shots/search_desktop.png")
+    pg.goto(path + "#/e/exam-day-plan"); pg.wait_for_timeout(500)
+    pg.screenshot(path="shots/entry_examplan.png", full_page=True)
+    pg.goto(path + "#/e/time-rolling"); pg.wait_for_timeout(500)
+    pg.screenshot(path="shots/entry_rolling.png", full_page=True)
+    pg.goto(path + "#/e/tpl-markdown-answers"); pg.wait_for_timeout(500)
+    pg.screenshot(path="shots/entry_tpl.png", full_page=True)
+    ctx.close()
+    ctx, pg = mk(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+    pg.goto(path); pg.wait_for_timeout(500)
+    pg.screenshot(path="shots/home_mobile.png")
+    pg.fill("#q", "KeyError after groupby"); pg.wait_for_timeout(500)
+    pg.screenshot(path="shots/search_mobile.png")
+    pg.goto(path + "#/e/err-keyerror"); pg.wait_for_timeout(500)
+    pg.screenshot(path="shots/entry_mobile.png", full_page=True)
+    sw = pg.evaluate("document.documentElement.scrollWidth"); print("mobile scrollWidth", sw, "(viewport 390)")
+    ctx.close()
+    ctx, pg = mk(viewport={"width": 1280, "height": 900}, color_scheme="dark")
+    pg.goto(path); pg.wait_for_timeout(500)
+    pg.fill("#q", "rolling average"); pg.wait_for_timeout(500)
+    pg.screenshot(path="shots/search_dark.png")
+    pg.goto(path + "#/e/model-confusion"); pg.wait_for_timeout(500)
+    pg.screenshot(path="shots/entry_dark.png", full_page=True)
+    ctx.close()
+    print("console errors:", errs)
+    b.close()

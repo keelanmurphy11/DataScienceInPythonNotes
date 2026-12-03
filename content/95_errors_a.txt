@@ -1,0 +1,747 @@
+=== err-keyerror | KeyError: 'Make' (column or label not found)
+topic: err
+sub: pandas errors
+data: clean
+level: Essential
+trouble: yes
+err: KeyError: 'Make'; KeyError: 'model'; KeyError: "None of [Index(['make', 'year'], dtype='object')] are in the [columns]"; KeyError after groupby; KeyError after reset_index
+tags: keyerror, key error, column not found, wrong column name, capital letters, spelling of column name, groupby key not a column, cannot find column, column does not exist, KeyError 0, KeyError None of index are in columns
+plain: pandas looked for a column (or row label) with **exactly that name** and did not find it. Causes, most common first:
+- **Spelling or capital letters** (`"Make"` vs `"make"`), or a stray space in the name.
+- **After `groupby`, the group keys are no longer columns**: they became the **index**, so `result["model"]` fails. Fix with `reset_index()` ([[group-reset-index]]).
+- **After `set_index`** the old column is gone from the columns.
+- `df["a", "b"]` instead of `df[["a", "b"]]`.
+- You are using `df[0]` to get a row: use `df.iloc[0]`.
+```python raises
+df["Make"]
+```
+step: First, print the real names
+```python
+print(df.columns.tolist())
+df["make"].head(3)
+```
+step: The groupby version of the same error
+```python raises
+g = df.groupby("make")["sale_amount"].mean()
+g["make"]
+```
+```python
+g = df.groupby("make")["sale_amount"].mean().reset_index()   # group key is a column again
+print(g.columns.tolist())
+g["make"].head(3)
+```
+mistake: `df["make", "year"]` -> `df[["make", "year"]]` (a list inside the brackets). Gives `KeyError: ('make', 'year')`.
+note: Column names may contain hidden spaces: fix once with `df.columns = df.columns.str.strip()`.
+see: group-reset-index, select-columns, index-set-reset
+
+=== err-attribute-series | AttributeError: 'Series' object has no attribute 'replace' / 'lower' / 'strip'
+topic: err
+sub: pandas errors
+data: clean
+level: Essential
+trouble: yes
+err: AttributeError: 'Series' object has no attribute 'lower'; AttributeError: 'Series' object has no attribute 'strip'; AttributeError: 'Series' object has no attribute 'repla'; AttributeError: 'Series' object has no attribute 'total_years'; AttributeError: 'DataFrame' object has no attribute; AttributeError 'Series' has no attribute
+tags: attributeerror, no attribute, series has no attribute, forgot .str, typo in method name, method does not exist, wrong method name, dataframe object has no attribute, repla, total_years, str methods on a series
+plain: You called a method that **does not exist on that object**. Two usual reasons:
+- **You forgot `.str`.** String methods (`lower`, `strip`, `contains`, `split`, `startswith`...) live under `.str` for a whole column. A plain Series has `replace` (whole-value match) but not `lower` or `strip`.
+- **A typo or an invented name** (`repla`, `total_years`, `value_count`). Press **Tab** after the dot to see the real names.
+```python raises
+df["make"].lower()
+```
+```python
+df["make"].str.lower().head(3)          # the .str accessor
+```
+step: Invented method names (the real alternatives)
+```python raises
+(df["date"]).total_years()
+```
+```python
+d = pd.to_datetime(df["date"])
+(d.dt.year - df["year"]).head(3)            # age in years: use .dt.year and subtract
+```
+step: A column that "does not exist" as an attribute
+```python raises
+df.Make
+```
+mistake: `df["make"].replace(" ", "")` removes nothing inside longer text. `replace` matches **whole values**; use `.str.replace(" ", "", regex=False)` for parts of text. See [[card-hyphen-space]].
+mistake: Dot-access (`df.make`) breaks for names with spaces, capitals, or clashes with a method (`df.mean`). Always use `df["name"]`.
+see: str-ops, card-clean-str, err-str-accessor, time-between-dates
+
+=== err-str-accessor | AttributeError: Can only use .str accessor with string values!
+topic: err
+sub: pandas errors
+data: clean
+level: Essential
+err: AttributeError: Can only use .str accessor with string values; Can only use .str accessor with string values!
+tags: str accessor, can only use .str, str on numbers, str on integer column, str.replace on numeric column, strip on a number column, str methods fail
+plain: `.str` only works on **text** columns. If the column is numeric (or all missing) it refuses. Check `df["col"].dtype`. Either you picked the wrong column, or the numbers need converting: `df["col"].astype(str).str...` (to treat digits as text).
+```python raises
+df["year"].str.replace("-", "")
+```
+```python
+df["year"].astype(str).str.replace("-", "").head(3)       # convert to text first
+```
+note: A numeric column that **should** be text (such as an ID) is fixed with `astype(str)`. A text column that should be numeric is fixed with `pd.to_numeric`: [[dtype-to-numeric]].
+see: dtype-check, dtype-to-numeric, str-ops
+
+=== err-dt-accessor | AttributeError: Can only use .dt accessor with datetimelike values
+topic: err
+sub: pandas errors
+data: clean
+level: Essential
+trouble: yes
+err: AttributeError: Can only use .dt accessor with datetimelike values; .dt accessor
+tags: dt accessor, can only use .dt, dt.year fails, date column is text, convert to datetime first, to_datetime, datetimelike, dt.month error, dates are strings
+plain: `.dt.year`, `.dt.month` and friends only work on a column whose **dtype is datetime**. Dates read from a file are **text** until you convert them.
+```python raises
+df["date"].dt.year
+```
+```python
+print(df["date"].dtype)                          # text, so .dt fails
+df["date"] = pd.to_datetime(df["date"])          # convert, and assign it back
+print(df["date"].dtype)
+df["date"].dt.year.head(3)
+```
+mistake: Calling `pd.to_datetime(df["date"])` **without assigning** the result: the column stays text. Assign it back (`df["date"] = ...`).
+see: time-parse, time-dt-parts
+
+=== err-not-callable | TypeError: 'tuple' / 'DataFrame' / 'int' object is not callable
+topic: err
+sub: pandas errors
+data: clean
+level: Essential
+trouble: yes
+err: TypeError: 'tuple' object is not callable; TypeError: 'DataFrame' object is not callable; TypeError: 'int' object is not callable; TypeError: 'Series' object is not callable; object is not callable
+tags: not callable, tuple not callable, df.shape(), shape with brackets, extra brackets, attribute vs method, brackets after attribute, dataframe not callable, df("col"), you added () where none belong, variable named like a function
+plain: You put **round brackets after something that is not a function**.
+- `df.shape()` / `df.columns()` / `df.dtypes()` / `df.index()` / `df.values()`: these are **attributes** (facts), so **no brackets**.
+- `df("year")`: a DataFrame is picked with square brackets, `df["year"]`.
+- You gave a **variable the same name as a function** (`sum = 10` then `sum(x)` fails: `'int' object is not callable`). Rename the variable and restart the kernel.
+```python raises
+df.shape()
+```
+```python
+print(df.shape)                    # no brackets: a tuple (rows, columns)
+rows, cols = df.shape
+print(rows, cols)
+```
+```python raises
+df("year")
+```
+step: Variable that hides a function
+```python raises
+sum = 10
+sum([1, 2, 3])
+```
+note: After `sum = 10` the real `sum` is hidden in this notebook until you **restart the kernel** (or `del sum`). Never call a variable `sum`, `max`, `min`, `list`, `str`, `id`, `type`, `df.mean`...
+see: methods-vs-attributes, py-brackets
+
+=== err-unexpected-kwarg | TypeError: got an unexpected keyword argument (wrong parameter name)
+topic: err
+sub: pandas errors
+data: clean
+level: Essential
+trouble: yes
+err: TypeError: to_datetime() got an unexpected keyword argument 'date_format'; got an unexpected keyword argument; unexpected keyword argument 'inplace'; unexpected keyword argument 'squared'
+tags: unexpected keyword argument, wrong parameter name, date_format, format=, to_datetime format, invalid argument, parameter does not exist, inplace removed, squared removed, argument name
+plain: You passed a **named argument the function does not have**. Typical cases: `to_datetime(..., date_format="%d/%m/%Y")` (the parameter is **`format=`**), a spelling slip, or an argument removed in newer versions (`squared=False` in `mean_squared_error`). Press **Shift+Tab** inside the brackets to see the real parameter names ([[py-help]]).
+```python raises
+pd.to_datetime(df["date"], date_format="%Y-%m-%d")
+```
+```python
+pd.to_datetime(df["date"], format="%Y-%m-%d").head(3)
+```
+note: `read_csv` does have a `date_format=` option, but `to_datetime` uses `format=`. Different functions, different names.
+see: time-parse, py-help
+
+=== err-int-nan | IntCastingNaNError / ValueError: cannot convert float NaN to integer (astype(int))
+topic: err
+sub: pandas errors
+data: raw
+level: Essential
+trouble: yes
+err: IntCastingNaNError: Cannot convert non-finite values (NA or inf) to integer; ValueError: cannot convert float NaN to integer; astype int fails with NaN
+tags: cannot convert float NaN to integer, IntCastingNaNError, astype int, nan to integer, year as float 2022.0, convert column to int fails, Int64, nullable integer, non-finite values
+plain: A column with **missing values** cannot become plain `int` (NaN is a float). That is also why integer columns with gaps appear as `2022.0`. Fix **either** by filling or dropping the missing rows first, **or** by using the nullable type **`"Int64"`** (capital I), which keeps the gaps.
+```python raises
+df["year"].astype(int)
+```
+```python
+print(df["year"].isna().sum(), "missing years")
+print(df["year"].astype("Int64").head(3).tolist())          # keeps <NA> where missing
+print(df.dropna(subset=["year"])["year"].astype(int).head(3).tolist())   # or drop those rows first
+```
+note: The message wording changes between pandas versions. The cause is always the same: NaN in the column.
+see: missing-float-why, dtype-astype
+
+=== err-time-mismatch | ValueError: time data "..." doesn't match format "..."
+topic: err
+sub: pandas errors
+data: none
+level: Essential
+trouble: yes
+err: ValueError: time data doesn't match format; time data "21/10/2025" doesn't match format "%Y-%m-%d"; ValueError: time data does not match format; Unknown datetime string format; Unable to parse string
+tags: time data does not match format, to_datetime error, wrong date format, dayfirst, format string, %d/%m/%Y, parse dates error, date strings, mixed formats, unable to parse
+plain: The `format=` you gave does not match the text. Look at **one real string** and write its pattern: `21/10/2025` is `%d/%m/%Y`; `2025-10-21` is `%Y-%m-%d`; `10/21/25` is `%m/%d/%y`; `21 Oct 2025` is `%d %b %Y`. `%Y` four-digit year, `%y` two-digit, `%m` month number, `%b` month name, `%d` day, `%H:%M` time.
+```python raises
+pd.to_datetime(pd.Series(["21/10/2025", "03/11/2025"]), format="%Y-%m-%d")
+```
+```python
+s = pd.Series(["21/10/2025", "03/11/2025"])
+pd.to_datetime(s, format="%d/%m/%Y")
+```
+step: Mixed or messy formats: let pandas parse each value, turn failures into NaT
+```python
+s = pd.Series(["21/10/2025", "03/11/2025", "not a date"])
+pd.to_datetime(s, format="%d/%m/%Y", errors="coerce")        # failures become NaT instead of an error
+```
+note: When a day could be a month (`03/11/2025`) pandas assumes **month first**. For European dates give the exact `format="%d/%m/%Y"` (best) or `dayfirst=True`. Beware: `dayfirst=True` also flips ISO strings (`2025-11-03`) into the wrong date, so do not use it on mixed formats.
+note: After `errors="coerce"` count the new NaT values (`s.isna().sum()`) to see how many strings failed.
+see: time-parse, time-read-parse-dates
+
+=== err-datetime-1970 | Dates show as 1970-01-01 (integers read as nanoseconds)
+topic: err
+sub: pandas errors
+data: raw
+trouble: yes
+err: 1970-01-01 00:00:00.000002020; Timestamp('1970-01-01 00:00:00.000002020'); year column converted to date gives 1970
+tags: 1970, 1970-01-01, to_datetime on year, nanoseconds, integer to date, epoch, year as date, dates all the same, to_datetime year column wrong
+plain: `pd.to_datetime` on **plain integers** treats them as **nanoseconds since 1 Jan 1970**, so `2020` becomes `1970-01-01 00:00:00.000002020`. A car's `year` is a number, not a date. To work with it, just subtract it from a date's `.dt.year`; to turn it into a date you must build one: `pd.to_datetime(df["year"].astype(str), format="%Y")`.
+```python
+print(pd.to_datetime(pd.Series([2020, 2021])).tolist())
+print(pd.to_datetime(pd.Series(["2020", "2021"]), format="%Y").tolist())
+```
+step: Age of a car at the time of sale (no conversion needed)
+```python
+d = pd.to_datetime(df["date"])
+age = d.dt.year - df["year"]
+age.describe().round(1)
+```
+see: new-age-at-sale, time-parse
+
+=== err-groupby-text | TypeError / ValueError when averaging a DataFrame that has text columns
+topic: err
+sub: pandas errors
+data: clean
+level: Essential
+trouble: yes
+err: TypeError: agg function failed [how->mean,dtype->str]; ValueError: could not convert string to float; TypeError: Could not convert string to numeric; groupby mean text column error
+tags: groupby mean fails, could not convert string to float, agg function failed, groupby numeric only, mean of text columns, df.groupby age mean error, select the column, numeric_only
+plain: `df.groupby("x").mean()` tries to average **every** other column, including text columns like `make`, and fails. **Select the column(s) you want** before the aggregation.
+```python raises
+df.groupby("fuel_type").mean()
+```
+```python
+df.groupby("fuel_type")["sale_amount"].mean().round(0)               # one column
+df.groupby("fuel_type")[["mileage", "sale_amount"]].mean().round(0)  # a few columns
+```
+note: `numeric_only=True` also works (`.mean(numeric_only=True)`), but selecting columns is clearer and is what the exam wants to see.
+see: group-mean-by, group-agg-named
+
+=== err-named-agg | Named aggregation errors: TypeError: Must provide 'func' or tuples of '(column, aggfunc)'
+topic: err
+sub: pandas errors
+data: clean
+level: Essential
+trouble: yes
+err: TypeError: Must provide 'func' or tuples of '(column, aggfunc); SpecificationError; named aggregation needs tuples; agg unexpected keyword; agg total="sum"
+tags: named aggregation, agg error, tuple column function, agg(total=sum), pd.NamedAgg, rename aggregated column, SpecificationError, nested renamer, count over len, share inside agg
+plain: Named aggregation is `agg(new_name=("column", "function"))`: **every new column is a (column, function) tuple**, and both parts are **quoted**. You cannot compute a ratio like `"count" / len(df)` inside it: compute the counts first, then divide.
+```python raises
+df.groupby("fuel_type").agg(total="sum")
+```
+```python
+out = df.groupby("fuel_type").agg(
+    cars=("sale_amount", "count"),
+    total=("sale_amount", "sum"),
+    average=("sale_amount", "mean"),
+)
+out["share"] = out["cars"] / out["cars"].sum()          # compute the share separately
+out.round(2)
+```
+mistake: `("sale_amount", sum)` works but `("sale_amount", "sum")` (a string) is cleaner. Unquoted `sale_amount` -> `NameError`.
+see: group-agg-named, group-share
+
+=== err-sort-by | TypeError: sort_values() missing 1 required positional argument: 'by'
+topic: err
+sub: pandas errors
+data: clean
+level: Essential
+trouble: yes
+err: TypeError: DataFrame.sort_values() missing 1 required positional argument: 'by'; sort_values missing argument by; KeyError sort_values column; sort_values on a DataFrame
+tags: sort_values error, missing by, sort dataframe, sort by column, sort_values needs column name, ascending false, sort index, sort a groupby result
+plain: Sorting a **DataFrame** needs to know **which column** (`by="col"`). Sorting a **Series** (a single column or a groupby result with one column) needs no `by`. The column must exist: after a groupby the name may be the **index** (use `sort_index()`) or have a different name.
+```python raises
+df.sort_values()
+```
+```python
+print(df.sort_values(by="sale_amount", ascending=False).head(3))   # DataFrame: say which column
+print(df["sale_amount"].sort_values(ascending=False).head(3))      # Series: nothing to choose
+```
+step: Sort by the index (for example age or month) instead of by value
+```python
+df["year"].value_counts().sort_index().head(3)
+```
+see: sort-values, freq-table
+
+=== err-truth-ambiguous | ValueError: The truth value of a Series is ambiguous
+topic: err
+sub: pandas errors
+data: clean
+level: Essential
+err: ValueError: The truth value of a Series is ambiguous. Use a.empty, a.bool(), a.item(), a.any() or a.all(); truth value of a Series is ambiguous; use & not and
+tags: truth value ambiguous, and or not with series, use & | ~, filter with and, multiple conditions filter, parentheses around conditions, boolean mask error, if with a series
+plain: In a **filter with several conditions** you must use **`&`** (and), **`|`** (or), **`~`** (not) and **brackets around every condition**. The words `and` / `or` / `not` only work on single True/False values, not on whole columns. Also `if df["col"]:` is meaningless for a whole column.
+```python raises
+df[df["year"] > 2018 and df["fuel_type"] == "Diesel"]
+```
+```python
+df[(df["year"] > 2018) & (df["fuel_type"] == "Diesel")].shape
+```
+mistake: Missing brackets: `df["year"] > 2018 & df["fuel_type"] == "Diesel"` -> each condition needs its own `( )` because `&` binds tighter than `>`.
+see: filter-multiple, filter-boolean
+
+=== err-mask-nan | ValueError: Cannot mask with non-boolean array containing NA / NaN values
+topic: err
+sub: pandas errors
+data: raw
+err: ValueError: Cannot mask with non-boolean array containing NA / NaN values; str.contains returns NaN; filter on column with missing text
+tags: cannot mask, str.contains nan, filter text with missing values, na=False, contains with missing, boolean indexing nan
+plain: `str.contains` returns **NaN** (not False) for rows where the text is missing, so the result cannot be used as a filter. Add **`na=False`**.
+```python
+s = pd.Series(["Ford Focus", None, "BMW 3"])
+print(s.str.contains("Ford").tolist())
+print(s[s.str.contains("Ford", na=False)].tolist())
+```
+see: str-contains
+
+=== err-compare-str-int | TypeError: '>' not supported between instances of 'str' and 'int'
+topic: err
+sub: pandas errors
+data: none
+err: TypeError: '>' not supported between instances of 'str' and 'int'; TypeError: '<' not supported between instances of 'str' and 'int'; Invalid comparison between dtype=str and int; cannot compare text with number
+tags: comparing text with number, str and int comparison, column is text not number, filter numeric column stored as text, numbers stored as text, cannot compare
+plain: The column holds **text** that looks like numbers, so comparing it to a number fails. Convert it: `pd.to_numeric(col)` ([[dtype-to-numeric]]), then filter.
+```python raises
+s = pd.Series(["25.5", "30.1", "12"])
+s[s > 20]
+```
+```python
+s = pd.to_numeric(pd.Series(["25.5", "30.1", "12"]))
+s[s > 20]
+```
+see: dtype-to-numeric, dtype-check
+
+=== err-setting-with-copy | SettingWithCopyWarning / ChainedAssignmentError (changing a filtered copy)
+topic: err
+sub: pandas errors
+data: clean
+level: Essential
+trouble: yes
+err: SettingWithCopyWarning: A value is trying to be set on a copy of a slice from a DataFrame; ChainedAssignmentError; A value is trying to be set on a copy of a slice; try using .loc[row_indexer,col_indexer] = value instead; chained assignment
+tags: SettingWithCopyWarning, chained assignment, ChainedAssignmentError, copy of a slice, warning when adding a column, df2 = df[...] then assign, use .copy(), use loc, set on a copy, view versus copy, new column warning
+plain: A warning (not an error) that your assignment may not change the table you think. It appears when you **filter first and then assign into the result**. Two safe habits:
+- **Take a real copy** when you filter into a new variable you will modify: `sub = df[df["year"] > 2015].copy()`.
+- **Assign with `.loc`** in a single step on the original: `df.loc[mask, "col"] = value`.
+```python noexec
+sub = df[df["year"] > 2015]
+sub["flag"] = 1
+# SettingWithCopyWarning: A value is trying to be set on a copy of a slice from a DataFrame.
+# Try using .loc[row_indexer,col_indexer] = value instead
+```
+step: Fix 1: a real, independent copy
+```python
+sub = df[df["year"] > 2015].copy()          # a real, independent copy
+sub["flag"] = 1                              # no warning
+print(sub.shape, "flag" in df.columns)
+```
+step: Fix 2: change some rows of the original in one step with loc
+```python
+df["high_mileage"] = False
+df.loc[df["mileage"] > 200000, "high_mileage"] = True
+print(df["high_mileage"].value_counts().to_dict())
+```
+note: **Pandas 3** changes the behaviour (copy-on-write): chained assignment never changes the original and warns. Either way, the two habits above are the correct fix.
+see: copy-vs-view, col-create, col-conditional
+
+=== err-future-m | resample("M") fails: ValueError: Invalid frequency: M (use "ME" / "MS")
+topic: err
+sub: pandas errors
+data: cleandt
+level: Essential
+trouble: yes
+err: ValueError: Invalid frequency: M; FutureWarning: 'M' is deprecated and will be removed in a future version, please use 'ME' instead; 'Q' is deprecated use 'QE'; 'Y' is deprecated; invalid frequency alias
+tags: invalid frequency M, resample M, ME, MS, month end, month start, frequency alias deprecated, FutureWarning M, QE, YE, resample error, freq M
+plain: Newer pandas renamed the **end-of-period** aliases: month end is **`"ME"`** (was `"M"`), quarter end **`"QE"`** (was `"Q"`), year end **`"YE"`** (was `"Y"`). `"MS"` (month **start**) works on every version, so it is the safe choice. Pandas 3 raises an error for the old names; pandas 2.2 only warned.
+```python raises
+df.set_index("date")["sale_amount"].resample("M").sum()
+```
+```python
+s = df.set_index("date")["sale_amount"]
+print(s.resample("MS").sum().head(3))      # works everywhere
+print(s.resample("ME").sum().head(3))      # month-end label (pandas 2.2+)
+```
+note: If the exam machine has an **older pandas (before 2.2)**, `"ME"` will fail and `"M"` will work. If one fails, try the other.
+note: Label difference: `"ME"` labels each month by its **last day** (2025-01-31), `"MS"` by its **first** (2025-01-01).
+see: time-freq-aliases, time-resample
+
+=== err-resample-index | TypeError: Only valid with DatetimeIndex, TimedeltaIndex or PeriodIndex
+topic: err
+sub: pandas errors
+data: cleandt
+level: Essential
+err: TypeError: Only valid with DatetimeIndex, TimedeltaIndex or PeriodIndex, but got an instance of 'RangeIndex'; resample needs datetime index; Index is not DatetimeIndex
+tags: resample error, only valid with DatetimeIndex, set_index date, resample on column, on= parameter, rolling by time, dates as index, datetimeindex required
+plain: `resample` works on time, so the rows must be **indexed by a datetime**. Either `set_index("date")` first, or tell resample which column holds the dates with `on="date"`. The column must already be a real datetime ([[err-dt-accessor]]).
+```python raises
+df["sale_amount"].resample("MS").sum()
+```
+```python
+df.set_index("date")["sale_amount"].resample("MS").sum().head(3)     # option 1: date as index
+df.resample("MS", on="date")["sale_amount"].sum().head(3)            # option 2: on=
+```
+see: time-set-index, time-resample
+
+=== err-length-mismatch | ValueError: Length of values does not match length of index
+topic: err
+sub: pandas errors
+data: clean
+err: ValueError: Length of values (3) does not match length of index (500); Length mismatch; Columns must be same length as key; Length of new names must be equal to length of columns
+tags: length of values does not match, new column wrong length, assign list to column, length mismatch, rename columns wrong number, new column from list
+plain: You assigned a **list or array with a different number of items than the table has rows** (or the wrong number of new column names). Create it from the same table so it lines up, or use `map`/`apply` on an existing column.
+```python raises
+df["flag"] = [1, 2, 3]
+```
+```python
+df["flag"] = df["mileage"] > 100000           # computed from the table: same length by design
+df["flag"].value_counts().to_dict()
+```
+see: col-create
+
+=== err-scalar-index | ValueError: If using all scalar values, you must pass an index
+topic: err
+sub: pandas errors
+data: none
+err: ValueError: If using all scalar values, you must pass an index; DataFrame from dictionary of single values
+tags: all scalar values pass an index, create dataframe from dictionary, one row dataframe, dataframe constructor error, dict of numbers to dataframe, build a dataframe
+plain: A dictionary of single values has no length. Wrap each value in a **list** (one row), or pass an index.
+```python raises
+pd.DataFrame({"year": 2020, "mileage": 50000})
+```
+```python
+pd.DataFrame({"year": [2020], "mileage": [50000]})      # lists: one row
+```
+see: df-build, model-predict-new
+
+=== err-merge | Merge problems: KeyError on key, _x / _y columns, too many rows
+topic: err
+sub: pandas errors
+data: none
+err: KeyError: 'id'; MergeError; merge produced more rows than expected; columns ending in _x and _y; You are trying to merge on object and int64 columns
+tags: merge error, merge key not found, _x _y suffix, duplicate rows after merge, merge on different column names, left_on right_on, key types differ, join problems, many to many
+plain: Check these in order: the key column **exists in both tables** (spelling), both keys have the **same type** (`1` vs `"1"`), the key is **unique** where you expect it (duplicate keys multiply rows), and use `left_on` / `right_on` when the names differ. `_x` / `_y` suffixes appear when both tables share a non-key column name.
+```python
+a = pd.DataFrame({"id": [1, 2, 3], "make": ["Ford", "BMW", "Audi"]})
+b = pd.DataFrame({"car_id": [1, 2, 2], "price": [100, 200, 250]})
+print(len(a.merge(b, left_on="id", right_on="car_id")), "rows (id 2 matched twice: duplicate key)")
+a.merge(b, left_on="id", right_on="car_id", how="left")
+```
+see: merge-basic, merge-concat
+
+=== err-no-numeric-plot | TypeError: no numeric data to plot
+topic: err
+sub: plot errors
+data: clean
+level: Essential
+err: TypeError: no numeric data to plot; no numeric data to plot; plot of text column fails; ValueError: could not convert string to float plot
+tags: no numeric data to plot, plot text column, plot of strings, hist of categorical, line plot of categories, plot fails, nothing to plot, value_counts plot
+plain: You asked pandas to plot a **text** column directly. Plot numbers: either a numeric column, or **counts of the categories** with `value_counts()` or a groupby.
+```python raises
+df["fuel_type"].plot(kind="hist")
+```
+```python
+df["fuel_type"].value_counts().plot(kind="bar", title="Cars sold by fuel type", ylabel="Count")
+```
+see: plot-bar, plot-choose
+
+=== err-bins-labels | ValueError: Bin labels must be one fewer than the number of bin edges
+topic: err
+sub: pandas errors
+data: clean
+err: ValueError: Bin labels must be one fewer than the number of bin edges; bins labels mismatch; cut labels length
+tags: bin labels must be one fewer, cut labels, qcut labels, number of bins, bin edges, pd.cut error, labels length
+plain: **n edges make n-1 bins**, so `labels` needs one fewer entry than `bins`.
+```python raises
+pd.cut(df["mileage"], bins=[0, 50000, 150000, 400000], labels=["low", "mid", "high", "extra"])
+```
+```python
+pd.cut(df["mileage"], bins=[0, 50000, 150000, 400000], labels=["low", "mid", "high"]).value_counts()
+```
+see: bin-cut
+
+=== err-xy-size | ValueError: x and y must be the same size / have same first dimension
+topic: err
+sub: plot errors
+data: clean
+err: ValueError: x and y must be the same size; ValueError: x and y must have same first dimension; shape mismatch plot
+tags: x and y must be same size, scatter error, plot lengths differ, different lengths, shape mismatch, plt.scatter error, filtered one axis but not the other
+plain: The two things you plotted have **different lengths**, usually because you filtered or aggregated one of them but not the other. Take both from the **same** DataFrame.
+```python raises
+plt.scatter(df["mileage"], df[df["year"] > 2018]["sale_amount"])
+```
+```python
+sub = df[df["year"] > 2018]
+plt.scatter(sub["mileage"], sub["sale_amount"], s=8, alpha=0.4)
+plt.xlabel("Mileage"); plt.ylabel("Sale amount")
+```
+see: plot-scatter, filter-boolean
+
+=== err-axes-subscript | TypeError: 'Axes' object is not subscriptable (subplots) / no attribute 'xlabel'
+topic: err
+sub: plot errors
+data: clean
+err: TypeError: 'Axes' object is not subscriptable; AttributeError: 'Axes' object has no attribute 'xlabel'; AttributeError: 'AxesSubplot' object has no attribute 'xlabel'; 'numpy.ndarray' object has no attribute
+tags: axes not subscriptable, subplots one plot, set_xlabel, ax.xlabel, ax.set_title, 'AxesSubplot', plt.subplots 1x1, axes array, label axes on ax
+plain: Two small plotting traps:
+- With an `ax` object you **set** labels with `ax.set_xlabel(...)`, `ax.set_ylabel(...)`, `ax.set_title(...)` (not `ax.xlabel`). With `plt` you write `plt.xlabel(...)`.
+- `plt.subplots(1, 3)` returns an **array** of axes (index it `axes[0]`); `plt.subplots()` returns **one** axis (no indexing).
+```python raises
+fig, ax = plt.subplots()
+ax[0].plot([1, 2, 3])
+```
+```python
+fig, ax = plt.subplots()
+ax.plot([1, 2, 3])
+ax.set_xlabel("x"); ax.set_ylabel("y"); ax.set_title("A plot")
+```
+see: plot-subplots, plot-labels
+
+=== err-no-plot | The plot does not show (or shows twice, or text appears instead)
+topic: err
+sub: plot errors
+data: none
+err: <Axes: > text printed instead of plot; <matplotlib.axes._subplots.AxesSubplot object>; plot not displayed; empty plot
+tags: plot not showing, no plot, blank figure, plt.show, matplotlib inline, <Axes: >, plot appears twice, text output instead of plot, empty figure, plot shows after next cell
+plain: Check in this order:
+- Run `%matplotlib inline` once near the top of the notebook (not needed in recent Jupyter, harmless).
+- Put `plt.show()` at the **end of the cell** (it also removes the `<Axes: >` text).
+- Plot **before** you call `plt.show()`; calling `show()` first shows an empty figure.
+- Several figures needing separate pictures: start each with `plt.figure()`.
+- If the plot appears in the **next** cell, the previous cell never finished: stop it with Kernel > Interrupt.
+```python noexec
+%matplotlib inline
+import matplotlib.pyplot as plt
+
+df["sale_amount"].plot(kind="hist", bins=20)
+plt.show()
+```
+see: plot-setup, plot-fixes
+
+=== err-expected-2d | ValueError: Expected 2D array, got 1D array instead
+topic: err
+sub: scikit-learn errors
+data: clean
+level: Essential
+trouble: yes
+err: ValueError: Expected 2D array, got 1D array instead; Reshape your data either using array.reshape(-1, 1); expected 2D array; reshape your data
+tags: expected 2D array, got 1D array, reshape your data, X must be a table, single feature fit, predict one value, double brackets, array.reshape(-1, 1), sklearn input shape
+plain: scikit-learn wants **X** as a **table** (rows by columns), even with one feature. A single column (`df["mileage"]`) is 1D. Use **double brackets** `df[["mileage"]]`. The same applies to `predict`.
+```python raises
+from sklearn.linear_model import LinearRegression
+LinearRegression().fit(df["mileage"], df["sale_amount"])
+```
+```python
+from sklearn.linear_model import LinearRegression
+m = LinearRegression().fit(df[["mileage"]], df["sale_amount"])       # X is 2D, y is 1D
+print(m.predict(pd.DataFrame({"mileage": [50000]})).round(0))
+```
+note: **y stays 1D** (single brackets). Only X needs double brackets.
+see: model-xy, model-predict-new
+
+=== err-str-to-float | ValueError: could not convert string to float: 'Diesel'
+topic: err
+sub: scikit-learn errors
+data: clean
+level: Essential
+err: ValueError: could not convert string to float: 'Diesel'; ValueError: could not convert string to float; could not convert string to float
+tags: could not convert string to float, text in model input, categorical in X, string column in features, fit fails with text, encode categorical, one-hot, get_dummies, astype float error, non numeric, model won't fit because of strings, sklearn string column error, text columns in a model, cannot fit model with text, ValueError could not convert string
+plain: A model got a **text column**. Models need numbers. **One-hot encode** categoricals (`pd.get_dummies`), or drop them. If you got it from `astype(float)` / `pd.to_numeric`, the column has non-numeric text: [[dtype-to-numeric]].
+```python raises
+from sklearn.tree import DecisionTreeClassifier
+X = df[["year", "transmission"]]
+DecisionTreeClassifier().fit(X, df["fuel_type"])
+```
+```python
+from sklearn.tree import DecisionTreeClassifier
+X = pd.get_dummies(df[["year", "transmission"]], columns=["transmission"], dtype=int)
+print(X.columns.tolist())
+tree = DecisionTreeClassifier(max_depth=3).fit(X, df["fuel_type"])
+print("training accuracy:", round(tree.score(X, df["fuel_type"]), 3))
+```
+see: enc-dummies, model-xy, dtype-to-numeric
+
+=== err-nan-sklearn | ValueError: Input X contains NaN
+topic: err
+sub: scikit-learn errors
+data: raw
+level: Essential
+err: ValueError: Input X contains NaN; Input contains NaN; Input y contains NaN; does not accept missing values encoded as NaN natively
+tags: input contains NaN, missing values in model, model does not accept missing values, nan in X, dropna before fit, fillna before model, imputation for sklearn, KNN nan
+plain: Most scikit-learn models **cannot handle missing values**. Drop the rows with missing values in the columns you use, or fill them, **before** `fit` (and drop or fill the **target** too).
+```python raises
+from sklearn.neighbors import KNeighborsClassifier
+KNeighborsClassifier().fit(df[["year", "mileage"]], df["fuel_type"])
+```
+```python
+from sklearn.neighbors import KNeighborsClassifier
+use = df[["year", "mileage", "fuel_type"]].dropna()           # drop rows missing any of these
+print(len(df), "->", len(use), "rows")
+KNeighborsClassifier().fit(use[["year", "mileage"]], use["fuel_type"])
+```
+see: missing-drop, missing-fill-mean, model-xy
+
+=== err-inconsistent-samples | ValueError: Found input variables with inconsistent numbers of samples
+topic: err
+sub: scikit-learn errors
+data: clean
+err: ValueError: Found input variables with inconsistent numbers of samples: [500, 100]; inconsistent numbers of samples; X and y different length
+tags: inconsistent numbers of samples, X and y different lengths, filtered X but not y, fit with different row counts, train_test_split error, mismatch rows
+plain: `X` and `y` have a **different number of rows**, because you filtered or dropped rows from one but not the other. Build both from the **same** filtered DataFrame.
+```python raises
+from sklearn.linear_model import LinearRegression
+big = df[df["year"] > 2018]
+LinearRegression().fit(big[["mileage"]], df["sale_amount"])
+```
+```python
+from sklearn.linear_model import LinearRegression
+big = df[df["year"] > 2018]
+LinearRegression().fit(big[["mileage"]], big["sale_amount"])
+print(len(big))
+```
+see: model-xy
+
+=== err-feature-names | UserWarning: X does not have valid feature names / has feature names but was fitted without
+topic: err
+sub: scikit-learn errors
+data: clean
+err: UserWarning: X does not have valid feature names, but KNeighborsClassifier was fitted with feature names; X has feature names, but LinearRegression was fitted without feature names; ValueError: The feature names should match those that were passed during fit
+tags: feature names warning, X does not have valid feature names, fitted with feature names, predict with list, predict with array, column order, columns must match, predict wrong columns, feature names mismatch, feature names should match those that were passed during fit, columns in a different order for predict, sklearn feature names
+plain: You fitted on a **DataFrame** (so the model remembers column names) but predicted with a plain list or array, or the other way round, or with different or re-ordered columns. Predict with a DataFrame that has the **same column names in the same order**.
+```python warn
+from sklearn.linear_model import LinearRegression
+m = LinearRegression().fit(df[["mileage"]], df["sale_amount"])
+m.predict([[50000]])
+```
+```python
+m.predict(pd.DataFrame({"mileage": [50000]})).round(0)
+```
+see: model-predict-new
+
+=== err-not-fitted | NotFittedError: This ... instance is not fitted yet
+topic: err
+sub: scikit-learn errors
+data: clean
+err: NotFittedError: This KNeighborsClassifier instance is not fitted yet. Call 'fit' with appropriate arguments before using this estimator; not fitted yet; call fit before transform
+tags: not fitted, NotFittedError, call fit first, predict before fit, transform before fit, scaler not fitted, vectorizer not fitted
+plain: You called `predict` / `transform` before `fit` (or on a differently named object). Fit first on the training data.
+```python raises
+from sklearn.neighbors import KNeighborsClassifier
+knn = KNeighborsClassifier()
+knn.predict(df[["year", "mileage"]].head())
+```
+```python
+knn.fit(df[["year", "mileage"]], df["fuel_type"])
+knn.predict(df[["year", "mileage"]].head(3))
+```
+see: model-overview
+
+=== err-unknown-label | ValueError: Unknown label type: continuous (classifier given a numeric target)
+topic: err
+sub: scikit-learn errors
+data: clean
+err: ValueError: Unknown label type: continuous; Unknown label type; continuous target classifier; classifier with float target
+tags: unknown label type, continuous target, classifier on numbers, classification vs regression mix, target is numeric, wrong model type
+plain: You gave a **classifier** a continuous number as the target (`sale_amount`). Use a **regressor** (`LinearRegression`, `KNeighborsRegressor`, `DecisionTreeRegressor`) for numbers, or convert the target to categories (`pd.cut`).
+```python raises
+from sklearn.neighbors import KNeighborsClassifier
+KNeighborsClassifier().fit(df[["year", "mileage"]], df["sale_amount"] / 7)     # a decimal-valued target
+```
+```python
+from sklearn.neighbors import KNeighborsRegressor
+KNeighborsRegressor().fit(df[["year", "mileage"]], df["sale_amount"]).predict(df[["year", "mileage"]].head(2)).round(0)
+```
+see: def-supervised, model-which
+
+=== err-confusion-order | The confusion matrix looks wrong, rotated or mislabelled
+topic: err
+sub: scikit-learn errors
+data: clean
+trouble: yes
+err: confusion matrix transposed; confusion matrix labels wrong order; rows and columns swapped; confusion_matrix(pred, y_test)
+tags: confusion matrix wrong, confusion matrix transposed, rows vs columns, actual vs predicted, label order, labels alphabetical, swapped arguments, true positives in wrong place
+plain: Two causes. (1) **Arguments swapped**: it is `confusion_matrix(actual, predicted)`; swapping them **transposes** the matrix, so rows become predictions. (2) **Labels are alphabetical**, not the order you expect: pass `labels=[...]`.
+```python
+from sklearn.metrics import confusion_matrix
+actual = ["no", "no", "yes", "yes", "yes"]
+pred   = ["no", "yes", "yes", "yes", "no"]
+print(confusion_matrix(actual, pred, labels=["yes", "no"]))        # rows = actual, columns = predicted
+print(confusion_matrix(pred, actual, labels=["yes", "no"]))        # swapped: transposed!
+```
+note: Rows = **actual**, columns = **predicted**. With `labels=["yes","no"]` the top-left cell is **TP** (actual yes, predicted yes).
+see: model-confusion, model-classes-order
+
+=== err-empty-vocabulary | ValueError: empty vocabulary; perhaps the documents only contain stop words
+topic: err
+sub: text errors
+data: none
+level: Essential
+err: ValueError: empty vocabulary; perhaps the documents only contain stop words; empty vocabulary
+tags: empty vocabulary, documents only contain stop words, min_df too high, countvectorizer error, no terms left, vocabulary empty, stop words removed everything, max_df too low
+plain: After preprocessing no terms were left. Causes: `min_df` is **higher than the number of documents** that share any term, a very aggressive `max_df`, the stop-word list removed everything, or the input is empty/numbers only. Loosen the options and check the documents.
+```python raises
+from sklearn.feature_extraction.text import CountVectorizer
+CountVectorizer(min_df=10).fit(["good phone", "bad phone", "great screen"])
+```
+```python
+from sklearn.feature_extraction.text import CountVectorizer
+v = CountVectorizer(min_df=1).fit(["good phone", "bad phone", "great screen"])
+v.get_feature_names_out()
+```
+note: **Single-letter or one-character tokens are dropped by default**: documents such as `"a b c"` or `"1 2 3"` give an empty vocabulary.
+see: text-min-df, text-stopwords
+
+=== err-text-input-string | Text model errors: passing a string or a DataFrame to a vectoriser
+topic: err
+sub: text errors
+data: text
+err: ValueError: Iterable over raw text documents expected, string object received; AttributeError: 'DataFrame' object has no attribute 'lower'; TypeError: expected string or bytes-like object
+tags: iterable over raw text documents expected, string object received, vectorizer input list, fit_transform string, dataframe to countvectorizer, pass a list of documents, one document string
+plain: A vectoriser needs a **list (or Series) of documents**, not one string and not a DataFrame. A **single new review** must be wrapped in a list: `vec.transform(["great phone"])`.
+```python raises
+from sklearn.feature_extraction.text import CountVectorizer
+CountVectorizer().fit_transform("great phone")
+```
+```python
+from sklearn.feature_extraction.text import CountVectorizer
+CountVectorizer().fit_transform(["great phone"]).shape
+```
+note: Passing the **whole DataFrame** does not raise: it quietly treats the column **names** as the documents, giving a meaningless 2-term matrix. Always pass the text column: `df["text"]`.
+see: text-countvectorizer, text-classify-new
+
+=== err-cosine-format | TypeError: only 0-dimensional arrays can be converted to Python scalars (cosine_similarity)
+topic: err
+sub: text errors
+data: none
+err: TypeError: only 0-dimensional arrays can be converted to Python scalars; only length-1 arrays can be converted to Python scalars; "%.2f" % cosine_similarity
+tags: cosine_similarity format error, 1x1 array, only 0-dimensional arrays, print similarity as number, [0][0], [0, 0], string formatting of array
+plain: `cosine_similarity(a, b)` returns a **1 by 1 array**, not a number. Take the number with `[0, 0]`.
+```python raises
+from sklearn.feature_extraction.text import CountVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
+X = CountVectorizer().fit_transform(["red car fast", "red car slow"])
+print("%.2f" % cosine_similarity(X[0], X[1]))
+```
+```python
+print("%.2f" % cosine_similarity(X[0], X[1])[0, 0])
+```
+see: text-similarity

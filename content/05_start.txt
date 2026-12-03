@@ -1,0 +1,237 @@
+=== exam-day-plan | Exam day plan: rules, time budget, notebook layout, last-20-minutes checklist
+topic: start
+sub: Exam
+data: none
+level: Essential
+kind: guide
+tags: exam plan, exam day, time plan, time budget, rules, what to do in the exam, how to start, how to structure notebook, checklist, last 20 minutes, submit notebook, exam strategy, 2 hours, open book, no AI, jupyter, brightspace, rooms, 11 december, how long should I spend on each task, time per task, how many minutes per task, how to manage time in the exam, what to do in the last 20 minutes, can I use chatgpt in the exam, is the exam open book, can I use AI
+exam: What do I do first in the exam?; How should I use my time?
+plain: **The facts (COMP30760 exam):** Friday 11 December, 16:30 to 18:30, in person, CS building ground floor (rooms B002 and B003, you are assigned one). **Arrive early** and bring your laptop with Python installed. Worth 60% of the module. Three tasks of **equal marks**, each with parts a, b, c, all on **one dataset**. Task details are a PDF on Brightspace (Assignments) released at the start.
+plain: **Rules:** one **single .ipynb** (use the Brightspace template), **short Markdown explanations**, **open book** (lecture and lab notes and the web are allowed), **no generative AI of any kind**, no collaboration, and use **web-based Jupyter** (not VS Code, not Colab). Topics: all lecture and lab material **except** web APIs and HTML scraping.
+plain: **Time budget (120 minutes):**
+- **0 to 5:** open the template, read **all three tasks**, run the imports and load the data.
+- **5 to 40:** Task 1 (prepare the data). It is first because Tasks 2 and 3 depend on it. Do not over-polish it.
+- **40 to 75:** Task 2. **75 to 110:** Task 3.
+- **110 to 120:** the checklist below and submit. **If a part is stuck for 10 minutes, write what you tried in Markdown and move on.**
+**Notebook layout:** one heading per task and one per part (`## Task 1a`), a code cell, then a 1 to 3 sentence Markdown cell that **states the numbers you found** ([[start-notebook-skeleton]]).
+plain: **Last 20 minutes checklist:**
+- **Kernel > Restart & Run All**: it must run top to bottom with no error.
+- Every part (a, b, c of every task) has an answer, even a partial one.
+- Every plot has a **title, axis labels and a legend** where needed.
+- Every number the question asks to **report** is printed (and mentioned in Markdown).
+- Every "briefly discuss / explain / comment" has a Markdown cell with at least **one number from your output**.
+- Assumptions are written down (for example "percentage relative to the cleaned dataset").
+- Save, and submit the `.ipynb` **before** the time is up.
+note: Command words: **Report** = print the number(s). **Examine / investigate** = look at the data and show evidence (table or plot). **Plot / visualise** = draw it fully labelled. **Derive** = create a new column. **Briefly discuss** = 2 to 4 sentences of interpretation with numbers.
+see: start-notebook-skeleton, tpl-markdown-answers, start-wording-map, start-stuck-ladder
+
+=== start-notebook-skeleton | Notebook skeleton: copy this layout at the start of the exam
+topic: start
+sub: Exam
+data: none
+level: Essential
+kind: guide
+tags: notebook template, skeleton, starting cells, first cells, setup cell, imports for exam, structure of notebook, headings, copy paste to start, boilerplate, what to put in first cell
+plain: Paste these cells at the top (in your template notebook) and fill in as you go.
+```python noexec
+# CELL 1 (code): imports and settings
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+%matplotlib inline
+
+pd.set_option("display.max_columns", 30)
+```
+```python noexec
+# CELL 2 (code): load the data (copy the exact link from the exam paper)
+url = "http://mlg.ucd.ie/modules/python/sample/cars.tsv"      # the real link is on the exam paper
+df = pd.read_csv(url, sep="\t")
+print(df.shape)
+df.head()
+```
+```text
+## Task 1: Data Preparation       (Markdown cell)
+### 1a  ...                        then code, then a short Markdown explanation
+### 1b  ...
+### 1c  ...
+## Task 2: ...
+## Task 3: ...
+```
+note: Work on a **copy** when a later task needs the full data: `df_full = df.copy()` before filtering, because Task 2 often says "in the full dataset".
+note: Keep a clean variable for each stage (`df_raw`, `df` clean, `sub` filtered) so you can always go back.
+see: exam-day-plan, tpl-markdown-answers
+
+=== tpl-markdown-answers | Markdown answer templates for every kind of "briefly discuss / explain / report"
+topic: start
+sub: Exam
+data: none
+level: Essential
+kind: guide
+tags: markdown templates, what to write, briefly discuss, explain your work, write explanation, markdown cell, answer wording, comment on the plot, discuss trends, discuss results, report findings, sentences to write, explanation templates, discuss patterns, what should I write in markdown, what to write in a markdown cell, how to explain my answer, how long should explanations be
+exam: Briefly discuss the trends in a Markdown cell; Briefly explain your work; Comment on the patterns
+plain: Pattern for any short answer: **what I did, the key number, what it means, one caution.** Replace the [brackets] with your own numbers. Every template below is under 60 words on purpose.
+md: **Missing values (1b).** [6.5]% of rows contained at least one missing value ([n] of [N] rows). I removed them, leaving [N2] rows. Dropping was reasonable because it affects only a small share of the data.
+md: **Cardinality (1c).** The features [make, model, transmission, fuel_type, region] had more unique values than expected because of inconsistent case, extra spaces and misspellings. I stripped spaces, converted to lower case and mapped each variant to one label. The number of unique values fell from [16] to [4] for [region], and so on for each feature (table above).
+md: **Percentage retained (3a).** Keeping only [Leinster] and [Munster] retains [n] of [N] rows ([x]% of the cleaned dataset), of which [a] are Leinster and [b] Munster sales.
+md: **Bar chart / categories (2a).** [Leinster] has the highest total sale amount ([€x million], about [y]% of the total), followed by [Munster]; [Ulster] is lowest. The totals largely reflect how many cars each region sells.
+md: **Two categories (2b).** For the 10 most-sold models, [Model A] is almost always [manual] ([x]%), whereas [Model B] is mostly [automatic] ([y]%). The proportions suggest transmission type depends on the model.
+md: **Derived feature and histogram (2c).** Age = year of sale minus year of manufacture. The median car is [3] years old and [71]% are 5 years or younger, with a long right tail up to [18] years, so dealerships mostly sell recent cars. The data cannot show whether older cars are rare in the market or just rarely sold here.
+md: **Time series (3b/3c).** Sales are [seasonal], peaking in [January] and [July] and lowest in [December]. [Diesel] falls through the year while [hybrid] rises and overtakes it in [autumn]; [petrol] stays largest. The 3-month rolling average smooths the spikes and makes the trends clearer, but the first two values are missing. The peaks may reflect registration periods, but this data cannot confirm that.
+md: **Scatter plot / correlation.** There is a [strong negative] relationship between mileage and sale amount (r = [-0.70]): higher-mileage cars sell for less. This is an association, not proof of cause: age affects both.
+md: **Classification result.** A [KNN, k=5] model (features scaled, 70/30 split) reaches [x]% test accuracy against a baseline of [y]% for always predicting [class]. The confusion matrix shows [class] is most often misclassified as [class]. Limitation: single split and few features.
+md: **Regression result.** The model explains [x]% of the variation in sale amount (R² = [x]). Each extra 10,000 km is associated with a fall of about €[y]. Typical error is €[z]. Limitation: the relationship is only roughly linear and age is also important.
+md: **Assumption statement.** I assumed that [the percentage in 3a is relative to the cleaned dataset from Task 1] and that [missing values are encoded as blank cells only].
+see: plot-interpret, time-describe, model-interpret, text-interpret, stats-characterise
+
+=== start-wording-map | Exam wording to recipe: what does this phrase mean and where is the code?
+topic: start
+sub: Exam
+data: none
+level: Essential
+kind: guide
+tags: exam wording, what does the question mean, translate question to code, command words, question phrases, which recipe, find the right entry, exam question types, map of questions, task phrases
+exam: Report the percentage of rows with missing values; Examine the extent to which there are features with irregular cardinality; Investigate the relationship between; Derive a new feature; Visualise all time series on a single figure
+plain: Search the **exact phrase** in the box, or use this map. Each line is "if the question says... go to...".
+plain: **Task 1: data preparation**
+- "Download and load the dataset (tab-separated)": [[load-url]], [[load-tsv]]
+- "Report the percentage of rows with missing values and remove them": [[missing-pct-rows]]
+- "Irregular cardinality / number of unique values before and after": [[card-what]], [[card-find]], [[card-clean-str]], [[card-mapping]], [[card-before-after]]
+- "Duplicates": [[dup-exact]], [[dup-subset]]
+- "Correct the data types / make it a date / numeric": [[dtype-check]], [[dtype-to-numeric]], [[time-parse]]
+- "Outliers": [[out-iqr]], [[out-handle]]
+- "Fill / impute missing values": [[missing-fill-mean]], [[missing-choose]]
+- "Export / save the cleaned data": [[load-save-csv]]
+**Task 2: exploration and plots**
+- "Plot how total sale amount relates to region": [[group-total-by-region]], [[plot-bar]]
+- "Investigate the relationship between model and transmission (top 10 models)": [[freq-topn]], [[crosstab-basic]], [[crosstab-percent]], [[crosstab-plot]]
+- "Derive a new feature (age at sale)": [[new-age-at-sale]]
+- "Create a plot illustrating the age of the cars": [[plot-hist]]
+- "Relationship between two numbers": [[plot-scatter]], [[model-corr]]
+- "Average per group / which has the highest": [[group-mean-by]], [[sort-idxmax]]
+- "Summarise / characterise the data": [[stats-characterise]], [[stats-describe-explained]]
+**Task 3: time series**
+- "Filter to only include region X or Y; report % retained and counts": [[filter-isin]], [[filter-retained]]
+- "Monthly number of sales for each category": [[time-monthly-by-category]]
+- "Visualise all series on a single figure": [[time-plot-multi]]
+- "3-month rolling average": [[time-rolling]], [[time-rolling-plot]]
+- "Discuss the patterns in the time series": [[time-describe]]
+- "Month with the most sales / biggest change": [[time-peak]], [[time-shift-diff]]
+**Modelling / text (Labs 8 and 9)**
+- "Predict X from Y / fit a model": [[model-overview]], [[model-linear]], [[model-knn]], [[model-tree]]
+- "Split into training and test sets": [[model-split]]
+- "Evaluate / accuracy / confusion matrix / baseline": [[model-accuracy]], [[model-confusion]], [[model-baseline]]
+- "Cross-validation / choose k": [[model-cv]], [[model-choose-k]]
+- "Document-term matrix / TF-IDF / similarity / classify text": [[text-overview]], [[text-tfidf]], [[text-similarity]], [[text-classify]]
+see: exam-day-plan, start-coverage-map
+
+=== start-coverage-map | Everything that can be examined: a checklist of topics and where each is
+topic: start
+sub: Exam
+data: none
+kind: guide
+tags: coverage, syllabus, what is on the exam, topic list, revision checklist, everything to know, all topics, lecture topics, what to revise, lab topics, tick list
+exam: What topics can come up?
+plain: Tick each one off. Everything links to an entry with example code.
+- **Python (Lecture 1):** [[py-lists]], [[py-dicts]], [[py-loops]], [[py-functions]], [[py-strings]], [[load-file-open]]
+- **Concepts (Lecture 2):** [[def-data-science]], [[def-workflow]], [[def-abt]], [[def-four-vs]], [[def-responsible]], [[def-challenges]]
+- **Formats (Lecture 3):** [[load-json-module]], [[load-xml-etree]], [[csv-module]], [[load-formats-compare]]
+- **Preparation (Lecture 4):** [[missing-choose]], [[dup-exact]], [[card-what]], [[out-iqr]], [[def-feature-types]], [[scale-minmax]], [[enc-dummies]], [[bin-cut]]
+- **Pandas (Lectures 5 and 6):** [[look-first]], [[select-columns]], [[filter-multiple]], [[sort-values]], [[col-create]], [[apply-map]], [[group-mean-by]], [[group-agg-named]], [[crosstab-basic]], [[pivot-table]], [[merge-basic]]
+- **Visualisation (Lecture 7):** [[plot-choose]], [[plot-bar]], [[plot-hist]], [[plot-scatter]], [[plot-box]], [[plot-labels]]
+- **Modelling (Lectures 8 and 9):** [[model-corr]], [[model-linear]], [[model-linear-multiple]], [[model-split]], [[model-knn]], [[model-tree]], [[model-confusion]], [[model-cv]], [[model-overfit]]
+- **Text mining (Lecture 10):** [[text-countvectorizer]], [[text-stopwords]], [[text-tfidf]], [[text-similarity]], [[text-classify-pipeline]]
+- **Time series (Lecture 11):** [[time-parse]], [[time-resample]], [[time-rolling]], [[time-concepts]]
+- **Practice:** [[exam-sample-overview]] and the walkthroughs of Practice Sets 1 to 9 and Mocks A and B in "Exam walkthroughs".
+note: **Not examined:** web APIs and HTML scraping (concepts only: [[load-web-concepts]]).
+see: start-wording-map
+
+=== start-habits | The 8 habits that prevent most mistakes (assign, brackets, quotes, index, check)
+topic: start
+sub: Beginner basics
+data: none
+level: Essential
+kind: guide
+trouble: yes
+tags: habits, common mistakes, beginner mistakes, rules, assign results, always assign, brackets, quotes, group keys become index, sanity check, things I get wrong, checklist before running, avoid errors, struggles, my changes did not save, nothing happened, dataframe did not change, result not stored, forgot to assign, why did nothing change, df['x'] = df.fillna, call the method on the column not the dataframe
+plain: Most lost marks in this module are one of these eight. Check them before you press Shift+Enter.
+- **1. Assign the result.** `df["date"] = pd.to_datetime(df["date"])`. Calling `pd.to_datetime(df["date"])` on its own changes nothing. Same for `fillna`, `replace`, `str.lower()`, `astype`.
+- **2. Brackets.** Methods need `( )`: `df.head()`, `df.info()`. Attributes do not: `df.shape`, `df.columns`, `df.dtypes` ([[methods-vs-attributes]]).
+- **3. Quote the names.** `df["year"]`, `groupby("make")`, `("sale_amount", "sum")`. Unquoted `year` is a variable, so you get `NameError`.
+- **4. Call methods on the column, not the whole DataFrame.** `df["mileage"] = df["mileage"].fillna(...)`, not `df["mileage"] = df.fillna(...)`.
+- **5. After `groupby` the group keys are the index**, not columns. Use `reset_index()` if you need them back ([[group-reset-index]]).
+- **6. Pick the column before aggregating.** `df.groupby("x")["col"].mean()`, because `.mean()` on text columns fails ([[err-groupby-text]]).
+- **7. Check the type before converting** (`df["col"].dtype`) and **use the right tool**: `to_datetime` for dates (with `format=`), `to_numeric` for numbers, `astype("Int64")` when there are missing values.
+- **8. Sanity-check after every transform:** `shape`, `head()`, `describe()`, `value_counts()`, count of negatives for ages. If a number looks odd, it is wrong.
+note: The loop over columns: `for col in df.columns:` gives the **name** (a string). Use `df[col]` for the data, `df[col].dtype` for its type ([[dtype-check]]).
+see: methods-vs-attributes, group-reset-index, dtype-check, err-keyerror
+
+=== start-stuck-ladder | I am stuck: what to try, in order
+topic: start
+sub: Beginner basics
+data: none
+level: Essential
+kind: guide
+tags: stuck, do not know how to start, no idea, blank, panic, what to do when stuck, cannot solve, ladder, help, strategy when stuck, partial answer
+plain: Work down this list. Most problems are solved by step 2 or 3.
+- **1. Say the question in your own words.** What goes in, what should come out (a number, a table, a plot)?
+- **2. Look at the data.** `df.head()`, `df.dtypes`, `df.columns`. Half of the problems are a wrong column name or type.
+- **3. Search this site** for the phrase from the question (for example "percentage of rows" or "rolling average") and copy the closest recipe.
+- **4. Do the small version first:** one group, one column, the first 5 rows. Print it. Then generalise.
+- **5. Read the error's last line** and search it here ([[py-errors-first-aid]]).
+- **6. Write the plan in Markdown** ("To get the monthly counts I will group by month and fuel type") and do the first step you can. A partial answer with a clear explanation earns marks.
+- **7. After 10 minutes, move on.** Leave a note in Markdown ("Attempted X, error Y") and return at the end.
+see: py-errors-first-aid, start-wording-map
+
+=== start-version-notes | Version differences that break code (pandas 2 vs 3, ME vs M, str vs object)
+topic: start
+sub: Beginner basics
+data: none
+level: Essential
+kind: guide
+tags: pandas version, version differences, ME vs M, MS, str dtype, object dtype, pandas 3, pandas 2.2, deprecated, sklearn version, squared=False, get_feature_names, check pandas version, pd.__version__
+plain: The notes were written and run with **pandas 3**, scikit-learn 1.9 and NumPy 2. Your exam machine may have different versions. Check with `pd.__version__`. The differences that matter:
+- **Resample frequency:** `"M"`, `"Q"`, `"Y"` (old) vs `"ME"`, `"QE"`, `"YE"` (pandas 2.2+). **`"MS"` works on every version.** ([[err-future-m]])
+- **Text dtype:** newer pandas shows `str`, older shows `object`. Use `select_dtypes(exclude="number")` for "text columns".
+- **Copy-on-write (pandas 3):** filtered results are copies; chained assignment never changes the original ([[err-setting-with-copy]]).
+- **`to_datetime`:** `format=` (not `date_format=`).
+- **scikit-learn:** `get_feature_names_out()` (not `get_feature_names()`); `mean_squared_error(..., squared=False)` is removed (use `** 0.5`).
+- **NumPy 2:** `"%.2f" % cosine_similarity(a, b)` fails; take `[0, 0]` ([[err-cosine-format]]).
+```python
+import pandas as pd, numpy as np, sklearn
+print("pandas", pd.__version__, "| numpy", np.__version__, "| scikit-learn", sklearn.__version__)
+```
+see: err-future-m, err-setting-with-copy
+
+=== start-search-tips | How to search these notes (and what to type)
+topic: start
+sub: Beginner basics
+data: none
+kind: guide
+tags: how to search, search tips, using this site, keyboard shortcuts, how to find things, what to type, search help
+plain: **Press `/` anywhere to jump to the search box.** Type in plain English:
+- the **exam wording** ("percentage of rows with missing values"),
+- what you **want to do** ("remove duplicates", "rolling average", "confusion matrix"),
+- an **error message** ("KeyError", "object is not callable", "could not convert string to float"),
+- a **function name** (`groupby`, `crosstab`, `to_datetime`).
+Spelling mistakes are fine. **Arrow keys** move through results, **Enter** opens one, **Esc** clears. Each result shows a snippet of the code and the output so you often do not need to open it. Every entry ends with **See also** links, and the home page lists the **A to Z** index and the errors.
+note: If you get nothing, try fewer or different words ("average per group" instead of "mean of column for each category").
+see: exam-day-plan
+
+=== start-study-plan | Study plan for the days left (what to do each day)
+topic: start
+sub: Exam
+data: none
+kind: guide
+tags: study plan, revision plan, schedule, how to prepare, days before exam, practice, mock exam, what to study, revision timetable, last week
+exam: How should I revise?
+plain: A realistic plan for the days before the Friday 11 December exam. The goal is **speed and habits**, not new theory.
+- **Each day, 2 to 3 hours:** do one practice set **timed**, **without** the solutions, then compare. Use this site only to look things up (the exam is open book, so practise looking up fast).
+- **Day 1:** Practice Set 1 (data preparation) and Set 2 (exploration). Re-read [[start-habits]].
+- **Day 2:** Set 3 (plotting) and Set 4 (time series).
+- **Day 3:** **Mock A** (the real sample exam), **2 hours, timed**, in one notebook, with Markdown. Mark it with the checklist.
+- **Day 4:** fix the weak parts from Mock A; Set 6 (regression and classification).
+- **Day 5:** Set 7 (text) and Set 9 (formats and concepts). Read the **Concepts** topic once.
+- **Day 6:** **Mock B** (new dataset), 90 minutes timed.
+- **Day before:** light review of [[start-wording-map]], [[tpl-markdown-answers]], [[exam-day-plan]]. Make sure Jupyter starts on your laptop.
+note: Generative AI is **not allowed in the exam itself** (or for any exam practice the course forbids). Use these notes, the lecture slides and the pandas documentation as your reference.
+see: exam-day-plan, start-habits

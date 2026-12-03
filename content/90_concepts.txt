@@ -1,0 +1,305 @@
+=== def-data-science | What is data science? The four goals (describe, explain, predict, inform)
+topic: concepts
+sub: Definitions
+data: none
+level: Essential
+kind: guide
+tags: what is data science, definition, goals of data science, describe explain predict inform, four goals, data science goals, purpose of data science, insights from data, decision making
+exam: Define data science; What are the main goals of data science?
+plain: **Data science** extracts insight from data by finding patterns and building methods that support **prediction and decision making**. It uses automated or semi-automated techniques on data at scale, with **human oversight**.
+**Four goals:**
+- **Describe:** understand what has happened by characterising and exploring the data.
+- **Explain:** identify *why* it happened by finding relationships and associations.
+- **Predict:** anticipate what is likely to happen by building models from historical data.
+- **Inform:** turn the insights into action to support decision making.
+**Car-sales examples:** Describe: which models sell most? Explain: why do prices differ by region? Predict: the sale price of a new car, or its fuel type. Inform: which models should a dealership stock?
+md: Data science is the process of extracting insight from data, using patterns and models to describe what happened, explain why, predict what will happen, and inform decisions.
+see: def-workflow, def-goals-questions, def-four-vs
+
+=== def-four-vs | The 4 Vs of big data
+topic: concepts
+sub: Definitions
+data: none
+level: Essential
+kind: guide
+tags: 4 vs, four vs, big data, volume velocity variety veracity, big data challenges, characteristics of big data, data deluge
+exam: Describe the 4 Vs of big data
+plain: Big data is often described by four challenges:
+- **Volume:** the massive **scale** of data (terabytes or more).
+- **Velocity:** the **speed** at which data is generated, collected and processed, often in real time.
+- **Variety:** the wide range of **types**: text, images, video, audio, time series, tables.
+- **Veracity:** the **uncertainty and unreliability** of data: noisy, biased, incomplete or inaccurate.
+Memory hook: how **much**, how **fast**, how **varied**, how **trustworthy**.
+see: def-data-science, def-challenges
+
+=== def-goals-questions | Example questions for each goal (describe, explain, predict, inform)
+topic: concepts
+sub: Definitions
+data: none
+kind: guide
+tags: describe explain predict inform examples, data science questions, insurance claims example, type of question, which goal is this, classify question as describe or predict
+exam: State which goal each question addresses
+plain: Spot the verb in the question.
+- **Describe** (what happened?): "What types of claims are most common?", "How do claim amounts vary by vehicle type?", "What was the average sale price per region?"
+- **Explain** (why?): "Why are claims higher in certain regions?", "What factors are associated with fraud?", "Why do diesel cars sell for more?"
+- **Predict** (what will happen?): "Which new claims are likely to be fraudulent?", "What price will this car sell for?"
+- **Inform** (what should we do?): "Which flagged claims should be reviewed first?", "How should investigators be allocated?"
+see: def-data-science
+
+=== def-skillset | The data science skillset (three areas)
+topic: concepts
+sub: Definitions
+data: none
+kind: guide
+tags: data scientist skills, skillset, coding, statistics, domain knowledge, communication, storytelling, venn diagram, what skills does a data scientist need
+exam: What skills does a data scientist need?
+plain: Three overlapping areas: **coding and engineering skills**, **maths and statistics skills**, and **domain knowledge and communication**. The lecture quote: "A data scientist's real job is storytelling: data gives you the *what*, but humans know the *why*."
+see: def-data-science
+
+=== def-abt | Analytics Base Table (ABT): rows, columns, identifier, target
+topic: concepts
+sub: Data fundamentals
+data: none
+level: Essential
+kind: guide
+tags: analytics base table, ABT, cases, rows are cases, columns are features, unique identifier, descriptive features, target feature, structure of dataset, data representation
+exam: What is an analytics base table?
+plain: The **ABT** is the standard structure for a dataset: a table where
+- each **row** is a **case** (one record or example of the **unit of analysis**);
+- each **column** is a **feature**: a **unique identifier** (to reference and link cases and detect duplicates), **descriptive features** (characteristics used to understand the cases), and optionally a **target feature** (what we want to predict or analyse; not every dataset has one).
+In pandas, an ABT is a **DataFrame**; each column is a Series.
+**Car sales:** the unit of analysis is *one sale*; descriptive features: make, model, year, mileage, region, fuel_type; target: `sale_amount` (regression) or `fuel_type` (classification).
+see: def-unit-of-analysis, def-feature-types, def-supervised
+
+=== def-unit-of-analysis | Unit of analysis: what does one row represent?
+topic: concepts
+sub: Data fundamentals
+data: none
+kind: guide
+tags: unit of analysis, what is a row, entity, record, case, granularity, customer vs claim vs policy, key entity
+exam: What is the unit of analysis in this dataset?
+plain: The **unit of analysis** is the key entity each record refers to. It decides which questions the data can answer. For a car insurance company it could be a customer, a policy or a claim; if it is a **claim**, each row is one claim. Each record should have a unique identifier. In the car sales dataset, one row = **one car sale**.
+see: def-abt
+
+=== def-feature-types | Feature types: numeric, categorical, ordinal, binary, date, text
+topic: concepts
+sub: Data fundamentals
+data: none
+level: Essential
+kind: guide
+tags: feature types, data types of features, numeric, categorical, nominal, ordinal, binary, date time, textual, continuous discrete, what type is this column, variable types, levels of measurement, what is a feature, feature vs variable vs column, what is a target, what is an attribute
+exam: Identify the type of each feature
+plain: Every descriptive feature has a type. Knowing it tells you which operations and plots make sense.
+- **Numeric:** a number you can do arithmetic with (age, income, price, mileage, temperature).
+- **Categorical:** distinct categories with **no order** (payment method: Cash, Card; fuel type; make).
+- **Ordinal:** a categorical feature **with a natural order** (grade F to A, credit rating Poor to Excellent, size S/M/L).
+- **Binary:** exactly two values (Yes/No, True/False, 1/0).
+- **Date/time:** a date or timestamp (`2025-10-21`, flight departure).
+- **Textual:** unstructured text (review, address, name).
+**In the cars data:** `date` date, `make`, `model`, `region`, `fuel_type`, `transmission` categorical, `year` numeric (or treated as a date part), `mileage`, `sale_amount` numeric.
+note: A column of numbers is not always numeric: a postcode or ID is a **label**, not something to average.
+see: def-abt, dtype-check, enc-dummies
+
+=== def-structured | Structured, semi-structured and unstructured data
+topic: concepts
+sub: Data fundamentals
+data: none
+kind: guide
+tags: structured data, semi structured, unstructured, data organisation, tabular data, json xml, free text, images audio video, define structured
+exam: Distinguish structured and unstructured data
+plain: **Structured:** consistent tabular format, the same fields for every record (CSV, spreadsheet, database table). **Semi-structured:** some consistent fields but the set of fields can vary between records (JSON, XML, HTML). **Unstructured:** free-form content with no fixed format: text, images, audio, video.
+see: load-formats-compare
+
+=== def-workflow | The data science workflow (4 steps)
+topic: concepts
+sub: Process
+data: none
+level: Essential
+kind: guide
+tags: data science workflow, process, steps of data science, data collection, data preparation, analysis and modelling, interpretation, iterative, pipeline of a project, lifecycle
+exam: Outline the steps of a data science project
+plain: An **iterative** workflow of four stages:
+- **1. Data collection:** define the problem and the unit of analysis; identify and import data from sources (databases, files, web services, open data); respect permissions and legal limits; collect reproducibly.
+- **2. Data preparation:** clean, manipulate and combine data into an analysable form: correct types, standardise labels, handle duplicates and missing values, validity checks, merge sources.
+- **3. Analysis and modelling:** explore (distributions, relationships), build models, **evaluate** with suitable metrics, compare with a **baseline**; iterate.
+- **4. Interpretation:** explain what results mean, key findings, strengths and limitations; visualise; communicate to stakeholders.
+Results often send you back to an earlier step, which is why it is iterative.
+see: def-data-collection, def-data-prep, def-eval, def-interpretation
+
+=== def-data-collection | Data collection
+topic: concepts
+sub: Process
+data: none
+kind: guide
+tags: data collection, data sources, operational databases, web services, event logs, open data, permissions, legal constraints, reproducible collection
+plain: Obtaining the data needed to answer a specific question. First **define the problem and unit of analysis**, then **identify sources** (operational databases, spreadsheets, text files, web services, event logs, open data repositories), consider **permissions and legal constraints**, and collect and store the data in a **reproducible** way so the analysis can be audited and repeated.
+see: def-workflow, load-formats-compare
+
+=== def-data-prep | Data preparation: what it is and typical tasks
+topic: concepts
+sub: Process
+data: none
+level: Essential
+kind: guide
+tags: data preparation, data cleaning, preprocessing, wrangling, clean data, analysis ready, typical cleaning tasks, merge sources, validity checks, why clean data
+exam: Why is data preparation important?
+plain: Real data arrives **incomplete, noisy and inconsistent**, so a lot of effort goes into preparing it before analysis or modelling. Typical tasks: correct **data types**; **standardise category labels**; handle **duplicates**; handle **missing values**; basic **validity checks** (ranges, allowed values); **merge** data from several sources (keys, definitions, consistency). The output is a clean, analysis-ready table.
+md: Data preparation converts raw data into a consistent, analysis-ready form. I corrected types, standardised the category labels, removed duplicates and handled missing values, because models and summaries are only as reliable as the data they use.
+see: def-data-quality, missing-choose, card-what
+
+=== def-data-quality | Data quality problems: duplicates, irregular cardinality, missing values, outliers
+topic: concepts
+sub: Process
+data: none
+level: Essential
+kind: guide
+tags: data quality, noisy data, duplicates, missing values, irregular cardinality, outliers, inconsistent data, data errors, incomplete data, what is wrong with the data
+exam: Identify data quality issues in the dataset
+plain: Four classic problems to check for:
+- **Duplicates:** repeated records; check with `df.duplicated()` ([[dup-exact]]).
+- **Missing values:** blank or NaN; count with `isna().sum()` ([[missing-count]]).
+- **Irregular cardinality:** a categorical feature with **more** (or fewer) distinct values than expected, because the same category is written several ways (`Petrol`, `petrol `, `PETROL`) ([[card-what]]). Cardinality of **1** means a constant feature, maybe redundant or an error.
+- **Outliers:** values far from the rest ([[def-outliers]]).
+Also: inconsistent units, wrong data types, impossible values (negative mileage, a car sold before its year).
+see: card-what, missing-count, dup-exact, def-outliers
+
+=== def-cardinality | Cardinality: how many distinct values?
+topic: concepts
+sub: Process
+data: none
+kind: guide
+tags: cardinality, distinct values, unique values, irregular cardinality, high cardinality, nunique, number of categories, constant feature
+exam: What is cardinality? Report the number of unique values before and after cleaning
+plain: For a categorical feature, **cardinality** is the number of **distinct values**. `df["make"].nunique()` gives it. **Irregular cardinality** means more values than the feature should have (typos and spelling or case variants) or just one value (useless feature). The fix is to standardise the labels ([[card-clean-str]]) and **report the count before and after**.
+see: card-what, card-before-after
+
+=== def-outliers | Outliers: valid versus invalid
+topic: concepts
+sub: Process
+data: none
+kind: guide
+tags: outliers, outlier definition, invalid outlier, valid outlier, anomalies, extreme values, noisy data, errors vs rare events, handle outliers
+exam: What is an outlier? How should outliers be treated?
+plain: **Outliers** differ significantly from the majority of the data. They may be errors, anomalies or rare but genuine events.
+- **Invalid outliers:** included through error (collection or preparation): **correct or remove** them.
+- **Valid outliers:** legitimate values that are simply very different: **treat with care**, do not just delete them.
+Detect with the IQR rule, z-scores or a box plot: [[out-iqr]].
+see: out-iqr, out-handle, plot-box
+
+=== def-supervised | Supervised vs unsupervised learning; classification vs regression
+topic: concepts
+sub: Modelling concepts
+data: none
+level: Essential
+kind: guide
+tags: supervised learning, unsupervised learning, classification, regression, clustering, labelled data, target variable, predictive modelling, types of machine learning, descriptive vs predictive
+exam: Distinguish classification and regression
+plain: **Supervised learning:** training data includes the **target** (the right answer), and the model learns to predict it. **Unsupervised learning:** no target; the aim is to find structure (for example **clustering** groups similar cases).
+- **Classification:** the target is a **category** (fuel type, spam or not, sentiment).
+- **Regression:** the target is a **number** (sale price).
+Examples here: predicting `fuel_type` = classification (KNN, decision tree); predicting `sale_amount` = regression (linear regression); grouping reviews with no labels = clustering (unsupervised).
+see: model-overview, model-which
+
+=== def-eval | Evaluation and the baseline (why you need both)
+topic: concepts
+sub: Modelling concepts
+data: none
+level: Essential
+kind: guide
+tags: evaluation, baseline, why evaluate model, compare with existing solution, performance, appropriate metrics, human judgement, test set, generalise
+exam: Why is evaluation important? What is a baseline?
+plain: **Evaluation** gives evidence that the approach works for the problem, using appropriate metrics (and sometimes human judgement) on **data the model has not seen**. A **baseline** gives context: it is the existing solution or the simplest sensible prediction (for example always predicting the most common class), and your model must beat it to be worth using.
+see: model-accuracy, model-baseline, model-split
+
+=== def-interpretation | Interpretation: communicating results
+topic: concepts
+sub: Process
+data: none
+kind: guide
+tags: interpretation, communicate results, stakeholders, strengths and limitations, visualisation of results, report findings, assumptions, impact
+plain: Explain to **stakeholders** (colleagues, clients, affected users) what the results mean, key trends and findings, **strengths and limitations**, assumptions and expected impact. Use **visualisation** to convey results and trade-offs clearly.
+see: def-workflow, model-interpret
+
+=== def-responsible | Responsible data science: five principles
+topic: concepts
+sub: Ethics
+data: none
+level: Essential
+kind: guide
+tags: responsible data science, ethics, privacy, bias, fairness, transparency, accountability, human oversight, GDPR, ethical issues, discrimination
+exam: Discuss ethical issues in data science
+plain: Data science affects people's lives, so consider:
+- **Privacy:** data about people must be collected, stored and used respecting their rights and regulations (GDPR).
+- **Bias and fairness:** models can reflect or amplify bias in the data and disadvantage groups unfairly.
+- **Transparency:** people affected by data-driven decisions deserve to understand how they are made.
+- **Accountability:** when decisions cause harm it should be clear who is responsible.
+- **Human oversight:** important decisions need human review and a way to challenge outcomes.
+md: A model trained on biased historical data can reproduce that bias, so results should be checked for fairness across groups. Personal data must be handled according to privacy regulations, decisions should be explainable, and a human should be able to review and challenge important outcomes.
+see: def-challenges
+
+=== def-reproducibility | Reproducibility
+topic: concepts
+sub: Ethics
+data: none
+kind: guide
+tags: reproducibility, reproducible analysis, repeat analysis, version control, document steps, random seed, track data versions, audit
+exam: What is reproducibility and how do you achieve it?
+plain: **Reproducibility** means the same analysis can be repeated and give the **same results**. It lets others understand, verify and build on the work and supports auditing and trust. Achieve it with **code and documented steps** (a notebook), **version control**, tracking **data versions and preparation steps**, recording **assumptions, model choices and evaluation settings** (including random seeds such as `random_state=42`), and clear written reports.
+see: py-jupyter, py-random
+
+=== def-challenges | Common data science challenges
+topic: concepts
+sub: Process
+data: none
+kind: guide
+tags: challenges, problems in data science projects, pitfalls, what can go wrong, biased data, poor quality, wrong model, flawed evaluation, spurious patterns, misinterpretation, communication
+exam: What can go wrong in a data science project?
+plain: Problems can arise at **every stage**:
+- Incorrect initial **assumptions** about the problem or data.
+- Collection that gives a **biased, incomplete or non-representative** dataset.
+- **Data quality** issues: errors, missing values, inconsistencies.
+- **Unsuitable features** to represent the data.
+- **Inappropriate model** or settings.
+- Models that **fail at scale** in production.
+- **Flawed or incomplete evaluation** (leakage, no baseline, one lucky split).
+- **Misinterpretation**, or finding spurious patterns.
+- **Ineffective communication** to stakeholders.
+see: model-leakage, def-responsible
+
+=== def-applications | Applications and outputs of data science
+topic: concepts
+sub: Process
+data: none
+kind: guide
+tags: applications of data science, examples, healthcare retail finance, fraud detection, recommendation, forecasting, dashboards, reports, decision support tools, outputs
+exam: Give examples of applications; What are common outputs?
+plain: **Applications:** healthcare (patient risk, diagnosis support), retail (recommendations, demand forecasting), finance (credit scoring, fraud), cybersecurity (suspicious logins), manufacturing (predictive maintenance from sensors), energy (demand forecasting, fault detection), agriculture (crop health, yield), education (students needing support), transport (ETA prediction), sport (pacing and training), streaming (personalised recommendations), weather (flood forecasting). **Outputs:** decision-support tools (scores, rankings, alerts), written reports and presentations, interactive dashboards.
+see: def-data-science
+
+=== def-correlation-causation | Correlation is not causation (and other interpretation traps)
+topic: concepts
+sub: Modelling concepts
+data: none
+level: Essential
+kind: guide
+tags: correlation vs causation, spurious correlation, confounding, association, causes, lurking variable, reverse causality, interpretation mistakes, cautious wording
+exam: Can we conclude that mileage causes lower prices?
+plain: A correlation (or a trend in a plot) shows an **association**, not a cause. Three reasons it can mislead: a **third factor** drives both (older cars have both higher mileage and lower prices), **reverse causality**, or **chance** (spurious pattern in a small sample).
+Use careful wording: "is associated with", "tends to", "suggests", not "causes", "proves".
+see: model-corr, def-challenges
+
+=== def-pandas-types | pandas data types (dtypes) and what they mean
+topic: concepts
+sub: Data fundamentals
+data: clean
+tags: dtypes, int64, float64, object, str, category, datetime64, bool, Int64, pandas data types, string dtype, column type
+plain: What you will see in `df.dtypes`:
+- `int64` whole numbers; `Int64` (capital I) whole numbers that **allow missing values**.
+- `float64` decimals (and any integer column with missing values becomes float: `2022.0`).
+- `str` / `object` text (older pandas shows `object`, newer shows `str`).
+- `category` a column with a limited set of labels (saves memory).
+- `datetime64[...]` dates and times. `bool` True/False.
+```python
+df.dtypes
+```
+see: dtype-check, dtype-astype, missing-float-why

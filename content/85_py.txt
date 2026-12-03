@@ -1,0 +1,626 @@
+=== py-brackets | Which brackets? ( ) vs [ ] vs { } vs quotes
+topic: py
+sub: The basics
+data: none
+level: Essential
+tags: brackets, parentheses, square brackets, curly braces, when to use brackets, round brackets, double brackets, quotes, df[], df(), method vs attribute brackets, syntax basics, brackets confusion
+err: TypeError: 'DataFrame' object is not callable; TypeError: 'tuple' object is not callable
+trouble: yes
+plain: The single most common beginner confusion. Each bracket type has one job.
+- **`( )` round: call a function or method.** `len(x)`, `df.head()`, `print("hi")`, `df.mean()`. Also makes a tuple: `(3, 4)`.
+- **`[ ]` square: pick things.** `df["col"]` picks a column, `my_list[0]` picks an item, `df.loc[...]` picks rows, `df[["a","b"]]` picks several columns (the inner `[ ]` is a Python list).
+- **`{ }` curly: dictionary or set.** `{"Ireland": "Dublin"}`. Also the placeholder in f-strings: `f"{x}"`.
+- **`" "` or `' '` quotes: text.** Every column name and file name is text, so it needs quotes. No quotes means a variable name.
+```python
+import pandas as pd
+df = pd.read_csv("cars_clean.tsv", sep="\t")
+
+print(len(df))                    # ( ) call a function
+print(df["year"].mean())          # [ ] pick a column, then ( ) call a method
+print(df[["make", "year"]].shape) # [[ ]] pick several columns; shape has NO brackets
+print({"make": "Ford"})           # { } a dictionary
+```
+note: **Attribute vs method:** `df.shape` / `df.columns` / `df.dtypes` have **no** brackets. `df.head()` / `df.info()` / `df.mean()` **do**. If it is a noun (a fact about the table) it is probably an attribute; if it is a verb (it does something) it is a method. See [[methods-vs-attributes]].
+mistake: `df("year")` -> `df["year"]`. Error: `'DataFrame' object is not callable`.
+mistake: `df[year]` -> `df["year"]`. Error: `NameError: name 'year' is not defined`.
+mistake: `df["make", "year"]` -> `df[["make", "year"]]`. Error: `KeyError`.
+mistake: `df.shape()` -> `df.shape`. Error: `'tuple' object is not callable`.
+see: methods-vs-attributes, select-columns, err-not-callable
+
+=== py-variables | Variables and types: int, float, str, bool
+topic: py
+sub: The basics
+data: none
+level: Essential
+tags: variables, assignment, data types, int float string boolean, type(), isinstance, naming variables, equals sign, integer, text, true false, python types
+plain: A **variable** is a name for a value: `price = 20`. The `=` means "store this value under this name", not "is equal to" (that is `==`). Basic types: **int** whole number, **float** decimal, **str** text, **bool** `True`/`False`.
+```python
+count = 12            # int
+price = 19.99         # float
+make = "Ford"         # str
+is_diesel = True      # bool
+
+for v in [count, price, make, is_diesel]:
+    print(v, type(v).__name__)
+```
+step: Variables can be reused and changed
+```python
+total = count * price
+total = total + 5          # update the same variable
+print(round(total, 2))
+```
+note: Names are case-sensitive (`Price` is not `price`), cannot start with a digit, and cannot contain spaces. Use `snake_case`.
+see: py-operators, py-type-conversion
+
+=== py-operators | Operators: arithmetic, comparison, and / or / not
+topic: py
+sub: The basics
+data: none
+tags: operators, arithmetic, modulo, floor division, power, comparison operators, equals ==, not equal !=, and or not, boolean logic, remainder, integer division, exponent
+plain: Arithmetic: `+ - * /` plus **`//`** (whole-number division), **`%`** (remainder) and **`**`** (power). Comparisons give True/False: `== != < <= > >=`. Combine with **`and`**, **`or`**, **`not`** (for DataFrames use `&`, `|`, `~` instead, see [[filter-multiple]]).
+```python
+print(7 / 2, 7 // 2, 7 % 2, 2 ** 3)
+print(5 == 5, 5 != 4, 3 >= 4)
+age, has_licence = 20, True
+print(age >= 18 and has_licence, age < 18 or not has_licence)
+```
+mistake: Using `=` where you meant `==` in a condition (`if x = 5:` is a `SyntaxError`).
+see: filter-multiple, py-if
+
+=== py-strings | Strings: index, slice, methods, split, join
+topic: py
+sub: The basics
+data: none
+level: Essential
+tags: strings, string methods, upper lower, replace, split, join, strip, find, count, startswith, slicing strings, indexing text, len of string, string manipulation, concatenate
+plain: A string is a sequence of characters. Index from 0, negative from the end, slice with `[start:stop]` (stop is **not** included). String methods **return a new string** and never change the original.
+```python
+campus = "Belfield"
+print(campus[0], campus[-1], campus[1:4], campus[3:], len(campus))
+print(campus.upper(), campus.lower(), campus.count("e"), campus.replace("field", "ville"))
+```
+step: Split into a list, join back
+```python
+line = "  Ford, Focus ,2019  "
+parts = [p.strip() for p in line.split(",")]     # split on commas, strip spaces
+print(parts)
+print(" | ".join(parts))
+print("Focus" in line, line.strip().startswith("Ford"))
+```
+note: To apply these to a **whole DataFrame column** you need `.str` first: `df["make"].str.upper()`. See [[str-ops]].
+see: py-fstrings, str-ops
+
+=== py-fstrings | f-strings and number formatting
+topic: py
+sub: The basics
+data: none
+level: Essential
+tags: f-string, format numbers, print variable in text, decimal places, thousands separator, percentage format, .2f, string formatting, print with values, format string, round in print, align text
+exam: Print the result in a sentence
+plain: Put `f` before the quotes and put variables inside `{ }`. After a colon you can format: `:.2f` two decimals, `:,` thousands comma, `:.1%` percent (multiplies by 100), `:>8` right-align in 8 characters.
+```python
+name, total, share = "Dublin", 1234567.891, 0.4567
+print(f"{name} sold {total:,.2f} euros ({share:.1%} of the total)")
+print(f"{'make':<10}{'count':>6}")
+for make, n in [("Ford", 120), ("Toyota", 95)]:
+    print(f"{make:<10}{n:>6}")
+```
+step: String + number without an f-string (the old way)
+```python
+count = 5
+print("There are " + str(count) + " cars")     # numbers must be converted with str()
+print("%.2f" % 3.14159)                         # lecture style formatting
+```
+mistake: `"There are " + 5` -> `TypeError: can only concatenate str (not "int") to str`. Use an f-string or `str(5)`.
+see: py-type-conversion
+
+=== py-lists | Lists: create, index, slice, add, sort
+topic: py
+sub: Collections
+data: none
+level: Essential
+tags: lists, list, index, slice, append, sort, reverse, len, min max sum, nested list, negative index, first element last element, list functions, extend, remove, pop
+plain: A list is an ordered, changeable collection in `[ ]`. Index from 0; `-1` is the last item; `x[i:j]` is items i up to **but not including** j.
+```python
+temps = [18.5, 21.0, 19.3, 22.1, 20.8]
+print(temps[0], temps[-1])
+print(temps[1:4], temps[:2], temps[3:])
+print(len(temps), min(temps), max(temps), round(sum(temps) / len(temps), 2))
+```
+step: Changing a list
+```python
+temps.append(23.5)            # add at the end
+temps.insert(0, 17.0)         # add at a position
+temps.remove(19.3)            # remove by value
+last = temps.pop()            # remove and return the last item
+temps.sort()                  # sort in place (returns None!)
+print(temps, last)
+```
+step: Nested lists
+```python
+monthly = [[102, 98, 110], [95, 120]]
+print(monthly[0][2], monthly[1][0])
+```
+mistake: `x = x.sort()` -> `sort()` changes the list in place and returns `None`, so `x` becomes `None`. Just call `x.sort()`, or use `x = sorted(x)`.
+mistake: `IndexError: list index out of range` -> the list is shorter than you think; check `len(x)`.
+see: py-sorting, py-loops, py-comprehensions
+
+=== py-tuples | Tuples (fixed lists) and unpacking
+topic: py
+sub: Collections
+data: none
+tags: tuple, immutable, unpack, parentheses, gps coordinates, tuple assignment, return multiple values, shape tuple, cannot modify
+plain: A tuple `(a, b)` is like a list that **cannot be changed** after creation. They are used for fixed groups of values and pandas returns them (`df.shape`). **Unpacking** assigns the pieces to names.
+```python
+gps = (53.349, -6.260)
+lat, lon = gps                       # unpacking
+print(lat, lon, gps[0])
+
+rows, cols = (500, 9)                # df.shape looks like this
+print(rows, cols)
+try:
+    gps[0] = 54.0
+except TypeError as e:
+    print("TypeError:", e)
+```
+see: py-lists
+
+=== py-sets | Sets: unique values, union, intersection, difference
+topic: py
+sub: Collections
+data: none
+level: Essential
+tags: set, unique values, remove duplicates from list, union, intersection, difference, membership, set operations, in operator, deduplicate, set difference
+exam: Which values appear in both lists?
+plain: A set holds **unique** values with **no order** (so no indexing). `set(list)` removes duplicates. Combine with `union` (either), `intersection` (both) and `difference` (in x but not y).
+```python
+grades = ["A", "B", "A", "C", "A", "B"]
+print(set(grades))
+x, y = {1, 2, 3, 4}, {3, 4, 5}
+print(x.intersection(y), x.union(y), x.difference(y))
+print(x & y, x | y, x - y)          # operator versions
+```
+note: Handy for data cleaning: values in a column that are **not** in your mapping = `set(df["col"]) - set(mapping)`. See [[card-find]].
+see: card-find, py-lists
+
+=== py-dicts | Dictionaries: key-value pairs
+topic: py
+sub: Collections
+data: none
+level: Essential
+trouble: yes
+tags: dictionary, dict, key value, keys values items, get, add to dictionary, loop over dictionary, nested dictionary, mapping, lookup table, counting with a dictionary, KeyError dictionary, replace mapping
+exam: Store the mapping from wrong spellings to correct ones in a dictionary
+plain: A dictionary maps **keys** to **values**: `{"Ireland": "Dublin"}`. Look up with `d[key]`. Add or change with `d[key] = value`. It is the structure behind every cleaning **mapping** (`{"hybird": "hybrid"}`) and behind JSON.
+```python
+capitals = {"Ireland": "Dublin", "France": "Paris"}
+print(capitals["Ireland"])
+capitals["Italy"] = "Rome"                  # add a pair
+print(capitals.keys(), capitals.values())
+print(capitals.items())
+```
+step: Loop over it
+```python
+for country, city in capitals.items():
+    print(f"{country} -> {city}")
+```
+step: Safe lookup and membership
+```python
+print("Spain" in capitals)                   # keys only
+print(capitals.get("Spain", "unknown"))      # no KeyError: default instead
+```
+step: Count things with a dictionary
+```python
+counts = {}
+for word in ["a", "b", "a", "c", "a"]:
+    counts[word] = counts.get(word, 0) + 1
+print(counts)
+```
+note: A dictionary key must be unique and unchangeable (strings, numbers, tuples). Values can be anything, including lists and other dictionaries.
+mistake: `capitals["Spain"]` when Spain is missing -> `KeyError: 'Spain'`. Check with `in` or use `.get`.
+mistake: Duplicate keys in a mapping: the **last one silently wins**. Check your mapping for repeated keys.
+see: card-mapping, load-json-nested, py-dict-sort
+
+=== py-dict-sort | Sort a dictionary and find the max value
+topic: py
+sub: Collections
+data: none
+tags: sort dictionary by value, max of dictionary, largest value key, sorted items, key=lambda, most common key, dictionary to sorted list, Counter most_common
+plain: `sorted(d.items(), key=lambda kv: kv[1], reverse=True)` sorts the pairs by value, biggest first. `max(d, key=d.get)` gives the key with the largest value.
+```python
+counts = {"Ford": 120, "Toyota": 95, "BMW": 140}
+print(sorted(counts.items(), key=lambda kv: kv[1], reverse=True))
+print(max(counts, key=counts.get))
+```
+step: `Counter` does counting and sorting for you
+```python
+from collections import Counter
+c = Counter(["a", "b", "a", "c", "a", "b"])
+print(c.most_common(2))
+```
+see: py-dicts, py-lambda
+
+=== py-loops | for and while loops (range, enumerate, zip)
+topic: py
+sub: Control flow
+data: none
+level: Essential
+tags: for loop, while loop, range, enumerate, zip, loop over list, loop over columns, loop with index, break, continue, repeat, iterate, accumulate total
+exam: Loop over every column and print its data type
+plain: A `for` loop runs an **indented block** once per item. `range(n)` gives 0 to n-1. `enumerate` gives (index, item). `zip` walks two lists together. A `while` loop repeats as long as a condition is true.
+```python
+names = ["Kate", "Mark", "Jane"]
+for v in names:
+    print(f"Hello {v}")
+for i, v in enumerate(names):
+    print(i, v)
+for n, age in zip(names, [30, 25, 41]):
+    print(n, age)
+print(list(range(3)), list(range(2, 10, 3)))
+```
+step: Accumulate a total
+```python
+total = 0
+for x in [3, 5, 9]:
+    total += x            # same as total = total + x
+print(total)
+```
+step: while loop
+```python
+n = 0
+while n < 3:
+    print("n is", n)
+    n += 1
+```
+note: Loop over a DataFrame's **columns** with `for col in df.columns:`, and use `df[col]` inside. See [[dtype-check]].
+mistake: Forgetting the **colon** or the **indent** -> `SyntaxError` / `IndentationError`. See [[err-indentation]].
+mistake: A `while` whose condition never becomes false runs forever: use the stop button (kernel: interrupt).
+see: dtype-check, iterate-rows, py-comprehensions
+
+=== py-if | if / elif / else (and the in operator)
+topic: py
+sub: Control flow
+data: none
+tags: if statement, elif, else, conditions, decision, branch, in operator, membership test, check condition, categorise value
+plain: `if` runs a block only when its condition is True. Add `elif` for more cases and `else` for everything left. Conditions use `== != < > <= >= in`.
+```python
+def band(mileage):
+    if mileage < 50000:
+        return "low"
+    elif mileage < 150000:
+        return "medium"
+    else:
+        return "high"
+
+print([band(m) for m in [10000, 80000, 200000]])
+print("diesel" in ["petrol", "diesel"], 5 not in [1, 2, 3])
+```
+note: The conditions are checked **in order** and the first True one wins.
+note: For a whole DataFrame column use `np.where` / `pd.cut` / `apply`, not `if`: [[col-conditional]].
+see: col-conditional, py-functions
+
+=== py-comprehensions | List and dictionary comprehensions
+topic: py
+sub: Control flow
+data: none
+tags: list comprehension, dict comprehension, one line loop, comprehension with if, build list in one line, transform list, filter list, short loop
+plain: A comprehension builds a list in one line: `[expression for item in items if condition]`.
+```python
+nums = [1, 2, 3, 4, 5, 6]
+print([n * n for n in nums])                    # transform every item
+print([n for n in nums if n % 2 == 0])          # keep some items
+print([n * 10 if n > 3 else n for n in nums])   # if/else goes BEFORE the for
+names = ["ford", "bmw"]
+print({n: len(n) for n in names})               # dictionary comprehension
+```
+note: Compare: a normal loop that builds a list does exactly the same thing; use whichever you can read.
+see: py-loops
+
+=== py-functions | Functions: def, return, default arguments
+topic: py
+sub: Functions
+data: none
+level: Essential
+trouble: yes
+tags: function, def, return, parameters, arguments, default argument, write a function, call a function, docstring, keyword argument, return multiple values, function that raises error
+exam: Write a function that cleans a categorical column; Define a function
+plain: `def name(parameters):` followed by an **indented** body. `return` sends a value back. Call it with brackets. A function that prints but does not `return` gives back `None`.
+```python
+def add_tax(price, rate=0.23):
+    """Return the price including tax (rate is optional)."""
+    return price * (1 + rate)
+
+print(add_tax(100))
+print(add_tax(100, rate=0.1))
+```
+step: Return more than one value (as a tuple)
+```python
+def min_max(values):
+    return min(values), max(values)
+
+lo, hi = min_max([4, 9, 2])
+print(lo, hi)
+```
+step: A function that takes a DataFrame column and returns the cleaned column
+```python
+import pandas as pd
+def tidy(series):
+    return series.str.strip().str.lower()
+
+pd.Series(["  Ford", "BMW "]).pipe(tidy)
+```
+note: Variables made **inside** a function exist only inside it. Pass data in as arguments and send results out with `return`.
+mistake: Forgetting `return` -> the function gives back `None`. Printing inside is not returning.
+mistake: Calling `add_tax` without brackets (`add_tax`) just names the function, it does not run it.
+see: card-function, py-lambda, py-try-except
+
+=== py-lambda | lambda: a tiny unnamed function
+topic: py
+sub: Functions
+data: none
+tags: lambda, anonymous function, apply with lambda, sort key lambda, one line function, key=lambda
+plain: `lambda x: expression` is a one-line function. It is used where a short function is needed: `df["col"].apply(lambda x: ...)` and `key=lambda ...` when sorting.
+```python
+square = lambda x: x ** 2
+print(square(5))
+words = ["pear", "fig", "banana"]
+print(sorted(words, key=lambda w: len(w)))
+```
+step: With pandas
+```python
+import pandas as pd
+s = pd.Series([1000, 25000, 40000])
+s.apply(lambda price: "expensive" if price > 20000 else "cheap")
+```
+see: apply-map, py-functions
+
+=== py-try-except | try / except: handle and raise errors
+topic: py
+sub: Functions
+data: none
+tags: try except, exception handling, raise, ValueError, raise ValueError, catch error, error handling, custom error, finally, avoid crash, validate input
+exam: Raise a ValueError if the column contains a value that is not in the mapping
+plain: `try:` runs code that might fail. If an error of the named type happens, the `except` block runs instead of crashing. **`raise ValueError("message")`** deliberately stops with your own error, which is how a cleaning function reports unexpected values.
+```python
+try:
+    x = int("abc")
+except ValueError as e:
+    print("could not convert:", e)
+```
+step: Raise your own error
+```python
+def check(values, allowed):
+    unknown = set(values) - set(allowed)
+    if unknown:
+        raise ValueError(f"Unmapped values: {sorted(unknown)}")
+    return True
+
+print(check(["a", "b"], ["a", "b", "c"]))
+try:
+    check(["a", "z"], ["a", "b"])
+except ValueError as e:
+    print("ValueError:", e)
+```
+note: Catch **specific** errors (`except ValueError`). A bare `except:` hides real bugs.
+see: card-function, err-valueerror
+
+=== py-imports | import, from ... import, and the usual aliases
+topic: py
+sub: Jupyter and setup
+data: none
+level: Essential
+tags: import, as, alias, pd np plt, from import, ModuleNotFoundError, pip install, import pandas, standard imports, which imports do I need, import cell
+err: ModuleNotFoundError: No module named
+plain: Put imports in the **first cell** and run it first. The usual set for this module:
+```python noexec
+import pandas as pd                      # tables
+import numpy as np                       # numbers and arrays
+import matplotlib.pyplot as plt          # plots
+%matplotlib inline                       # (Jupyter) show plots in the notebook
+
+from sklearn.model_selection import train_test_split, cross_val_score
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.linear_model import LinearRegression
+from sklearn.metrics import accuracy_score, confusion_matrix, classification_report
+from sklearn.feature_extraction.text import CountVectorizer, TfidfVectorizer
+```
+note: `import x as y` just gives the module a short name. `from m import f` lets you write `f` instead of `m.f`.
+note: If a cell says `NameError: name 'pd' is not defined`, you did not run the import cell (or the kernel restarted).
+mistake: `ModuleNotFoundError: No module named 'sklearn'` -> the package name to install is `scikit-learn`: `pip install scikit-learn`.
+see: py-jupyter, err-modulenotfound, err-nameerror
+
+=== py-sorting | sorted() versus .sort(), and sorting with a key
+topic: py
+sub: Collections
+data: none
+tags: sorted, sort, sort list, reverse order, sort descending, key function, sort by length, sort list of tuples, sort list of dictionaries
+plain: `sorted(x)` returns a **new** sorted list; `x.sort()` sorts **in place** and returns `None`. `reverse=True` for descending. `key=` says what to sort by.
+```python
+x = [3, 1, 2]
+print(sorted(x), x)
+x.sort(reverse=True)
+print(x)
+rows = [("Ford", 120), ("BMW", 140), ("Audi", 90)]
+print(sorted(rows, key=lambda r: r[1], reverse=True))
+```
+see: py-lists, py-dict-sort, sort-values
+
+=== py-builtins | Handy built-in functions (len, sum, min, max, round, any, all ...)
+topic: py
+sub: The basics
+data: none
+tags: builtin functions, len, sum, min, max, abs, round, sorted, zip, enumerate, any, all, isinstance, type, range, list, print, input, rounding half even
+plain: No imports needed for any of these.
+- `len(x)` size; `sum(x)`, `min(x)`, `max(x)` for numbers; `abs(-3)` is 3.
+- `round(x, 2)` rounds to 2 places.
+- `sorted`, `zip`, `enumerate`, `range`, `list`, `set`, `dict`, `type`, `isinstance`.
+- `any(...)` True if at least one is True; `all(...)` True only if all are.
+```python
+x = [4, -2, 9]
+print(len(x), sum(x), min(x), max(x), abs(-3), round(3.14159, 2))
+print(any(v < 0 for v in x), all(v < 0 for v in x))
+print(isinstance(5, int), type(5.0).__name__)
+print(round(2.5), round(3.5))        # note: Python rounds .5 to the nearest EVEN number
+```
+see: py-lists
+
+=== py-type-conversion | Convert between types: int(), float(), str(), list()
+topic: py
+sub: The basics
+data: none
+tags: type conversion, int(), float(), str(), convert string to number, convert number to string, ValueError invalid literal, cast, change type, string to int
+err: ValueError: invalid literal for int() with base 10
+plain: Convert with the type's name as a function. A string must **look like** a number to be converted.
+```python
+print(int("42") + 1, float("3.5") * 2, str(7) + "!", int(3.99))
+print(list("abc"), list((1, 2)), set([1, 1, 2]))
+try:
+    int("4.5")
+except ValueError as e:
+    print("ValueError:", e)
+print(int(float("4.5")))
+```
+note: `int(3.99)` is `3` (it truncates, it does not round). For a whole column use `astype` or `pd.to_numeric`: [[dtype-to-numeric]].
+see: dtype-to-numeric, dtype-astype
+
+=== py-copy-alias | Copies versus aliases: b = a does NOT copy a list
+topic: py
+sub: Collections
+data: none
+level: Essential
+trouble: yes
+tags: copy list, alias, mutable, b = a, same object, copy(), deepcopy, changes both, shallow copy, unexpected change, reference
+plain: `b = a` makes **another name for the same list**, not a copy. Change one and the other changes. Use `a.copy()` (or `list(a)`) for a real copy. DataFrames behave the same way: use `df.copy()` ([[copy-vs-view]]).
+```python
+a = [1, 2, 3]
+b = a                # alias: the same list
+c = a.copy()         # an independent copy
+b.append(99)
+print(a, b, c)
+```
+note: Numbers, strings and tuples cannot be changed in place, so this only bites with lists, dictionaries, sets and DataFrames.
+see: copy-vs-view
+
+=== py-none-nan | None, NaN and "missing" in Python and pandas
+topic: py
+sub: The basics
+data: none
+tags: none, nan, null, missing value, isna, is None, np.nan, nan comparison, nan != nan, missing in python, empty value, pd.NA
+plain: `None` is Python's "nothing". **`NaN`** (`np.nan`) is the float that pandas uses for a missing number. They are not equal to anything, even themselves, so test with `isna`, never `==`.
+```python
+import numpy as np, pandas as pd
+print(np.nan == np.nan)             # False!
+print(pd.isna(np.nan), pd.isna(None))
+s = pd.Series([1.0, np.nan, 3.0])
+print(s.isna().tolist(), s.mean())  # mean skips NaN
+```
+mistake: `df[df["mileage"] == np.nan]` finds nothing. Use `df[df["mileage"].isna()]`.
+see: missing-count, missing-which-rows
+
+=== py-jupyter | Jupyter notebook habits: cells, kernel, run order, shortcuts
+topic: py
+sub: Jupyter and setup
+data: none
+level: Essential
+tags: jupyter, notebook, cell, run cell, shift enter, kernel, restart kernel, run all, markdown cell, code cell, ipynb, save notebook, notebook not running, order of cells, variable not defined
+exam: Submit the notebook (.ipynb) within the time limit
+plain: A notebook is a list of **cells**. Code cells run Python; Markdown cells hold your written answers.
+- **Run a cell:** Shift+Enter (runs it and moves to the next).
+- **New cell below:** `B` (command mode, press Esc first). **Change to Markdown:** `M`. **Back to code:** `Y`. **Delete cell:** `D D`.
+- **Kernel menu > Restart & Run All:** the real test that your notebook works top to bottom. **Do this before submitting.**
+- Cells share memory. If you run a later cell first, or edit an earlier one without rerunning, you get `NameError` or stale results.
+- The number `[3]` beside a cell shows the order it was run in.
+- The last expression in a cell is displayed automatically; use `print()` for anything else.
+note: **Save often** (Ctrl+S) and keep only **one** notebook for the exam. Download the `.ipynb` from the File menu if the exam says to submit it.
+note: A cell stuck on `[*]` is still running. Kernel > Interrupt stops it.
+mistake: A cell shows old output after you changed the code -> you did not run it again.
+see: py-markdown, exam-day-plan, err-nameerror
+
+=== py-markdown | Markdown syntax for the explanation cells
+topic: py
+sub: Jupyter and setup
+data: none
+level: Essential
+tags: markdown, markdown cell, heading, bold, italics, bullet list, numbered list, code in markdown, table in markdown, write explanation, format text in notebook, equation
+exam: Use Markdown cells to briefly explain your work
+plain: Change a cell to Markdown (`M`), type, and run it (Shift+Enter) to render it.
+```text
+# Heading 1      ## Heading 2      ### Heading 3
+**bold**   *italic*   `code`
+- bullet item          1. numbered item
+> a quote
+| col A | col B |
+|-------|-------|
+| 1     | 2     |
+```
+note: Headings need a **space** after the `#`. Leave a **blank line** before a list.
+note: Keep answers short: the exam asks you to **briefly** explain. 2 to 4 sentences with the key number is enough: [[tpl-markdown-answers]].
+see: tpl-markdown-answers, exam-day-plan
+
+=== py-help | How to look up what a function does (help, ?, Shift+Tab)
+topic: py
+sub: Jupyter and setup
+data: none
+tags: help, documentation, docstring, question mark, shift tab, dir, how to use a function, what arguments does it take, read the docs, find a method, tab completion
+plain: The exam is **open book**, so documentation is allowed and fast.
+- In Jupyter put the cursor inside the brackets and press **Shift+Tab** to see the docstring.
+- `pd.read_csv?` shows the full help in a pane. `help(pd.read_csv)` prints it.
+- Type `df.` then **Tab** to list every method and attribute.
+- `dir(df)` lists them as text. `type(x)` tells you what you are holding.
+```python
+import pandas as pd
+print(type(pd.Series([1, 2])).__name__)
+print([m for m in dir(pd.Series([1])) if m.startswith("rol")])
+```
+note: Search the pandas website for `pandas DataFrame.<method>` for examples; the **examples at the bottom** of each page are the most useful part.
+see: py-jupyter
+
+=== py-datetime | The datetime module: dates and differences in plain Python
+topic: py
+sub: Dates
+data: none
+tags: datetime, date, timedelta, python datetime, strptime, strftime, today, difference between dates, add days, format date string, datetime module
+plain: Plain-Python dates (for a whole column use pandas: [[time-parse]]).
+```python
+from datetime import datetime, timedelta
+
+d = datetime.strptime("21/10/2025", "%d/%m/%Y")      # text -> date (format must match)
+print(d, d.year, d.month, d.strftime("%B %d, %Y"))
+print(d + timedelta(days=30))
+print((datetime(2026, 1, 1) - d).days, "days later")
+```
+note: Codes: `%d` day, `%m` month number, `%Y` four-digit year, `%y` two-digit year, `%B` month name, `%b` short month, `%H:%M` hour:minute.
+see: time-parse, time-between-dates
+
+=== py-random | random numbers and reproducibility (seed)
+topic: py
+sub: The basics
+data: none
+tags: random, seed, random.seed, random choice, random sample, numpy random, reproducible, shuffle, random_state, same result each time
+plain: Set a **seed** and random results become repeatable, so your numbers match what you wrote in the Markdown. In pandas/sklearn the same idea is `random_state=42`.
+```python
+import random
+import numpy as np
+random.seed(1)
+print(random.choice(["a", "b", "c"]), random.sample(range(10), 3))
+rng = np.random.default_rng(1)
+print(rng.integers(0, 10, size=5))
+```
+see: random-sample, model-split
+
+=== py-errors-first-aid | An error appeared: the 5-step checklist
+topic: py
+sub: Troubleshooting
+data: none
+level: Essential
+kind: guide
+tags: error, traceback, how to read an error, python error message, debugging, fix error, what to do when code fails, read the last line, bug, stuck, what does this error mean, read an error message, how to read a traceback, i got an error, error message help, my code does not work
+plain: Do these in order. It nearly always solves it.
+- **1. Read the LAST line** of the red box: it names the error type and gives a hint (`KeyError: 'Model'`).
+- **2. Look at the arrow `---->`**: that is the line that failed. The earlier lines show which function called which.
+- **3. Print what you have:** `print(type(x))`, `df.columns`, `df.dtypes`, `df.head()`, `x.shape`. Most errors are "it is not what I thought it was".
+- **4. Search the error here** (type the error name or message into the search box).
+- **5. Make the problem smaller:** run the line on `df.head()` or a tiny hand-made example.
+note: Typical causes: spelling or capital letters in a column name, missing quotes or brackets, a column that is text when you expected numbers, a variable you never assigned, a cell run out of order.
+see: err-keyerror, err-nameerror, err-typeerror, err-attribute-series

@@ -1,0 +1,567 @@
+=== load-read-csv | Load a CSV file into a DataFrame (read_csv)
+topic: load
+sub: Loading
+data: none
+level: Essential
+tags: read_csv, load csv, open csv, import data, read a file into pandas, load dataset, pd.read_csv, import csv file, load data, open a dataset
+exam: Load the dataset into a DataFrame
+plain: `pd.read_csv("file.csv")` reads a comma-separated file into a DataFrame. The file name is a **string** (in quotes) and the file must be in the **same folder as your notebook** (or give the full path). Always look at the result straight away.
+```python
+import pandas as pd
+
+df = pd.read_csv("orders.csv")
+print(df.shape)
+df.head(3)
+```
+step: Check it loaded properly (see the next entry for more)
+```python
+df.info()
+```
+note: If you see **one wide column** with `\t` or `;` in it, the separator is wrong: [[load-tsv]].
+mistake: `pd.read_csv(orders.csv)` -> quotes: `pd.read_csv("orders.csv")`. Without quotes Python thinks `orders` is a variable (`NameError`).
+mistake: `FileNotFoundError` -> the file is not where Python is looking: [[load-working-dir]].
+see: load-tsv, load-check, load-options, load-working-dir
+
+=== load-tsv | Tab-separated file (TSV): sep="\t"
+topic: load
+sub: Loading
+data: none
+level: Essential
+tags: tsv, tab separated, sep tab, read_csv sep, delimiter, load tab-separated, one column only, semicolon separated, pipe separated, wrong separator
+err: Everything in one column; ParserError: Error tokenizing data
+exam: The dataset is stored in tab-separated format; load it
+plain: `read_csv` assumes commas. For other separators tell it with `sep`: tab is `"\t"`, semicolon `";"`, pipe `"|"`. `delim_whitespace`/`sep=r"\s+"` handles runs of spaces.
+```python
+import pandas as pd
+
+wrong = pd.read_csv("cars.tsv")                   # wrong: assumes commas
+print("wrong  :", wrong.shape)
+
+cars = pd.read_csv("cars.tsv", sep="\t")          # right: tab-separated
+print("correct:", cars.shape)
+cars.head(3)
+```
+note: The tell-tale sign of the wrong separator is **one column** whose name contains `\t` (or `;`).
+see: load-url, load-read-csv, err-parser
+
+=== load-url | Load a file straight from a web address (URL)
+topic: load
+sub: Loading
+data: none
+level: Essential
+tags: read_csv url, download dataset, load from internet, load from link, http, mlg.ucd.ie cars.tsv, url, download and load, read data from web
+exam: Download and load the car sales dataset, stored in tab-separated format at the following link
+plain: `read_csv` accepts a **URL** in place of a file name. The sample exam gave this task for the file `cars.tsv`. Add `sep="\t"` because it is tab-separated.
+```python noexec
+import pandas as pd
+
+url = "http://mlg.ucd.ie/modules/python/sample/cars.tsv"
+df = pd.read_csv(url, sep="\t")
+print(df.shape)
+df.head()
+```
+step: Same thing with a local copy (what this site runs, because the build machine is offline)
+```python
+import pandas as pd
+df = pd.read_csv("cars.tsv", sep="\t")
+print(df.shape)
+```
+step: "Download" literally? Save a copy first, then load the saved file
+```python noexec
+import urllib.request
+urllib.request.urlretrieve(url, "cars.tsv")      # saves the file next to your notebook
+df = pd.read_csv("cars.tsv", sep="\t")
+```
+note: Copy the link exactly from the exam paper. If the link fails, check you typed `http` not `https` (or the reverse) as written, and that you have internet.
+mistake: Forgetting `sep="\t"` -> one column. See [[load-tsv]].
+see: load-tsv, load-check
+
+=== load-check | Check the data after loading (the 6-line habit)
+topic: load
+sub: Loading
+data: none
+level: Essential
+tags: check data loaded, first look, df.info, df.shape, df.dtypes, df.describe, head tail, missing values count, verify load, sanity check, inspect dataset, data overview
+exam: Load the data and examine its structure
+plain: Always run these straight after loading. They tell you the size, the column types and the missing values, and they catch most loading mistakes at once.
+```python
+import pandas as pd
+df = pd.read_csv("cars.tsv", sep="\t")
+
+print(df.shape)                       # (rows, columns): no brackets after shape
+print(df.dtypes)                      # type of each column
+df.head()                             # first 5 rows
+```
+step: Missing values and summary statistics
+```python
+print(df.isna().sum())                # missing values per column
+df.describe().round(1)                # numeric summary
+```
+note: `shape` and `dtypes` are **attributes** (no brackets). `head()`, `info()`, `describe()` are **methods** (brackets). See [[methods-vs-attributes]].
+see: methods-vs-attributes, look-first, missing-count
+
+=== load-options | read_csv options you actually need (a table)
+topic: load
+sub: Loading
+data: none
+tags: read_csv options, index_col, usecols, nrows, na_values, dtype, parse_dates, header, names, skiprows, decimal, thousands, encoding, load only some columns, load first rows, custom missing values, semicolon separated file, sep=';', pipe separated, other delimiter, european csv
+plain: The options that solve real problems. Combine as needed.
+- `sep="\t"`: separator.
+- `index_col="id"`: use that column as the row labels.
+- `usecols=["make", "year"]`: load only those columns.
+- `nrows=100`: only the first 100 rows (quick look at a big file).
+- `na_values=["?", "n/a", "-"]`: extra strings that mean missing.
+- `dtype={"year": "Int64"}`: force types.
+- `parse_dates=["date"]`: read these columns as dates (see [[time-read-parse-dates]]).
+- `header=None, names=[...]`: the file has no header row, give your own.
+- `skiprows=2`: skip junk lines at the top.
+- `decimal=","`, `thousands="."`: European number formats.
+- `encoding="latin-1"`: accented characters ([[load-encoding]]).
+```python
+import pandas as pd
+small = pd.read_csv("cars.tsv", sep="\t",
+                    usecols=["date", "make", "year", "mileage"],
+                    nrows=5,
+                    parse_dates=["date"])
+print(small.dtypes)
+small
+```
+see: load-tsv, load-no-header, load-encoding
+
+=== load-no-header | A file with no header row (header=None, names=)
+topic: load
+sub: Loading
+data: none
+tags: no header, header None, column names missing, names parameter, first row is data, add column names on load
+plain: If the first line is data, not names, pandas wrongly uses it as the header. Tell it `header=None` and supply `names`.
+```python
+import pandas as pd, io
+raw = "BEL,Belgium,11338476\nESP,Spain,46484533\nIRL,Ireland,4749777\n"
+df = pd.read_csv(io.StringIO(raw), header=None, names=["code", "name", "population"])
+df
+```
+note: `io.StringIO(text)` lets `read_csv` read from a string as if it were a file: handy for testing.
+see: load-options
+
+=== load-save-csv | Save a DataFrame to a file (to_csv)
+topic: load
+sub: Saving
+data: none
+level: Essential
+tags: to_csv, save csv, export dataframe, write to file, save cleaned data, save as tsv, index=False, write csv, save results, export data
+exam: Save the cleaned dataset to a file
+plain: `df.to_csv("name.csv", index=False)`. Add `index=False` or the row numbers are written as an extra unnamed column and appear again when you reload. Use `sep="\t"` for a tab-separated file.
+```python
+import pandas as pd
+df = pd.read_csv("cars.tsv", sep="\t").head(3)
+
+df.to_csv("out.csv", index=False)                  # comma-separated
+df.to_csv("out.tsv", sep="\t", index=False)        # tab-separated
+with open("out.tsv") as f:
+    print(f.read()[:150])
+```
+step: What happens without index=False
+```python
+df.to_csv("with_index.csv")
+print(pd.read_csv("with_index.csv").columns.tolist())      # note the extra 'Unnamed: 0'
+```
+mistake: `df.to_csv("out.csv", "\t")` -> the separator must be named: `sep="\t"`.
+mistake: Saving into a variable: `df = df.to_csv(...)` -> `to_csv` returns `None`, so `df` becomes `None`. Just call it.
+see: load-read-csv, load-pickle
+
+=== load-excel | Excel files (read_excel and to_excel)
+topic: load
+sub: Loading
+data: none
+tags: excel, xlsx, read_excel, to_excel, openpyxl, sheet_name, spreadsheet, load excel sheet, save to excel
+plain: `pd.read_excel("file.xlsx", sheet_name="Sheet1")`. It needs the `openpyxl` package (`pip install openpyxl`). `to_excel(..., index=False)` writes one.
+```python
+import pandas as pd
+df = pd.read_csv("orders.csv").head(3)
+df.to_excel("orders.xlsx", index=False, sheet_name="orders")
+pd.read_excel("orders.xlsx", sheet_name="orders")
+```
+mistake: `ImportError: Missing optional dependency 'openpyxl'` -> `pip install openpyxl`, then restart the kernel.
+see: load-save-csv
+
+=== load-json-module | JSON: json.loads and json.dumps (Python module)
+topic: load
+sub: JSON and XML
+data: none
+level: Essential
+tags: json, json.loads, json.dumps, json.load, json.dump, parse json, python dictionary to json, json string, convert json, nested data, load json file, semi structured data
+exam: Parse the JSON data; Convert the data to JSON
+plain: JSON is text built from **objects** (like Python dictionaries) and **arrays** (like lists). The `json` module converts between the two.
+- `json.loads(text)`: JSON **string** to Python (`s` = string).
+- `json.dumps(obj)`: Python to JSON **string**.
+- `json.load(file)` and `json.dump(obj, file)`: the same but reading from or writing to an **open file**.
+```python
+import json
+
+text = '[{"id": 43, "name": "iPhone 16", "price": 999.5}, {"id": 87, "name": "Galaxy S25", "price": 899}]'
+data = json.loads(text)                  # a list containing two dictionaries
+print(type(data), len(data))
+print(data[0]["name"], data[1]["price"])
+```
+step: Python to JSON text
+```python
+products = [{"id": 1, "name": "Pen", "tags": ["office", "blue"]}]
+s = json.dumps(products)
+print(s)
+print(json.dumps(products, indent=2))
+```
+step: Write to a file and read it back
+```python
+with open("products.json", "w") as f:
+    json.dump(products, f)
+with open("products.json") as f:
+    print(json.load(f))
+```
+note: JSON strings use **double quotes**. Python `None`, `True`, `False` become `null`, `true`, `false`.
+mistake: `json.load(text)` on a string -> use `json.loads` for strings, `json.load` for files.
+see: load-json-pandas, load-json-nested, load-formats-compare
+
+=== load-json-nested | Navigate nested JSON (dictionaries inside lists inside dictionaries)
+topic: load
+sub: JSON and XML
+data: none
+tags: nested json, navigate dictionary, json keys, loop over json, extract fields from json, list of dictionaries, dict of lists, KeyError json, parse nested
+plain: After `json.loads` you have ordinary Python lists and dictionaries. Walk down one level at a time with `[key]` for dictionaries and `[index]` for lists, and loop over lists.
+```python
+import json
+text = '''{"store": "Books", "items": [
+   {"name": "Lucene in Action", "price": 30.5, "category": ["book", "paperback"]},
+   {"name": "Sophie's World",   "price": 3.07, "category": ["book", "paperback"]}]}'''
+data = json.loads(text)
+
+print(data.keys())
+print(data["items"][0]["name"])
+for item in data["items"]:
+    print(item["name"], "costs", item["price"])
+```
+step: Collect fields into a list, then a DataFrame
+```python
+import pandas as pd
+rows = [{"name": it["name"], "price": it["price"]} for it in data["items"]]
+pd.DataFrame(rows)
+```
+mistake: `data["name"]` when the name is inside `items` -> `KeyError`. Print `data.keys()` at each level to see where you are.
+see: load-json-pandas, py-dicts, py-loops
+
+=== load-json-pandas | JSON to DataFrame (read_json and json_normalize)
+topic: load
+sub: JSON and XML
+data: none
+tags: read_json, json_normalize, json to dataframe, flatten nested json, pd.json_normalize, json records, load json into pandas
+plain: A **list of flat dictionaries** converts directly. For **nested** structures use `pd.json_normalize` to flatten them.
+```python
+import pandas as pd, io
+flat = '[{"id": 1, "name": "Pen", "price": 1.5}, {"id": 2, "name": "Book", "price": 8.0}]'
+pd.read_json(io.StringIO(flat))
+```
+step: Nested records, flattened
+```python
+nested = [{"id": 1, "name": "Pen", "dims": {"w": 2, "h": 15}},
+          {"id": 2, "name": "Book", "dims": {"w": 14, "h": 21}}]
+pd.json_normalize(nested)
+```
+step: Records stored under a key
+```python
+payload = {"store": "Books", "items": [{"name": "A", "price": 3}, {"name": "B", "price": 5}]}
+pd.json_normalize(payload, record_path="items")
+```
+see: load-json-module, load-json-nested
+
+=== load-xml-etree | XML: parse with ElementTree
+topic: load
+sub: JSON and XML
+data: none
+level: Essential
+tags: xml, ElementTree, xml.etree, parse xml, iterfind, findtext, find, tags, elements, xml file to dataframe, load xml, semi structured
+exam: Parse the XML file and extract the book names and authors
+plain: XML is nested `<tag>value</tag>` pairs. `xml.etree.ElementTree` parses it into a tree. **`iterfind("tag")`** loops over every element with that tag and **`findtext("child")`** gets the text of a child element.
+```python
+import xml.etree.ElementTree as ET
+
+xml_text = """<booklist>
+<book><id>1</id><name>Lucene in Action</name><author>Michael McCandless</author><price>30.5</price></book>
+<book><id>2</id><name>Sophie's World</name><author>Jostein Gaarder</author><price>3.07</price></book>
+</booklist>"""
+with open("products.xml", "w") as f:
+    f.write(xml_text)
+
+tree = ET.parse("products.xml")                       # parse a file
+for book in tree.iterfind("book"):                    # every <book> element
+    print("%s by %s" % (book.findtext("name"), book.findtext("author")))
+```
+step: Build a DataFrame (convert numbers: XML text is always a string)
+```python
+import pandas as pd
+rows = []
+for book in tree.iterfind("book"):
+    rows.append({"name": book.findtext("name"),
+                 "price": float(book.findtext("price"))})
+pd.DataFrame(rows)
+```
+note: Everything read from XML is **text**. Convert with `float()` or `int()`.
+see: load-xml-pandas, load-json-module
+
+=== load-xml-pandas | XML straight into a DataFrame (read_xml)
+topic: load
+sub: JSON and XML
+data: none
+tags: read_xml, xml to dataframe, pandas xml, lxml, load xml table
+plain: For simple, regular XML (one repeated element), `pd.read_xml` does the parsing for you (needs `lxml`).
+```python
+import pandas as pd, io
+xml_text = "<books><book><name>A</name><price>3</price></book><book><name>B</name><price>5</price></book></books>"
+pd.read_xml(io.StringIO(xml_text))
+```
+see: load-xml-etree
+
+=== load-pickle | Pickle: save and load Python objects exactly (to_pickle, read_pickle)
+topic: load
+sub: Saving
+data: none
+tags: pickle, to_pickle, read_pickle, pkl, save dataframe with types, save model, binary format, preserve dtypes, serialise, pickle.dump, pickle.load
+exam: Save the DataFrame in pickle format
+plain: **Pickle** stores Python objects in a binary file. A DataFrame saved with `to_pickle` comes back **exactly** as it was (dtypes, index, dates), unlike CSV, which turns everything into text. Pickle files are not human-readable and are Python-only.
+```python
+import pandas as pd
+df = pd.read_csv("cars.tsv", sep="\t", parse_dates=["date"]).head(3)
+
+df.to_pickle("cars.pkl")
+back = pd.read_pickle("cars.pkl")
+print(back.dtypes["date"], "| identical:", back.equals(df))
+```
+step: Any object with the pickle module (a list, a dictionary, a model)
+```python
+import pickle
+obj = {"k": 5, "labels": ["a", "b"]}
+with open("obj.pkl", "wb") as f:           # 'wb' = write binary
+    pickle.dump(obj, f)
+with open("obj.pkl", "rb") as f:           # 'rb' = read binary
+    print(pickle.load(f))
+```
+note: Only unpickle files you trust: pickle can run arbitrary code.
+see: load-save-csv, load-formats-compare
+
+=== csv-module | The csv module: reader, DictReader, writer, DictWriter
+topic: load
+sub: Python file tools
+data: none
+level: Essential
+tags: csv module, csv.reader, csv.DictReader, csv.writer, csv.DictWriter, writerow, writeheader, read csv without pandas, rows as dictionaries, python csv
+exam: Read the CSV file without using pandas
+plain: Python's built-in `csv` module reads a CSV line by line. **`DictReader`** gives each row as a **dictionary** keyed by the header. All values are **strings**. `DictWriter` does the reverse.
+```python
+import csv
+
+fin = open("orders.csv", "r")
+reader = csv.DictReader(fin)
+rows = []
+for row in reader:
+    rows.append(row)
+fin.close()
+
+print(len(rows))
+print(rows[0])
+```
+step: Use the values (convert strings to numbers yourself)
+```python
+total = sum(float(r["distance_km"]) for r in rows if r["distance_km"])
+print(round(total, 1))
+```
+step: Write rows to a new file
+```python
+fields = ["order_id", "city", "items"]
+fout = open("subset.csv", "w", newline="")
+writer = csv.DictWriter(fout, fieldnames=fields, extrasaction="ignore")
+writer.writeheader()
+for row in rows[:3]:
+    writer.writerow(row)
+fout.close()
+with open("subset.csv") as f:
+    print(f.read())
+```
+step: Plain `reader` gives lists instead of dictionaries
+```python
+with open("orders.csv") as f:
+    r = csv.reader(f)
+    header = next(r)             # first line = column names
+    first = next(r)
+print(header[:3], first[:3])
+```
+note: `with open(...) as f:` closes the file for you (best practice). The slides use `open` then `close()`; both work.
+see: load-file-open, load-read-csv, py-dicts
+
+=== load-file-open | Read and write plain text files (open, read, readlines, write)
+topic: load
+sub: Python file tools
+data: none
+level: Essential
+tags: open file, read file, readlines, readline, write file, append mode, with open, close file, strip newline, text file, file modes r w a
+exam: Read the lines of the text file into a list
+plain: `open(name, mode)`: mode `"r"` read, `"w"` write (**overwrites**), `"a"` append. Reading: `read()` whole file as one string, `readline()` one line, `readlines()` all lines as a list. Lines end with `"\n"`: remove with `strip()`. Always close the file: `with` does it automatically.
+```python
+names = ["Mark", "Lisa", "Alice", "Bob"]
+with open("out.txt", "w") as f:             # write mode creates / overwrites
+    for name in names:
+        f.write(name + "\n")                # you must add the newline yourself
+
+with open("out.txt", "a") as f:             # append mode adds to the end
+    f.write("Stephanie\n")
+
+with open("out.txt", "r") as f:
+    lines = f.readlines()
+print(lines)
+print([line.strip() for line in lines])
+```
+step: One string, then split into lines
+```python
+with open("out.txt") as f:
+    text = f.read()
+print(text.split("\n"))
+```
+mistake: Opening in `"w"` mode on an existing file wipes it. Use `"a"` to add.
+mistake: Forgetting `"\n"` when writing -> everything on one line.
+see: csv-module, py-strings
+
+=== load-formats-compare | CSV vs JSON vs XML vs pickle; structured vs semi-structured
+topic: load
+sub: Concepts
+data: none
+level: Essential
+kind: guide
+tags: data formats, csv vs json, structured data, semi-structured data, unstructured data, compare file formats, when to use json, when to use xml, plain text, binary format, advantages disadvantages, which file format should I use, csv or json or xml, difference between csv json xml, which format
+exam: Compare CSV and JSON; Define structured, semi-structured and unstructured data
+plain: **Structured** data fits a table (rows and fixed columns): CSV, spreadsheets, databases. **Semi-structured** data has tags or keys and flexible nesting but no fixed table: JSON, XML. **Unstructured** data has no predefined structure: free text, images, audio.
+- **CSV / TSV:** plain text, one row per line, compact, opens in Excel; no nesting, no types (everything is text), no built-in metadata.
+- **JSON:** lightweight objects and arrays, nested, human-readable, the usual format for web APIs; maps to Python dictionaries and lists.
+- **XML:** nested tags, self-describing, verbose; used for documents and data exchange.
+- **Pickle:** binary Python objects, keeps types exactly, not readable and Python-only.
+- **HTML:** web pages (semi-structured); **scraping** extracts data from them but breaks when the layout changes. A **web API** is a more reliable way to get data, usually returning JSON or XML.
+md: CSV is simple, compact and tabular but cannot represent nested data and stores no data types. JSON represents nested objects and lists and is the standard for web APIs, but needs parsing to become a table. XML is similar but more verbose.
+see: load-json-module, load-xml-etree, load-web-concepts
+
+=== load-web-concepts | Web APIs and HTML scraping (concepts only)
+topic: load
+sub: Concepts
+data: none
+kind: guide
+tags: web api, api, rest, http request, endpoint, scraping, web scraping, html, beautifulsoup, requests, json response, wikipedia api, not on exam
+plain: **Not examined as coding in this exam** (the exam excludes web APIs and HTML scraping), but short definitions can appear:
+- **Web API:** a service where you send an HTTP request (a URL with parameters, called an **endpoint**) and get data back, usually **JSON** or XML. It returns exactly what you asked for.
+- **HTML scraping:** downloading a web page and extracting values from its tags. HTML is semi-structured and inconsistent, so scrapers are fragile.
+- APIs are preferred over scraping when available: stable, documented, structured.
+```python noexec
+import requests
+r = requests.get("https://en.wikipedia.org/w/api.php",
+                 params={"format": "json", "action": "query", "prop": "extracts",
+                         "exintro": True, "titles": "Belfield,_Dublin"})
+data = r.json()          # JSON text -> Python dictionaries and lists
+```
+see: load-formats-compare, load-json-module
+
+=== load-working-dir | Where is my file? Working directory and paths
+topic: load
+sub: Troubleshooting
+data: none
+level: Essential
+tags: working directory, os.getcwd, FileNotFoundError, file not found, no such file or directory, path, relative path, listdir, where is my notebook, jupyter file location, current folder, upload file to jupyter, where is my file saved, where did my file go, file location, path of the notebook, notebook not in file explorer, find my notebook
+err: FileNotFoundError: [Errno 2] No such file or directory
+plain: `read_csv("cars.tsv")` looks in the **working directory**, normally the folder containing the notebook. If the file is elsewhere, Python says `FileNotFoundError`.
+```python noexec
+import os
+print(os.getcwd())            # the folder Python is looking in, e.g. C:\Users\keelan\Documents\exam
+```
+```python
+import os
+print(sorted(os.listdir("."))[:6])     # the files Python can see in that folder
+print(os.path.exists("cars.tsv"))      # True if the file is there
+```
+step: Fixes, in order
+```python noexec
+# 1. Put the file in the same folder as the notebook (Jupyter: use the Upload button on the file browser page).
+# 2. Or give the full path (use forward slashes, or a raw string on Windows):
+df = pd.read_csv("C:/Users/keelan/Downloads/cars.tsv", sep="\t")
+# 3. Or load straight from the URL given in the exam (no file needed):
+df = pd.read_csv("http://mlg.ucd.ie/modules/python/sample/cars.tsv", sep="\t")
+```
+note: Check spelling **and the extension**: `cars.tsv` is not `cars.tsv.txt`. On Windows hidden extensions often hide this.
+note: Windows paths with `\` need `r"C:\Users\..."` or forward slashes.
+see: load-url, err-filenotfound
+
+=== load-encoding | Strange characters or UnicodeDecodeError (encoding)
+topic: load
+sub: Troubleshooting
+data: none
+tags: encoding, UnicodeDecodeError, utf-8, latin-1, accented characters, garbled text, weird characters, cp1252, read_csv encoding
+err: UnicodeDecodeError: 'utf-8' codec can't decode byte
+plain: Files store text in an **encoding**. pandas assumes UTF-8. A file saved by older Windows/Excel software is often **latin-1** or **cp1252**: loading fails with `UnicodeDecodeError`, or accents look garbled (`Ã©`).
+```python
+import pandas as pd, io
+raw = "city,note\nCork,caf\xe9\n".encode("latin-1")          # a latin-1 file's bytes
+try:
+    pd.read_csv(io.BytesIO(raw))
+except UnicodeDecodeError as e:
+    print("UnicodeDecodeError:", str(e)[:60])
+pd.read_csv(io.BytesIO(raw), encoding="latin-1")
+```
+note: Try `encoding="utf-8"` first, then `"latin-1"` or `"cp1252"`.
+see: load-options, err-unicode
+
+=== load-bad-lines | Rows with the wrong number of fields (ParserError, on_bad_lines)
+topic: load
+sub: Troubleshooting
+data: none
+tags: ParserError, bad lines, on_bad_lines, error tokenizing data, expected fields, malformed csv, skip bad rows, inconsistent columns
+err: ParserError: Error tokenizing data. C error: Expected 3 fields in line 3, saw 4
+plain: A line has more separators than the header (often a comma inside a text value). Look at the offending line number, fix the file, or skip those lines.
+```python
+import pandas as pd, io
+raw = "a,b,c\n1,2,3\n4,5,6,7\n8,9,10\n"
+try:
+    pd.read_csv(io.StringIO(raw))
+except pd.errors.ParserError as e:
+    print("ParserError:", e)
+pd.read_csv(io.StringIO(raw), on_bad_lines="skip")
+```
+note: Skipping hides data loss: count the rows before and after. Often the real cause is the **wrong separator** ([[load-tsv]]).
+see: load-tsv, err-parser
+
+=== load-big-files | Large files: read only part (nrows, chunksize)
+topic: load
+sub: Loading
+data: none
+tags: large file, big dataset, nrows, chunksize, read in chunks, memory, first rows only, sample of file, slow loading
+plain: To peek at a big file read only some rows (`nrows=1000`). To process it all in pieces use `chunksize`, which gives an iterator of DataFrames.
+```python
+import pandas as pd
+head = pd.read_csv("orders.csv", nrows=5)
+print(head.shape)
+
+total = 0
+for chunk in pd.read_csv("orders.csv", chunksize=1000):
+    total += len(chunk)
+print("rows counted in chunks:", total)
+```
+see: load-options
+
+=== load-decimal | European number formats (decimal and thousands)
+topic: load
+sub: Loading
+data: none
+tags: decimal comma, thousands separator, european numbers, 1.234,56, numbers read as text because of commas, euro symbol, remove currency symbol, convert text to number
+plain: If numbers use `,` as the decimal mark, say so. If they contain `€` or thousands commas they load as text and need cleaning.
+```python
+import pandas as pd, io
+raw = "item;price\nA;12,50\nB;3,99\n"
+pd.read_csv(io.StringIO(raw), sep=";", decimal=",")
+```
+step: Numbers stored as text such as "€1,250"
+```python
+s = pd.Series(["€1,250", "€980", "€15,000"])
+s.str.replace("€", "", regex=False).str.replace(",", "", regex=False).astype(int)
+```
+see: dtype-to-numeric, str-ops

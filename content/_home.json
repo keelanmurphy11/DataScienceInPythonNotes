@@ -1,0 +1,58 @@
+{
+  "tryit": [
+    "percentage of rows with missing values",
+    "remove duplicates",
+    "rolling average",
+    "confusion matrix",
+    "KeyError",
+    "group by and sum",
+    "to_datetime format",
+    "top 10 then crosstab",
+    "TF-IDF",
+    "markdown template"
+  ],
+  "wording": [
+    ["Report the percentage of rows with missing values", "missing-pct-rows"],
+    ["Irregular cardinality, unique values before and after", "card-before-after"],
+    ["Derive a new feature (age of the car at the time of sale)", "new-age-at-sale"],
+    ["Plot the total sale amount by region", "group-total-by-region"],
+    ["Investigate the relationship between two categories (top 10 only)", "crosstab-percent"],
+    ["Filter to only include two regions; report the percentage retained", "filter-retained"],
+    ["Monthly number of sales for each category on a single figure", "time-monthly-by-category"],
+    ["3-month rolling average", "time-rolling"],
+    ["Briefly discuss the patterns in a Markdown cell", "tpl-markdown-answers"],
+    ["Predict X from Y (fit a model)", "model-overview"],
+    ["Evaluate the classifier (accuracy, baseline, confusion matrix)", "model-confusion"],
+    ["Build a document-term matrix / TF-IDF", "text-tfidf"],
+    ["Load a JSON / XML / CSV file", "load-formats-compare"],
+    ["The whole sample exam, part by part", "exam-sample-overview"]
+  ],
+  "newbie": [
+    "exam-day-plan",
+    "start-habits",
+    "start-wording-map",
+    "methods-vs-attributes",
+    "look-first",
+    "py-errors-first-aid",
+    "exam-recipe-task1",
+    "tpl-markdown-answers"
+  ],
+  "errors": [
+    "KeyError",
+    "AttributeError: 'Series' object has no attribute",
+    "object is not callable",
+    "unexpected keyword argument",
+    "cannot convert float NaN to integer",
+    "time data does not match format",
+    "could not convert string to float",
+    "ambiguous truth value",
+    "Can only use .str accessor",
+    "Expected 2D array, got 1D array",
+    "SettingWithCopyWarning",
+    "NameError: name is not defined",
+    "FileNotFoundError",
+    "UnicodeDecodeError",
+    "ValueError: x and y must be the same size",
+    "empty vocabulary"
+  ]
+}

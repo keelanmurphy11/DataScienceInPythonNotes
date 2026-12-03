@@ -1,0 +1,395 @@
+=== plot-setup | Plotting setup: imports, %matplotlib inline, plt.show()
+topic: plot
+sub: Basics
+data: none
+level: Essential
+tags: matplotlib, import matplotlib, plt.show, matplotlib inline, plot not showing, no plot appears, setup plotting, pyplot, first plot, how to plot, figure appears
+plain: Pandas plots use **matplotlib** underneath. One import at the top of the notebook is enough. In Jupyter the plot appears under the cell. `plt.show()` is only needed when the plot does not appear by itself (or to hide the text `<Axes: ...>`).
+```python
+import pandas as pd
+import matplotlib.pyplot as plt
+%matplotlib inline
+
+s = pd.Series([3, 5, 2, 6], index=["a", "b", "c", "d"])
+s.plot(kind="bar", title="Quick bar chart")
+plt.show()
+```
+note: Put `%matplotlib inline` **alone on its line**. A comment after it breaks the command. Newer Jupyter does not need it, but it does no harm.
+note: The shape of every plotting recipe: **prepare the numbers** (groupby, value_counts, resample), then `.plot(kind=..., title=..., xlabel=..., ylabel=...)`.
+see: plot-choose, plot-labels, plot-fixes
+
+=== plot-choose | Which chart for which question?
+topic: plot
+sub: Basics
+data: none
+level: Essential
+tags: which chart, choose chart type, what plot to use, chart for categories, chart for time, chart for distribution, chart for relationship, visualisation choice, best plot for
+exam: Produce a plot showing ...; Create a plot illustrating ...
+plain: Pick the chart from **what the data is**.
+- **How a number changes over time** (monthly sales): **line** chart.
+- **Compare a number across categories** (total per region): **bar** chart (sorted, biggest first). Many categories or long names: **horizontal bar** (`barh`).
+- **How one number is spread** (age of cars, mileage): **histogram**. To see outliers: **box plot**.
+- **Relationship between two numbers** (mileage versus price): **scatter** plot.
+- **Two categories together** (model by transmission): **stacked or grouped bar** from a crosstab.
+- **Share of a whole**: bar chart of percentages (a pie only for 2 to 4 slices).
+- **Several time series**: one line per series on the same axes, with a legend.
+note: Every plot needs a **title**, **axis labels with units**, and a **legend** (with a title) if there is more than one series. See [[plot-labels]].
+note: Then add 2 to 3 sentences saying what the plot shows, with a number. See [[plot-interpret]].
+see: plot-line, plot-bar, plot-hist, plot-scatter, plot-box
+
+=== plot-labels | Title, axis labels, legend, readable ticks (the checklist)
+topic: plot
+sub: Basics
+data: clean
+level: Essential
+tags: title, axis labels, xlabel, ylabel, legend title, rotate labels, figsize, tick labels overlap, make plot readable, label axes, plot checklist, plt.title, set_title, tight_layout
+exam: Produce a plot (with appropriate labelling)
+plain: Marks are lost for unlabelled plots. Pass labels straight into `.plot()`, or set them on the axes it returns.
+```python
+counts = df["fuel_type"].value_counts()
+ax = counts.plot(kind="bar", figsize=(6, 3.5), rot=0,
+                 title="Number of sales by fuel type",
+                 xlabel="Fuel type", ylabel="Number of sales")
+```
+step: The same thing set after plotting (these also work with plain `plt`: `plt.title`, `plt.xlabel`, `plt.ylabel`)
+```python
+ax = counts.plot(kind="bar")
+ax.set_title("Number of sales by fuel type")
+ax.set_xlabel("Fuel type")
+ax.set_ylabel("Number of sales")
+ax.legend(title="Legend title")        # only when there are several series
+plt.xticks(rotation=45, ha="right")    # slanted tick labels when they overlap
+plt.tight_layout()                     # stops labels being cut off
+```
+note: Checklist: **title; x label; y label with units (euro, km, count); legend with a title if more than one series; labels not overlapping; sensible size** (`figsize=(width, height)` in inches).
+see: plot-fixes, plot-choose
+
+=== plot-line | Line chart (a number over time)
+topic: plot
+sub: Pandas plots
+data: cleandt
+level: Essential
+tags: line chart, line plot, plot over time, trend over time, plot time series, kind line, monthly line chart, plot series
+exam: Plot the monthly number of sales
+plain: Prepare a Series (or DataFrame) with the dates as the index, then `.plot()`. A line is the default kind. `marker="o"` adds a dot at each point.
+```python
+monthly = df.resample("ME", on="date").size()
+ax = monthly.plot(marker="o", title="Number of sales per month",
+                  xlabel="Month", ylabel="Number of sales")
+```
+see: time-monthly-count, time-plot-multi, plot-multi-lines
+
+=== plot-bar | Bar chart (compare categories, counts or totals)
+topic: plot
+sub: Pandas plots
+data: clean
+level: Essential
+tags: bar chart, bar plot, plot value_counts, compare categories, total per region plot, count plot, kind bar, vertical bars, sorted bars
+exam: Produce a plot showing the number of sales per region
+plain: One bar per category. Prepare the numbers first (`value_counts()` or `groupby().sum()`), sort so the biggest comes first, and plot.
+```python
+counts = df["region"].value_counts()
+ax = counts.plot(kind="bar", rot=0, title="Number of sales by region",
+                 xlabel="Region", ylabel="Number of sales")
+```
+step: Averages instead of counts
+```python
+avg = df.groupby("region")["sale_amount"].mean().sort_values(ascending=False)
+ax = avg.plot(kind="bar", rot=0, title="Average sale amount by region",
+              xlabel="Region", ylabel="Average sale amount (euro)")
+```
+note: `value_counts()` is already sorted biggest first. For a grouped result add `.sort_values(ascending=False)`.
+note: For bars in a fixed order (months, age) use `.sort_index()` instead.
+mistake: `df["region"].plot(kind="bar")` on raw rows -> you would be plotting one bar per row. Count or group **first**.
+see: plot-barh, group-total-by-region, plot-bar-grouped
+
+=== plot-barh | Horizontal bar chart (long labels or many categories)
+topic: plot
+sub: Pandas plots
+data: clean
+tags: barh, horizontal bar chart, long labels, many categories, top 10 models plot, ranking chart, bar chart sideways
+plain: When category names are long, a **horizontal** bar chart is easier to read. The largest bar ends up at the bottom by default, so reverse the order with `.sort_values()` (smallest first).
+```python
+top10 = df["model"].value_counts().head(10).sort_values()
+ax = top10.plot(kind="barh", title="Ten most sold models",
+                xlabel="Number of sales", ylabel="Model")
+```
+see: plot-bar, freq-topn
+
+=== plot-bar-grouped | Grouped or stacked bars for two categories
+topic: plot
+sub: Pandas plots
+data: clean
+tags: grouped bar chart, stacked bar chart, side by side bars, two categories plot, bar chart per group, stacked=True, unstack plot
+exam: Show the number of sales for each fuel type within each region
+plain: `unstack()` (or `crosstab`) a two-category count into a grid, then plot it. Each **column** of the grid becomes a set of bars.
+```python
+grid = pd.crosstab(df["region"], df["fuel_type"])
+ax = grid.plot(kind="bar", rot=0, title="Sales by region and fuel type",
+               xlabel="Region", ylabel="Number of sales")
+ax.legend(title="Fuel type")
+```
+step: Stacked (the total height shows the region total)
+```python
+ax = grid.plot(kind="bar", stacked=True, rot=0, title="Sales by region and fuel type (stacked)",
+               xlabel="Region", ylabel="Number of sales")
+ax.legend(title="Fuel type")
+```
+note: Stacked bars are good for the total and the mix, side by side for comparing individual categories.
+see: crosstab-plot, crosstab-basic
+
+=== plot-hist | Histogram (distribution of one number)
+topic: plot
+sub: Pandas plots
+data: cleandt
+level: Essential
+tags: histogram, distribution, hist, bins, spread of values, shape of data, frequency of values, distribution of age, distribution of mileage, skewed distribution, how are values spread
+exam: Create a plot illustrating the age of the cars in the dataset
+plain: A histogram cuts the number line into **bins** and draws a bar for how many values fall in each. It shows the shape: where most values sit, how spread out they are, and whether there is a long tail. `bins=` sets how many bars.
+```python
+df["age"] = df["date"].dt.year - df["year"]
+ax = df["age"].plot(kind="hist", bins=18, edgecolor="white", title="Age of cars at time of sale",
+                    xlabel="Age (years)", ylabel="Number of cars")
+```
+note: Too few bins hides the shape and too many makes it noisy. Try 10 to 30.
+note: For a whole-number variable with few values (age 0 to 18) a **bar chart of counts** is equally good: `df["age"].value_counts().sort_index().plot(kind="bar")`.
+md: Most cars are young: the median age is **[3]** years and **[x]%** are 5 years or younger. The distribution is **right-skewed** with a long tail of older cars up to **[18]** years, so the mean ([4.3]) is above the median.
+see: plot-box, stats-mean-vs-median, new-age-at-sale
+
+=== plot-box | Box plot (spread, quartiles, outliers; compare groups)
+topic: plot
+sub: Pandas plots
+data: clean
+tags: box plot, boxplot, whiskers, quartiles plot, outliers plot, compare distributions, median line, boxplot by group, spot outliers visually
+plain: A box plot shows the **median** (line), the middle half of the data (the box, from Q1 to Q3), the typical range (whiskers) and **outliers** (dots beyond the whiskers). Use `by=` to draw one box per category.
+```python
+ax = df["mileage"].plot(kind="box", title="Mileage", ylabel="Kilometres")
+```
+step: One box per category
+```python
+ax = df.boxplot(column="sale_amount", by="fuel_type", figsize=(6, 3.5))
+ax.set_title("Sale amount by fuel type")
+ax.set_xlabel("Fuel type")
+ax.set_ylabel("Sale amount (euro)")
+```
+note: `boxplot(by=...)` adds its own super-title. Remove it with `import matplotlib.pyplot as plt` then `plt.suptitle("")`.
+see: out-iqr, plot-hist
+
+=== plot-scatter | Scatter plot (two numbers: is there a relationship?)
+topic: plot
+sub: Pandas plots
+data: clean
+level: Essential
+tags: scatter plot, scatterplot, two numeric variables, relationship between two numbers, mileage vs price, correlation plot, kind scatter, x vs y, alpha transparency
+exam: Plot the relationship between mileage and sale amount
+plain: Each row is one dot, placed by two numbers. A cloud sloping down means a negative relationship; sloping up positive; a shapeless blob means none. With thousands of points use `alpha` (transparency) so overlaps show, and a small `s` (size).
+```python
+ax = df.plot(kind="scatter", x="mileage", y="sale_amount", alpha=0.3, s=10,
+             figsize=(6, 3.8), title="Sale amount against mileage",
+             xlabel="Mileage (km)", ylabel="Sale amount (euro)")
+```
+step: Colour by a category
+```python
+ax = df.plot(kind="scatter", x="mileage", y="sale_amount", alpha=0.3, s=10,
+             c=df["fuel_type"].map({"Petrol": "tab:blue", "Diesel": "tab:orange", "Hybrid": "tab:green"}),
+             title="Sale amount against mileage, by fuel type", xlabel="Mileage (km)", ylabel="Sale amount (euro)")
+```
+note: The scatter shows the relationship; the number that measures it is the correlation: [[model-corr]].
+see: plot-scatter-regression, model-corr
+
+=== plot-scatter-regression | Scatter plot with a regression line
+topic: plot
+sub: Pandas plots
+data: clean
+tags: regression line, line of best fit, trend line, scatter with line, fit a line, linear regression plot, lab 6, polyfit
+plain: Fit a straight line with `LinearRegression`, then draw the points and the line together on the same axes.
+```python
+from sklearn.linear_model import LinearRegression
+
+X = df[["mileage"]]                  # double brackets: X must be 2-dimensional
+y = df["sale_amount"]
+model = LinearRegression().fit(X, y)
+
+ax = df.plot(kind="scatter", x="mileage", y="sale_amount", alpha=0.25, s=8, figsize=(6, 3.8),
+             title="Sale amount against mileage, with fitted line",
+             xlabel="Mileage (km)", ylabel="Sale amount (euro)")
+xs = pd.DataFrame({"mileage": [X["mileage"].min(), X["mileage"].max()]})
+ax.plot(xs["mileage"], model.predict(xs), color="red", linewidth=2)
+print("slope:", round(model.coef_[0], 4), "euro per km | intercept:", round(model.intercept_))
+```
+see: model-linear, plot-scatter
+
+=== plot-pie | Pie chart (shares of a whole)
+topic: plot
+sub: Pandas plots
+data: clean
+tags: pie chart, share of whole, percentage slices, autopct, proportions plot, donut
+plain: Only for **a few slices** (2 to 5) that add to a whole. A sorted bar chart is almost always easier to read, so use a pie only if asked.
+```python
+counts = df["fuel_type"].value_counts()
+ax = counts.plot(kind="pie", autopct="%1.0f%%", ylabel="", title="Share of sales by fuel type")
+```
+see: plot-bar
+
+=== plot-multi-lines | Several lines on one plot (one call, or ax=ax)
+topic: plot
+sub: Pandas plots
+data: cleandt
+tags: multiple lines, plot two series, several series same axes, ax=ax, plot on top of each other, same figure, overlay plots, two lines, compare series
+exam: Visualise all series on a single figure
+plain: Two ways to put several lines on the same axes. If they are the columns of one DataFrame, one `.plot()` does it. If they are separate Series, plot the first, then pass its axes to the others with `ax=ax`.
+```python
+monthly = df.resample("ME", on="date").size()
+roll = monthly.rolling(3).mean()
+ax = monthly.plot(label="Monthly", color="lightgray", figsize=(7, 3.5))
+roll.plot(ax=ax, label="3-month average", color="tab:red",
+          title="Monthly sales and rolling average", xlabel="Month", ylabel="Number of sales")
+ax.legend()
+```
+note: Forget `ax=ax` and each `.plot()` may open a separate figure, or the lines may not share axes.
+note: To make two plots appear **side by side**, see [[plot-subplots]].
+see: time-plot-multi, plot-subplots
+
+=== plot-subplots | Several plots side by side (subplots)
+topic: plot
+sub: Pandas plots
+data: clean
+tags: subplots, side by side plots, multiple plots one figure, plt.subplots, grid of plots, two panels, ax=axes[0]
+plain: `plt.subplots(rows, cols)` creates a figure with several axes. Tell each plot which axes to use with `ax=`.
+```python
+fig, axes = plt.subplots(1, 2, figsize=(10, 3.5))
+df["region"].value_counts().plot(kind="bar", ax=axes[0], title="Sales per region", rot=0)
+df["sale_amount"].plot(kind="hist", bins=20, ax=axes[1], title="Sale amount")
+axes[1].set_xlabel("Sale amount (euro)")
+fig.tight_layout()
+```
+note: With a 2D grid (`subplots(2, 2)`) the axes are `axes[row, col]`. `sharey=True` forces the same y-scale.
+see: plot-multi-lines
+
+=== plot-annotate | Reference lines, annotations and numbers on bars
+topic: plot
+sub: Pandas plots
+data: clean
+tags: horizontal line, axhline, vertical line, axvline, annotate, numbers on bars, bar labels, mark the average, text on plot, highlight point
+plain: Draw on top of a plot using the axes it returned. `axhline` draws a horizontal line (say, the average); `bar_label` writes the values above the bars.
+```python
+counts = df["region"].value_counts()
+ax = counts.plot(kind="bar", rot=0, title="Sales per region", xlabel="Region", ylabel="Number of sales")
+ax.axhline(counts.mean(), color="red", linestyle="--", label="Average")
+ax.bar_label(ax.containers[0])
+ax.legend()
+```
+see: plot-bar, plot-labels
+
+=== plot-secondary-axis | Two different scales on one chart (secondary y-axis)
+topic: plot
+sub: Pandas plots
+data: cleandt
+tags: secondary axis, two y axes, twin axis, secondary_y, different units on one plot, count and price same plot
+plain: When two series have very different sizes (sales count in hundreds, price in thousands) give the second its **own right-hand axis** with `secondary_y=True`.
+```python
+m = df.resample("ME", on="date").agg(sales=("sale_amount", "size"), avg_price=("sale_amount", "mean"))
+ax = m["sales"].plot(color="tab:blue", figsize=(7, 3.5), ylabel="Number of sales", title="Sales and average price")
+m["avg_price"].plot(ax=ax, secondary_y=True, color="tab:orange", ylabel="Average price (euro)")
+```
+see: plot-multi-lines
+
+=== plot-heatmap | Heat map of a table (correlations or counts)
+topic: plot
+sub: Pandas plots
+data: clean
+tags: heatmap, heat map, correlation heatmap, colour table, imshow, seaborn heatmap, crosstab heatmap, matrix plot
+plain: A heat map colours the cells of a grid by their value. Plain matplotlib is enough (`imshow`). `seaborn.heatmap` is nicer if it is installed.
+```python
+corr = df[["year", "mileage", "sale_amount"]].corr()
+fig, ax = plt.subplots(figsize=(4.5, 3.5))
+im = ax.imshow(corr, cmap="coolwarm", vmin=-1, vmax=1)
+ax.set_xticks(range(len(corr)), corr.columns)
+ax.set_yticks(range(len(corr)), corr.columns)
+for i in range(len(corr)):
+    for j in range(len(corr)):
+        ax.text(j, i, f"{corr.iloc[i, j]:.2f}", ha="center", va="center")
+fig.colorbar(im)
+ax.set_title("Correlation matrix")
+```
+step: With seaborn (if available)
+```python noexec
+import seaborn as sns
+sns.heatmap(corr, annot=True, cmap="coolwarm", vmin=-1, vmax=1)
+```
+see: model-corr
+
+=== plot-matplotlib-basics | Plain matplotlib (plt.plot) when you do not use pandas plotting
+topic: plot
+sub: Basics
+data: none
+tags: plt.plot, matplotlib basics, plt.figure, pyplot style, x and y lists, plot list of numbers, plt.bar, plt.hist, plt.scatter
+plain: Pandas `.plot()` calls matplotlib for you. You can also call matplotlib directly: `plt.plot`, `plt.bar`, `plt.hist`, `plt.scatter` each take your numbers, and you add labels with `plt.title`, `plt.xlabel`, `plt.ylabel`, then finish with `plt.show()`.
+```python
+x = [1, 2, 3, 4]
+y = [10, 15, 9, 20]
+plt.figure(figsize=(5, 3))
+plt.plot(x, y, marker="o", label="series A")
+plt.title("A plain matplotlib line")
+plt.xlabel("x")
+plt.ylabel("y")
+plt.legend()
+plt.show()
+```
+note: Each `plt.` call draws on the **current** figure. Start a fresh one with `plt.figure()`.
+see: plot-setup
+
+=== plot-savefig | Save a plot to a file
+topic: plot
+sub: Basics
+data: clean
+tags: savefig, save plot, export figure png, save chart image, plt.savefig, dpi
+plain: Call `savefig` **before** `plt.show()` (afterwards the figure is empty). `bbox_inches="tight"` stops labels being cut off.
+```python
+ax = df["region"].value_counts().plot(kind="bar", title="Sales per region")
+ax.figure.savefig("regions.png", dpi=150, bbox_inches="tight")
+import os
+os.path.exists("regions.png")
+```
+see: plot-setup
+
+=== plot-interpret | Writing about a plot: what to say (with templates)
+topic: plot
+sub: Reading plots
+data: none
+level: Essential
+kind: guide
+tags: interpret plot, discuss plot, describe chart, explain graph, what does the plot show, markdown after plot, trends in the plot, briefly discuss, write about a chart, comment on the plot
+exam: Briefly discuss the trends in a Markdown cell; Comment on what the plot shows
+plain: Three short parts, with numbers taken from your own plot or table.
+- **What it shows** (the headline pattern, with a figure).
+- **Notable details** (peak, lowest, outlier, gap, skew, groups that differ).
+- **Meaning and limits** ("this suggests...", "the data cannot show why...").
+md: **Histogram:** Most [cars are young: the median age is 3 years]. The distribution is right-skewed with a tail to [18] years, so the mean is above the median.
+md: **Bar chart:** [Leinster] has the highest total ([€x million, y% of sales]) and [Ulster] the lowest. The ranking mirrors the number of sales, so it reflects volume rather than price.
+md: **Scatter plot:** Sale amount [falls] as mileage rises (correlation [-0.5]), but the cloud is wide, so mileage explains only part of the price. A few [very high mileage] cars sit far from the rest.
+md: **Line chart:** Sales [decline] from [x] in [month] to [y] in [month], with a [peak] in [month]. Only [one] year of data is available, so seasonality cannot be confirmed.
+note: Avoid "this proves". Prefer "suggests", "is consistent with", "may reflect".
+note: Mention which dataset you used ("cleaned full dataset") and anything you excluded.
+see: time-describe, tpl-markdown-answers
+
+=== plot-fixes | My plot looks wrong: common problems and fixes
+topic: plot
+sub: Reading plots
+data: none
+level: Essential
+tags: plot looks wrong, plot problems, empty plot, no plot, labels overlap, legend hides data, plots merged, two plots in one, wrong order, bars in odd order, no numeric data to plot, graph not showing, make the plot bigger, rotate x axis labels, figure too small, cut off labels
+err: TypeError: no numeric data to plot; Axes object printed instead of plot
+plain: Quick fixes for the usual plotting problems.
+mistake: Text such as `<Axes: title={'center': ...}>` appears under the plot -> harmless. End the cell with `plt.show()` or put `;` after the last line to hide it.
+mistake: Nothing appears -> add `import matplotlib.pyplot as plt` and `%matplotlib inline` (alone on its line), then `plt.show()`.
+mistake: `TypeError: no numeric data to plot` -> you are plotting text. Count or aggregate first (`value_counts()`, `groupby(...).mean()`).
+mistake: Two plots drawn on the same axes unexpectedly -> start each with its own `plt.figure()`, or use `plt.subplots`.
+mistake: Two plots you wanted together appear separately -> pass the first plot's axes to the second: `ax=ax`.
+mistake: x labels overlap -> `rot=45`, `plt.xticks(rotation=45, ha="right")`, `figsize=(10, 4)`, or switch to `kind="barh"`.
+mistake: Legend covers the data -> `ax.legend(loc="upper left", bbox_to_anchor=(1.02, 1))` places it outside.
+mistake: Bars in a strange order -> `value_counts()` sorts by size; use `.sort_index()` for natural order or `.sort_values()` for size.
+mistake: Stacked bars look broken with negative numbers -> stacked bars need all-positive values; use side-by-side instead.
+mistake: Dates shown as numbers on the x axis -> convert the column with `pd.to_datetime` and make it the index.
+mistake: Plot is too small or too crowded -> `figsize=(10, 5)`.
+see: plot-labels, plot-setup

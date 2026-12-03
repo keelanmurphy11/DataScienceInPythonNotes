@@ -1,0 +1,289 @@
+=== err-nameerror | NameError: name 'df' / 'pd' / 'Make' is not defined
+topic: err
+sub: Python errors
+data: none
+level: Essential
+trouble: yes
+err: NameError: name 'df' is not defined; NameError: name 'pd' is not defined; NameError: name 'np' is not defined; NameError: name 'plt' is not defined; NameError: name 'year' is not defined; NameError is not defined
+tags: nameerror, name is not defined, df not defined, pd not defined, forgot import, forgot quotes, column name without quotes, variable not defined, cell not run, kernel restarted, typo in variable name, run order
+plain: Python met a **name** it does not know. Four causes, in order of how often they happen:
+- **You did not run the cell that creates it** (the import cell, or the cell with `df = ...`), or the **kernel was restarted**. Run the cells from the top: Kernel > **Restart & Run All**.
+- **Missing quotes:** `df[year]` (Python looks for a variable named `year`) instead of `df["year"]`. Column names, file names and strings always need quotes.
+- **A typo or different capitalisation** (`Df`, `dataframe`, `data_frame`).
+- The variable was made **inside a function** and does not exist outside it.
+```python raises
+df[year]
+```
+```python raises
+mean_price = price_list.mean()
+```
+```python
+import pandas as pd
+df = pd.DataFrame({"year": [2019, 2020]})
+df["year"]                                  # quotes: the column called year
+```
+note: If you see this error on a line that "worked before", you probably restarted the kernel or ran cells out of order.
+see: py-jupyter, py-brackets, py-imports
+
+=== err-syntax | SyntaxError: invalid syntax / unterminated string / unmatched ')'
+topic: err
+sub: Python errors
+data: none
+level: Essential
+err: SyntaxError: invalid syntax; SyntaxError: unterminated string literal; SyntaxError: '(' was never closed; SyntaxError: unmatched ')'; SyntaxError: invalid syntax. Perhaps you forgot a comma; SyntaxError: EOL while scanning string literal; SyntaxError: cannot assign to function call
+tags: syntaxerror, invalid syntax, forgot a comma, unterminated string, was never closed, unmatched bracket, missing colon, missing quote, equals vs double equals, typo in code, cell will not run at all, red caret
+plain: Python cannot even read the line, so **nothing in the cell runs**. The caret `^` points near the problem; the real mistake is often on the **line above** (a bracket left open). Check:
+- Every `(`, `[`, `{` and every quote has a **partner**.
+- A **colon** ends `if`, `for`, `while`, `def`, `else`, `elif`.
+- A **comma** between items in lists, dictionary pairs and function arguments.
+- `==` for comparing, `=` for assigning (`if x = 5` is a SyntaxError).
+```python noexec
+df.groupby("make")["sale_amount"].mean(          # '(' was never closed
+print("done")
+```
+note: Jupyter highlights nothing for you: read the line **backwards** from the caret, counting brackets.
+see: py-brackets, err-indentation
+
+=== err-indentation | IndentationError: expected an indented block / unindent does not match
+topic: err
+sub: Python errors
+data: none
+err: IndentationError: expected an indented block after 'for' statement; IndentationError: unexpected indent; IndentationError: unindent does not match any outer indentation level; TabError
+tags: indentationerror, expected an indented block, unexpected indent, indent, spaces and tabs, for loop body, if body, def body, mixed tabs and spaces, align code
+plain: Python uses **indentation** (4 spaces) to show what belongs inside a loop, `if` or function. The body must be indented **by the same amount** on every line, and nothing may be indented without a reason. Do not mix tabs and spaces.
+```python noexec
+for col in df.columns:
+print(col)              # IndentationError: expected an indented block after 'for' statement
+```
+```python
+for col in ["make", "year"]:
+    print(col)           # indented by 4 spaces: part of the loop
+print("loop finished")   # not indented: runs once, after the loop
+```
+see: py-loops, err-syntax
+
+=== err-typeerror | TypeError: unsupported operand / can only concatenate str / not subscriptable
+topic: err
+sub: Python errors
+data: none
+level: Essential
+err: TypeError: unsupported operand type(s) for -: 'str' and 'int'; TypeError: can only concatenate str (not "int") to str; TypeError: 'NoneType' object is not subscriptable; TypeError: 'int' object is not iterable; TypeError: unhashable type: 'list'; TypeError: object of type 'float' has no len()
+tags: typeerror, unsupported operand, can only concatenate, string plus number, nonetype not subscriptable, unhashable type list, wrong type, text minus number, adding string and integer, not iterable
+plain: An operation got the **wrong kind of value**. Read the message: it names the types involved.
+- `'str' and 'int'`: text mixed with numbers (a column stored as text, or `"Total: " + 5`). Convert with `pd.to_numeric` / `str()`, or use an f-string.
+- `'NoneType' object is not subscriptable` / `has no attribute`: a variable is `None` because you saved the result of something that **returns None** (`x = x.sort()`, `df = df.to_csv(...)`, `df = df.fillna(..., inplace=True)`).
+- `unhashable type: 'list'`: a list used where a single value is needed (as a dictionary key, or `df["a", "b"]`-style indexing).
+```python raises
+"Total: " + 5
+```
+```python raises
+x = [3, 1, 2]
+x = x.sort()
+x[0]
+```
+```python
+x = [3, 1, 2]
+x.sort()                 # sorts in place; do not assign the result
+print(f"Total: {5}", x[0])
+```
+see: py-fstrings, py-lists, dtype-to-numeric
+
+=== err-valueerror | ValueError: general causes and how to read it
+topic: err
+sub: Python errors
+data: none
+err: ValueError: invalid literal for int() with base 10; ValueError: too many values to unpack; ValueError: not enough values to unpack; ValueError: math domain error; ValueError
+tags: valueerror, value error, invalid literal, right type but wrong value, too many values to unpack, bad value, convert text to int
+plain: The **type is right but the value is unacceptable**. Read the message after `ValueError:`: it says what was wrong. Common ones:
+- `invalid literal for int() with base 10: '4.5'`: the text is not a whole number. `int(float("4.5"))`, or `pd.to_numeric`.
+- `too many values to unpack (expected 2)`: you unpacked a list of a different length.
+- Many pandas/sklearn errors are ValueErrors with their own clear message: search for the message text in this site.
+```python raises
+int("4.5")
+```
+```python raises
+a, b = [1, 2, 3]
+```
+note: Your **own** `raise ValueError("...")` produces this type on purpose ([[py-try-except]]).
+see: py-type-conversion, py-try-except
+
+=== err-index | IndexError: list index out of range / single positional indexer is out-of-bounds
+topic: err
+sub: Python errors
+data: clean
+err: IndexError: list index out of range; IndexError: single positional indexer is out-of-bounds; IndexError: string index out of range; IndexError: tuple index out of range
+tags: indexerror, index out of range, list index, iloc out of bounds, empty list index, empty result then index zero, first element of empty, off by one
+plain: You asked for a position that does not exist: the list/table has **fewer items than you think** (often it is **empty** because a filter matched nothing). Valid positions are `0` to `len(x) - 1`. Check `len(x)` / `.shape` first.
+```python raises
+x = [10, 20, 30]
+x[3]
+```
+```python raises
+df[df["make"] == "Nonexistent"].iloc[0]
+```
+```python
+match = df[df["make"] == "Ford"]
+print(len(match))
+match.iloc[0]["make"]
+```
+see: py-lists, filter-boolean
+
+=== err-zerodiv | ZeroDivisionError / unexpected inf and NaN in division
+topic: err
+sub: Python errors
+data: none
+err: ZeroDivisionError: division by zero; ZeroDivisionError: float division by zero; inf in results; RuntimeWarning: divide by zero encountered
+tags: zero division, divide by zero, division by zero, inf, infinity, 0/0 nan, ratio with zero, price per km infinite, guard division
+plain: Plain Python stops with an error. **pandas/NumPy do not stop**: they give `inf` (or `NaN` for 0/0) which then pollutes means and plots. Guard ratio columns: replace zeros first, or replace `inf` afterwards.
+```python raises
+10 / 0
+```
+```python
+import numpy as np
+s = pd.Series([100, 200, 300]) / pd.Series([2, 0, 5])
+print(s.tolist())
+print(s.replace([np.inf, -np.inf], np.nan).tolist())      # inf -> NaN so it is treated as missing
+```
+see: new-ratio-features, missing-count
+
+=== err-modulenotfound | ModuleNotFoundError: No module named 'sklearn' / 'seaborn' / 'nltk'
+topic: err
+sub: Python errors
+data: none
+level: Essential
+err: ModuleNotFoundError: No module named 'sklearn'; ModuleNotFoundError: No module named 'seaborn'; ModuleNotFoundError: No module named 'nltk'; ImportError: cannot import name; No module named
+tags: modulenotfounderror, no module named, sklearn not found, pip install, scikit-learn, install package, import fails, seaborn missing, package not installed, importerror cannot import name
+plain: The package is not installed in the environment your notebook uses. In a notebook cell run **`pip install scikit-learn`** (note: the package is `scikit-learn`, the import is `sklearn`), then **restart the kernel** and re-run the imports.
+- `import sklearn`: install `scikit-learn`.
+- `import cv2`: `opencv-python`. `import PIL`: `pillow`.
+- `ImportError: cannot import name 'X' from 'sklearn...'`: wrong spelling or a different version; check the exact name in the docs.
+```python noexec
+%pip install scikit-learn
+```
+note: In the exam, the course environment will already have what the labs used (pandas, matplotlib, scikit-learn). If a library the labs did not use is missing, avoid it rather than spend time installing.
+see: py-imports
+
+=== err-filenotfound | FileNotFoundError: [Errno 2] No such file or directory
+topic: err
+sub: file errors
+data: none
+level: Essential
+trouble: yes
+err: FileNotFoundError: [Errno 2] No such file or directory: 'cars.tsv'; FileNotFoundError: [Errno 2] No such file or directory; No such file or directory; File b'cars.tsv' does not exist
+tags: filenotfounderror, no such file or directory, file not found, cannot find file, read_csv fails, file path wrong, file in wrong folder, file name misspelt, hidden extension, working directory, open file error
+plain: Python looked in the **working directory** and the file is not there (or the name/extension differs). Steps: `import os; os.getcwd()` shows where Python is looking; `os.listdir(".")` lists what it sees; move the file next to the notebook or give the full path; check the name **and extension** exactly (`cars.tsv` vs `cars.tsv.txt`, capitals, spaces).
+```python raises
+pd.read_csv("cars_typo.tsv", sep="\t")
+```
+```python
+import os
+print(os.path.exists("cars.tsv"))
+df = pd.read_csv("cars.tsv", sep="\t")
+df.shape
+```
+see: load-working-dir, load-url
+
+=== err-unicode | UnicodeDecodeError: 'utf-8' codec can't decode byte
+topic: err
+sub: file errors
+data: none
+err: UnicodeDecodeError: 'utf-8' codec can't decode byte 0xe9 in position; UnicodeDecodeError: 'utf-8' codec can't decode byte 0x92; UnicodeDecodeError; invalid continuation byte
+tags: unicodedecodeerror, utf-8 codec cant decode, encoding error, latin-1, cp1252, accented characters file, euro symbol error, excel csv encoding
+plain: The file is not UTF-8. Add `encoding="latin-1"` (or `"cp1252"`) to `read_csv` / `open`.
+```python
+import pandas as pd, io
+raw = "city,note\nCork,caf\xe9\n".encode("latin-1")
+pd.read_csv(io.BytesIO(raw), encoding="latin-1")
+```
+see: load-encoding
+
+=== err-parser | ParserError: Error tokenizing data. C error: Expected N fields in line, saw M
+topic: err
+sub: file errors
+data: none
+level: Essential
+err: ParserError: Error tokenizing data. C error: Expected 1 fields in line 3, saw 2; pandas.errors.ParserError; Error tokenizing data; EmptyDataError: No columns to parse from file
+tags: parsererror, error tokenizing data, expected fields in line, wrong separator, tab separated, bad line, malformed csv, emptydataerror, no columns to parse, delimiter
+plain: `read_csv` met a row whose number of fields differs from the header. Most often the **separator is wrong** (tab file read as comma, `;` file read as comma): add `sep="\t"` or `sep=";"`. Otherwise a text value contains the separator: fix the file or use `on_bad_lines="skip"` (and count what you lost). `EmptyDataError` means the file is empty or the path points at the wrong file.
+```python raises
+import io
+pd.read_csv(io.StringIO("a,b,c\n1,2,3\n4,5,6,7\n"))
+```
+see: load-tsv, load-bad-lines
+
+=== err-json | JSONDecodeError: Expecting property name enclosed in double quotes
+topic: err
+sub: file errors
+data: none
+err: json.decoder.JSONDecodeError: Expecting property name enclosed in double quotes; JSONDecodeError: Expecting value; JSONDecodeError: Extra data; TypeError: the JSON object must be str, bytes or bytearray, not list
+tags: jsondecodeerror, json error, single quotes in json, expecting value, extra data, invalid json, json.loads fails, json.load vs loads, json must be str
+plain: The text is not valid JSON. JSON needs **double quotes** around every key and string (single quotes are Python, not JSON), no trailing commas, and `true/false/null` instead of Python `True/False/None`. Also: `json.loads` takes a **string**, `json.load` takes an **open file**.
+```python raises
+import json
+json.loads("{'name': 'Ann'}")
+```
+```python
+import json
+print(json.loads('{"name": "Ann"}'))
+print(json.dumps({"name": "Ann", "ok": True}))
+```
+see: load-json-module
+
+=== err-xml | ParseError: not well-formed / junk after document element (XML)
+topic: err
+sub: file errors
+data: none
+err: xml.etree.ElementTree.ParseError: not well-formed (invalid token); ParseError: no element found; ParseError: mismatched tag; ParseError: junk after document element
+tags: xml parse error, not well-formed, mismatched tag, no element found, xml invalid, ElementTree error, closing tag missing, xml file empty
+plain: The XML is broken: a tag is not closed or does not match, characters such as `&` or `<` appear un-escaped in text, there is more than one root element, or the file is empty. Fix the file; every `<tag>` needs `</tag>` and there is exactly one outer element.
+```python raises
+import xml.etree.ElementTree as ET
+ET.fromstring("<books><book>A</books>")
+```
+see: load-xml-etree
+
+=== err-pickle | Pickle errors: UnpicklingError, EOFError, wrong mode
+topic: err
+sub: file errors
+data: none
+err: _pickle.UnpicklingError; EOFError: Ran out of input; TypeError: write() argument must be str, not bytes; a bytes-like object is required, not 'str'
+tags: pickle error, unpickling error, EOFError ran out of input, wb rb mode, binary mode, bytes-like object required, read_pickle fails, open pickle in binary
+plain: Pickle files are **binary**: open them with `"wb"` (write) and `"rb"` (read), not `"w"`/`"r"`. `Ran out of input` means the file is empty or was never finished writing. Pandas objects: use `df.to_pickle(...)` and `pd.read_pickle(...)`.
+```python raises
+import pickle
+with open("x.pkl", "w") as f:
+    pickle.dump([1, 2], f)
+```
+```python
+import pickle
+with open("x.pkl", "wb") as f:
+    pickle.dump([1, 2], f)
+with open("x.pkl", "rb") as f:
+    print(pickle.load(f))
+```
+see: load-pickle
+
+=== err-recursion-kernel | Cell runs forever, kernel busy [*], notebook frozen
+topic: err
+sub: Python errors
+data: none
+err: kernel busy; In [*]; kernel died; notebook not responding; infinite loop
+tags: cell running forever, stuck on [*], kernel busy, infinite loop, interrupt kernel, restart kernel, notebook frozen, kernel died, while True, slow cell
+plain: `[*]` beside a cell means it is still running. Press **Kernel > Interrupt** (the stop square). If that fails, **Kernel > Restart**, then re-run your cells from the top (variables are lost on restart). Typical causes: a `while` loop whose condition never becomes False, a loop over millions of rows with `iterrows`, a huge `toarray()` of a text matrix, or a very large `plot` or `cross_val_score` loop. Test on `df.head(1000)` first.
+see: py-jupyter, text-sparse
+
+=== err-sklearn-warning-convergence | Warnings you can usually ignore (and the ones you should not)
+topic: err
+sub: Python errors
+data: none
+kind: guide
+err: FutureWarning; DeprecationWarning; UserWarning; ConvergenceWarning; RuntimeWarning
+tags: warnings, futurewarning, deprecationwarning, userwarning, runtimewarning, ignore warnings, red box is warning not error, pink output, suppress warnings, warnings.filterwarnings
+plain: **Warnings do not stop the code**; the result is still produced. Read them anyway:
+- **FutureWarning / DeprecationWarning:** something works now but will change (for example `"M"` frequency, `inplace`, `groupby` behaviour). Use the newer form if you can.
+- **UserWarning (feature names):** [[err-feature-names]].
+- **SettingWithCopyWarning:** [[err-setting-with-copy]]: fix the habit.
+- **RuntimeWarning: divide by zero:** you have `inf`/`NaN` values: [[err-zerodiv]].
+An **error** (red box ending in `...Error: ...`) stops the cell. A warning (usually pink/orange) does not.
+note: To hide warnings in your own notebook (not to fix them): `import warnings; warnings.filterwarnings("ignore")`. Do not hide them while you are still debugging.
+see: err-setting-with-copy, err-future-m

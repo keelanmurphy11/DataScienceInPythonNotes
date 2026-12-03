@@ -1,0 +1,681 @@
+=== card-what | What is "irregular cardinality"?
+topic: prep
+sub: Irregular categories (cardinality)
+data: none
+level: Essential
+tags: irregular cardinality, cardinality, too many categories, categories that should be the same, inconsistent labels, inconsistent categories, label variants, high cardinality, what does cardinality mean, unique values are wrong, wrong number of unique values, too many unique values, categories look duplicated, why are there 39 makes
+exam: Examine the extent to which there are features with irregular cardinality
+plain: **Cardinality** is the number of **distinct values** in a column (`nunique()`). It is **irregular** when that number is bigger than it should be, because one real category was typed in several ways. A column of fuel types should have 3 values (petrol, diesel, hybrid). If it has 15, the extras are `Petrol`, `PETROL`, `petrol `, `Diesl` and so on.
+- **Case:** `Diesel`, `DIESEL`, `diesel`
+- **Spaces:** `"Diesel "` with a trailing space
+- **Typos:** `Diesl`, `Hundai`
+- **Variants:** `3-series` versus `3 series`
+- **Abbreviations:** `VW` versus `Volkswagen`, `auto` versus `automatic`
+Pandas treats each spelling as a different category, so counts, groupings and plots are split across the variants and give the wrong answer.
+note: Fix it by standardising (strip spaces, lowercase) and then mapping the leftover typos and abbreviations to the correct label. See [[card-find]], [[card-clean-str]], [[card-mapping]].
+note: Report the number of unique values **before** and **after**. See [[card-before-after]].
+see: card-find, card-before-after, card-mapping
+
+=== card-find | Find irregular categories: unique counts and value lists
+topic: prep
+sub: Irregular categories (cardinality)
+data: raw
+level: Essential
+tags: find irregular cardinality, nunique, unique values, list unique values, value_counts, spot typos, look for misspellings, check categories, how many different values, inspect text columns
+exam: Examine the extent to which there are features with irregular cardinality
+plain: To **examine** the problem you need to see it. Get the number of distinct values for each text column, then list the values and their counts. Typos sit at the bottom of `value_counts()` with only a few rows.
+```python
+df = df.dropna()
+text_cols = ["make", "model", "transmission", "fuel_type", "region"]
+df[text_cols].nunique()
+```
+step: List the distinct values of a column (sorted, so near-duplicates sit next to each other)
+```python
+sorted(df["fuel_type"].unique())
+```
+step: Counts per value: rare spellings at the bottom are the typos
+```python
+df["fuel_type"].value_counts()
+```
+step: Not sure which columns are text? Everything that is not a number
+```python
+df.select_dtypes(exclude="number").columns.tolist()
+```
+note: Ask yourself "how many values should this have?". Four provinces of Ireland means `region` should have 4. 16 is irregular.
+note: Do this **after** removing missing rows if the task asks for that first, and record the counts before you change anything.
+md: **[col]** has **[n]** unique values but should have about **[k]**. The extra values are caused by [case differences, trailing spaces, misspellings and abbreviations].
+see: card-what, card-clean-str, card-before-after
+
+=== card-clean-str | Standardise case and spaces: .str.strip().str.lower()
+topic: prep
+sub: Irregular categories (cardinality)
+data: raw
+level: Essential
+tags: lowercase, strip whitespace, trim spaces, str.lower, str.strip, standardise case, case differences, trailing space, leading space, clean text column, normalise text, capital letters in column values, mixed case, upper and lower case, uppercase, title case
+exam: Apply appropriate preprocessing steps to address this issue
+plain: The first and safest fix removes **spaces** at the ends of values and makes everything the same **case**. Use the `.str` accessor, which applies a text method to every value in a column. This alone removes a large share of the irregular cardinality.
+```python
+df = df.dropna()
+print("before:", df["fuel_type"].nunique())
+df["fuel_type"] = df["fuel_type"].str.strip().str.lower()
+print("after: ", df["fuel_type"].nunique())
+sorted(df["fuel_type"].unique())
+```
+step: The same for every text column in a loop
+```python
+text_cols = ["make", "model", "transmission", "fuel_type", "region"]
+for col in text_cols:
+    df[col] = df[col].str.strip().str.lower()
+df[text_cols].nunique()
+```
+note: Casing and spaces are fixed. Typos (`diesl`), hyphens and abbreviations (`vw`) are **not**; they need a mapping, see [[card-mapping]].
+note: Use `.lower()` for everything. `.str.title()` turns `BMW` into `Bmw` and `RAV4` into `Rav4`.
+mistake: `df["col"].lower()` -> `df["col"].str.lower()`. A Series has no `.lower()`; text methods live behind `.str`.
+mistake: `df["col"].str.lower()` with no assignment -> `df["col"] = df["col"].str.lower()`. The result is thrown away unless you save it.
+mistake: `.str.lower()` on a column that contains numbers or NaN-only -> check `df["col"].dtype` first; see [[err-str-accessor]].
+see: card-mapping, card-per-column, str-ops
+
+=== card-mapping | Fix typos and abbreviations with a mapping dictionary
+topic: prep
+sub: Irregular categories (cardinality)
+data: raw
+level: Essential
+trouble: yes
+tags: mapping dictionary, replace typos, fix misspellings, replace abbreviations, replace dict, vw to volkswagen, auto to automatic, replace values, correct spelling, map wrong to right, recode values
+exam: Apply appropriate preprocessing steps to address this issue
+plain: After lowercasing, the leftover problems are typos (`diesl`), abbreviations (`auto`) and variants (`mercedes-benz`). Write a **dictionary** with the wrong spelling on the left and the right label on the right, and apply it with `replace`. `replace` on a column swaps **whole values only**, so `"man"` becomes `"manual"` but `"manual"` is left alone.
+step: 1. Standardise first (the mapping keys are lowercase)
+```python
+df = df.dropna()
+df["transmission"] = df["transmission"].str.strip().str.lower()
+print(sorted(df["transmission"].unique()))
+```
+step: 2. Write the mapping from what you saw in step 1
+```python
+fix = {"auto": "automatic", "man": "manual",
+       "semi-auto": "semi-automatic", "semi automatic": "semi-automatic"}
+df["transmission"] = df["transmission"].replace(fix)
+print(sorted(df["transmission"].unique()))
+df["transmission"].value_counts()
+```
+note: Only put **wrong spellings** as keys. Right spellings are left alone by `replace`, so they do not need an entry.
+note: If the count does not drop as far as you expect, print `sorted(df[col].unique())` again: a spelling you missed is still in there.
+mistake: One big dictionary for every column -> use one dictionary **per column**; see [[card-per-column]]. A key like `"auto"` should only touch the columns you mean.
+mistake: Mapping keys with capital letters after you lowercased -> keys must match the lowercase text.
+mistake: `df["col"].str.replace("man", "manual")` -> this edits **inside** text, turning `manual` into `manualual`. Use `.replace({...})` for whole values.
+see: card-per-column, card-map-nan, card-fuzzy
+
+=== card-hyphen-space | Hyphen and space variants (3-series versus 3 series)
+topic: prep
+sub: Irregular categories (cardinality)
+data: raw
+tags: hyphen, 3-series 3 series, c-class c class, replace hyphen with space, dash versus space, mercedes-benz, str.replace hyphen, punctuation variants, underscores
+exam: Standardise model names
+plain: `3-series`, `3 series` and `3series` are the same car written three ways. Pick one style and convert the others. You can do it for the whole column with `.str.replace`, or list the variants in your mapping dictionary.
+step: Option 1: replace the hyphen in the whole column (`regex=False` means "treat the hyphen as plain text")
+```python
+df = df.dropna()
+m = df["model"].str.strip().str.lower()
+print(m.nunique(), "unique before")
+m = m.str.replace("-", " ", regex=False)
+print(m.nunique(), "unique after")
+```
+step: Option 2: name each variant in a dictionary (more control, nothing else is touched)
+```python
+fix = {"3-series": "3 series", "c-class": "c class"}
+df["model"] = df["model"].str.strip().str.lower().replace(fix)
+sorted(df["model"].unique())[:8]
+```
+note: Option 1 is quick but changes **every** hyphen. Check that no model should legitimately contain one.
+see: card-mapping, card-clean-str
+
+=== card-per-column | One mapping dictionary per column (dictionary of dictionaries)
+topic: prep
+sub: Irregular categories (cardinality)
+data: raw
+level: Essential
+trouble: yes
+tags: dictionary of dictionaries, per column mapping, fix each column, loop over columns replace, nested dictionary, make replacement dictionary, mapping for each column, clean all categorical columns
+exam: For each affected feature, apply appropriate preprocessing steps
+plain: Each column has its own typos, so give each column **its own** small dictionary and keep them together in one outer dictionary: `fixes["make"]` is the make mapping, `fixes["region"]` is the region mapping. Then loop through the outer dictionary and apply each mapping to its column.
+```python
+df = df.dropna()
+text_cols = ["make", "model", "transmission", "fuel_type", "region"]
+before = df[text_cols].nunique()                 # record BEFORE changing anything
+
+for col in text_cols:                            # step 1: strip spaces, lowercase
+    df[col] = df[col].str.strip().str.lower()
+
+fixes = {                                        # step 2: one dictionary per column
+    "make": {"hundai": "hyundai", "mercedes-benz": "mercedes", "mercedes benz": "mercedes",
+             "peugot": "peugeot", "vw": "volkswagen", "volkswagon": "volkswagen"},
+    "model": {"3-series": "3 series", "c-class": "c class", "quashqai": "qashqai"},
+    "transmission": {"auto": "automatic", "man": "manual",
+                     "semi-auto": "semi-automatic", "semi automatic": "semi-automatic"},
+    "fuel_type": {"diesl": "diesel", "hybird": "hybrid"},
+    "region": {"connaught": "connacht", "lenster": "leinster", "munstar": "munster"},
+}
+for col, mapping in fixes.items():               # step 3: apply each mapping to its own column
+    df[col] = df[col].replace(mapping)
+
+after = df[text_cols].nunique()
+pd.DataFrame({"before": before, "after": after})
+```
+note: `for col, mapping in fixes.items()` gives you the column name and its dictionary at the same time. `df[col]` is the column, `mapping` is that column's dictionary.
+note: **Build your own dictionaries from the real data**: print `sorted(df[col].unique())` for each column, spot the wrong spellings, and write them down. The dictionaries above fit the practice file, not necessarily the exam file.
+note: Check the result: each column should end with the number of values it should have (here 12, 23, 3, 3 and 4).
+mistake: `df[col].repla(mapping)` or `df[col] = df[col].replace(mapping)` typed with a line cut off -> copy the whole code block; see [[err-attribute-series]].
+mistake: Same dictionary for all columns -> separate dictionaries, one per column.
+see: card-before-after, card-function, card-mapping
+
+=== card-function | A reusable cleaning function that warns about unmapped values
+topic: prep
+sub: Irregular categories (cardinality)
+data: raw
+trouble: yes
+tags: clean function, def clean_categorical, reusable cleaning, function that returns, validate mapping, unmapped values, ValueError raise, check nothing missed, return cleaned series
+exam: Write a function to clean the categorical columns
+plain: A function lets you clean every column the same way and **stops with a clear message if a spelling is missing from your dictionary**, so you cannot forget one. Three things the function must do: **return** the cleaned column, use `.str.` methods, and let you **assign** the result back.
+```python
+def clean_categorical(series, mapping):
+    cleaned = series.str.strip().str.lower()               # 1. standardise
+    known = set(mapping) | set(mapping.values())           # wrong spellings + right labels
+    unmapped = sorted(set(cleaned.dropna().unique()) - known)
+    if unmapped:                                           # 2. refuse to continue if something is unknown
+        raise ValueError(f"Unmapped values: {unmapped}")
+    return cleaned.replace(mapping)                        # 3. apply mapping and RETURN it
+
+df = df.dropna()
+fuel_map = {"petrol": "petrol", "diesel": "diesel", "hybrid": "hybrid",
+            "diesl": "diesel", "hybird": "hybrid"}
+df["fuel_type"] = clean_categorical(df["fuel_type"], fuel_map)
+df["fuel_type"].value_counts()
+```
+step: What happens when a spelling is missing (here the typo `hybird` is not in the dictionary)
+```python raises
+vals = pd.Series(["Petrol", "Hybird", "diesel"])
+clean_categorical(vals, {"petrol": "petrol", "diesel": "diesel", "hybrid": "hybrid"})
+```
+note: "Known" values are **both** keys (wrong spellings) and values (right labels). So the dictionary must also list the correct labels mapped to themselves (`"petrol": "petrol"`), otherwise correct values are reported as unmapped.
+mistake: `series.lower()` -> `series.str.lower()`
+mistake: calling `series.str.strip().str.lower()` and not using the result -> assign it to a variable and **return** it.
+mistake: function has no `return` -> `df[col]` becomes `None`. Always end with `return`.
+see: card-per-column, card-mapping
+
+=== card-before-after | Report the number of unique values before and after cleaning
+topic: prep
+sub: Irregular categories (cardinality)
+data: raw
+level: Essential
+tags: unique values before and after, report cardinality, before and after table, nunique before after cleaning, summary table cleaning, count unique before cleaning, task 1c
+exam: For each affected feature, report the number of unique values before and after cleaning
+plain: Capture the counts **before** you change anything, clean, capture them again, and show both side by side in one small table. Only the **affected** columns need to be in the table, but showing all text columns is fine.
+```python
+df = df.dropna()
+text_cols = ["make", "model", "transmission", "fuel_type", "region"]
+
+before = df[text_cols].nunique()                        # BEFORE cleaning
+
+for col in text_cols:
+    df[col] = df[col].str.strip().str.lower()
+fixes = {
+    "make": {"hundai": "hyundai", "mercedes-benz": "mercedes", "mercedes benz": "mercedes",
+             "peugot": "peugeot", "vw": "volkswagen", "volkswagon": "volkswagen"},
+    "model": {"3-series": "3 series", "c-class": "c class", "quashqai": "qashqai"},
+    "transmission": {"auto": "automatic", "man": "manual",
+                     "semi-auto": "semi-automatic", "semi automatic": "semi-automatic"},
+    "fuel_type": {"diesl": "diesel", "hybird": "hybrid"},
+    "region": {"connaught": "connacht", "lenster": "leinster", "munstar": "munster"},
+}
+for col, mapping in fixes.items():
+    df[col] = df[col].replace(mapping)
+
+after = df[text_cols].nunique()                         # AFTER cleaning
+summary = pd.DataFrame({"before": before, "after": after})
+summary["removed"] = summary["before"] - summary["after"]
+summary
+```
+note: `before` must be computed on the same rows as `after` (after dropping missing rows), or the comparison is unfair. State which version you used.
+note: Print one cleaned column to show the final labels: `df["make"].value_counts()`.
+md: Five features had irregular cardinality, caused by capital letters, trailing spaces, misspellings, hyphen variants and abbreviations. After standardising with `str.strip().str.lower()` and per-column mappings, `make` fell from **[x]** to **12**, `model` from **[x]** to **23**, `transmission` from **[x]** to **3**, `fuel_type` from **[x]** to **3** and `region` from **[x]** to **4**.
+see: card-per-column, card-find, clean-pipeline
+
+=== card-fuzzy | Let Python suggest the corrections (difflib)
+topic: prep
+sub: Irregular categories (cardinality)
+data: raw
+tags: fuzzy matching, close match, difflib, get_close_matches, suggest correct spelling, auto correct typos, similar strings, spell check categories
+plain: When there are many typos, `difflib.get_close_matches` suggests the nearest valid label for each odd value. Use it to **draft** your dictionary, then read it and fix any wrong guess before you apply it.
+```python
+from difflib import get_close_matches
+
+df = df.dropna()
+valid = ["petrol", "diesel", "hybrid"]
+seen = df["fuel_type"].str.strip().str.lower().unique()
+
+suggest = {}
+for v in seen:
+    if v not in valid:
+        match = get_close_matches(v, valid, n=1, cutoff=0.7)
+        suggest[v] = match[0] if match else None
+suggest
+```
+note: `cutoff` is the minimum similarity from 0 to 1. Lower finds more matches but makes more mistakes. Abbreviations like `vw` are not close to `volkswagen`, so they still need a hand-written entry.
+see: card-mapping, card-per-column
+
+=== card-map-nan | .map(dict) gives NaN for values that are not in the dictionary
+topic: prep
+sub: Irregular categories (cardinality)
+data: none
+tags: map gives nan, map versus replace, unmapped values become nan, replace vs map, map dictionary missing keys, lost values after map
+plain: `Series.map(dict)` looks up **every** value in the dictionary and returns `NaN` when it is not there. `Series.replace(dict)` only swaps the values that **are** in the dictionary and leaves the others alone. Use `replace` to fix typos and `map` to convert **every** value (like Yes/No into 1/0).
+```python
+s = pd.Series(["auto", "manual", "man"])
+fix = {"auto": "automatic", "man": "manual"}
+print(s.map(fix).tolist())        # manual is not a key, so it becomes NaN
+print(s.replace(fix).tolist())    # manual is left alone
+print(s.map(fix).fillna(s).tolist())   # map, then fall back to the original value
+```
+mistake: Using `.map({...})` to fix a few typos -> every correct value becomes NaN; use `.replace({...})`.
+see: card-mapping, dtype-bool
+
+=== card-other | Combine rare categories into "other"
+topic: prep
+sub: Irregular categories (cardinality)
+data: clean
+tags: rare categories, group small categories, other category, high cardinality reduce, combine infrequent values, top n categories else other, lump categories
+plain: A column with many values that each occur a few times is hard to read and to plot. Keep the most frequent ones and relabel the rest as `"other"`.
+```python
+top = df["model"].value_counts().head(5).index          # the 5 most common models
+df["model_group"] = df["model"].where(df["model"].isin(top), "other")
+df["model_group"].value_counts()
+```
+note: `where(condition, other)` keeps the value where the condition is True and uses `other` where it is False.
+see: freq-topn, filter-isin
+
+=== out-iqr | Find outliers with the IQR rule
+topic: prep
+sub: Outliers
+data: clean
+level: Essential
+tags: outliers, outlier detection, IQR, interquartile range, quartiles, 1.5 times IQR, extreme values, unusually high, unusual values, find outliers, boxplot rule, whiskers
+exam: Identify any outliers in mileage; Are there outliers in sale_amount?
+plain: An **outlier** is a value far from the rest. The **IQR rule** flags values below `Q1 - 1.5*IQR` or above `Q3 + 1.5*IQR`, where Q1 and Q3 are the 25% and 75% points and IQR = Q3 - Q1. These are exactly the dots a box plot draws beyond its whiskers.
+```python
+s = df["mileage"]
+q1, q3 = s.quantile([0.25, 0.75])
+iqr = q3 - q1
+low, high = q1 - 1.5 * iqr, q3 + 1.5 * iqr
+print(f"Q1={q1:.0f}  Q3={q3:.0f}  IQR={iqr:.0f}  allowed range: {low:.0f} to {high:.0f}")
+
+outliers = df[(s < low) | (s > high)]
+print(len(outliers), "outliers,", round(len(outliers) / len(df) * 100, 2), "% of rows")
+outliers.sort_values("mileage", ascending=False).head(5)
+```
+note: A negative lower limit is not a problem. Mileage cannot go below 0, so only the upper limit flags rows here.
+note: An outlier is not automatically an error. A 485,000 km car may be real. Decide: error (remove), real but extreme (keep or cap), and **say why**.
+note: `|` means OR and `&` means AND. Each condition needs its own brackets.
+see: out-zscore, out-handle, plot-box
+
+=== out-zscore | Find outliers with z-scores
+topic: prep
+sub: Outliers
+data: clean
+tags: z-score, standard score, zscore, standard deviations from the mean, 3 standard deviations, outliers with std, abs z greater than 3
+plain: A **z-score** says how many standard deviations a value is from the mean. Values with `|z| > 3` are usually treated as outliers. It works best for roughly bell-shaped data.
+```python
+s = df["sale_amount"]
+z = (s - s.mean()) / s.std()
+print((z.abs() > 3).sum(), "values more than 3 standard deviations from the mean")
+df[z.abs() > 3][["make", "model", "sale_amount"]].head()
+```
+see: out-iqr, scale-standard
+
+=== out-handle | What to do with outliers: remove, cap or keep
+topic: prep
+sub: Outliers
+data: clean
+tags: remove outliers, cap outliers, clip, winsorise, winsorize, keep outliers, handle outliers, drop extreme values, limit values
+exam: Deal with the outliers, justify your decision
+plain: Three honest options, each with a reason: **remove** the rows (clearly wrong values), **cap** them at a limit with `clip` (extreme but real, and you want to reduce their pull), or **keep** them (they are genuine and informative). Whatever you pick, report how many rows were touched.
+```python
+s = df["mileage"]
+q1, q3 = s.quantile([0.25, 0.75]); iqr = q3 - q1
+low, high = q1 - 1.5 * iqr, q3 + 1.5 * iqr
+
+removed = df[(s >= low) & (s <= high)]          # option 1: remove
+capped = s.clip(lower=low, upper=high)          # option 2: cap at the limits
+print("rows:", len(df), "->", len(removed))
+print("max mileage:", s.max(), "->", round(capped.max()))
+```
+md: [n] mileage values lay outside the IQR limits. They look like genuine high-mileage cars, so I **capped** them at the upper limit rather than deleting sales.
+see: out-iqr, plot-box
+
+=== bin-cut | Turn numbers into categories (pd.cut, bands, bins)
+topic: prep
+sub: Binning and scaling
+data: clean
+level: Essential
+tags: binning, bins, pd.cut, age bands, price bands, group numbers into categories, discretise, bucket values, categorise a number, low medium high, ranges
+err: ValueError: Bin labels must be one fewer than the number of bin edges; ValueError: bins must increase monotonically
+exam: Group sale_amount into price bands; Create an age category
+plain: `pd.cut` sorts numbers into **bins** you define with edges. `bins=[0, 10000, 20000, 60000]` makes three bins: 0 to 10000, 10000 to 20000, 20000 to 60000. Give each bin a `label`. There is always **one more edge than there are bins**.
+```python
+bins = [0, 10000, 20000, 30000, np.inf]
+labels = ["under 10k", "10k-20k", "20k-30k", "30k+"]
+df["price_band"] = pd.cut(df["sale_amount"], bins=bins, labels=labels)
+df["price_band"].value_counts().sort_index()
+```
+note: Bins include the **right** edge and exclude the left: (10000, 20000]. A value exactly equal to the lowest edge becomes `NaN` unless you add `include_lowest=True`. Start the first edge below your minimum.
+note: Use `np.inf` as the last edge to catch everything above.
+note: `.sort_index()` shows the bands in their natural order rather than by count.
+mistake: 4 labels with 4 edges -> you need `len(labels) == len(bins) - 1`.
+mistake: Edges in the wrong order -> must increase, smallest to largest.
+see: bin-qcut, plot-hist
+
+=== bin-qcut | Equal-sized groups: quartiles and quantile bins (pd.qcut)
+topic: prep
+sub: Binning and scaling
+data: clean
+tags: qcut, quantile bins, quartiles, equal frequency bins, tertiles, deciles, equal-sized groups, rank into groups
+plain: `pd.cut` makes bins of equal **width**. `pd.qcut` makes bins with equal **numbers of rows**: four quartiles each contain 25% of the data.
+```python
+df["mileage_band"] = pd.qcut(df["mileage"], q=4, labels=["lowest", "low-mid", "high-mid", "highest"])
+df["mileage_band"].value_counts().sort_index()
+```
+step: See the edges it chose
+```python
+pd.qcut(df["mileage"], q=4).cat.categories
+```
+see: bin-cut
+
+=== scale-minmax | Scale numbers to 0-1 (min-max scaling)
+topic: prep
+sub: Binning and scaling
+data: clean
+tags: min max scaling, normalise, normalize, scale to 0 and 1, MinMaxScaler, rescale, feature scaling, range 0 to 1
+exam: Normalise the numeric features
+plain: Min-max scaling squeezes each column into the range 0 to 1: `(x - min) / (max - min)`. Use it when features are on very different scales (mileage in the tens of thousands versus year around 2020), especially before KNN.
+step: By hand
+```python
+col = df["mileage"]
+scaled = (col - col.min()) / (col.max() - col.min())
+print(scaled.min(), scaled.max())
+```
+step: With scikit-learn (several columns at once; returns an array, so wrap it back into a table)
+```python
+from sklearn.preprocessing import MinMaxScaler
+
+cols = ["year", "mileage", "sale_amount"]
+scaler = MinMaxScaler()
+scaled_df = pd.DataFrame(scaler.fit_transform(df[cols]), columns=cols)
+scaled_df.describe().loc[["min", "max"]]
+```
+note: When you build a model, fit the scaler on the **training data only**, then transform the test data with the same scaler. See [[model-pipeline]].
+see: scale-standard, model-knn
+
+=== scale-standard | Standardise numbers (z-score scaling, mean 0 and std 1)
+topic: prep
+sub: Binning and scaling
+data: clean
+tags: standardise, standardize, StandardScaler, z-score scaling, mean zero, unit variance, scale features, standard scaling
+plain: Standardising turns each value into "how many standard deviations from the mean": `(x - mean) / std`. The scaled column has mean about 0 and standard deviation 1.
+```python
+from sklearn.preprocessing import StandardScaler
+
+cols = ["year", "mileage", "sale_amount"]
+scaled = pd.DataFrame(StandardScaler().fit_transform(df[cols]), columns=cols)
+scaled.describe().loc[["mean", "std"]].round(3)
+```
+note: `StandardScaler` uses the population standard deviation, `Series.std()` the sample one, so tiny differences appear in the 4th decimal place.
+see: scale-minmax, model-pipeline
+
+=== enc-dummies | Turn categories into 0/1 columns (one-hot encoding, get_dummies)
+topic: prep
+sub: Encoding categories
+data: clean
+level: Essential
+tags: one hot encoding, get_dummies, dummy variables, categorical to numeric, encode categories, text to numbers for model, indicator columns, drop_first
+exam: Encode fuel_type so it can be used in a model
+plain: Models need numbers. **One-hot encoding** replaces a text column with one 0/1 column per category. `pd.get_dummies` does it. `dtype=int` gives 0 and 1 (otherwise you may get True/False).
+```python
+encoded = pd.get_dummies(df[["fuel_type", "mileage"]], columns=["fuel_type"], dtype=int)
+encoded.head()
+```
+step: Drop one column to avoid redundancy (if two columns are 0, the third must be 1)
+```python
+pd.get_dummies(df[["fuel_type"]], columns=["fuel_type"], drop_first=True, dtype=int).head(3)
+```
+note: Only encode categories **without** an order. Ordered ones (small, medium, large) are better mapped to 1, 2, 3; see [[enc-ordinal]].
+note: Encode **before** the train/test split on the whole table, or make sure the same columns exist in train and test. A mismatch gives `X has 12 features, but the model is expecting 14`.
+see: enc-ordinal, model-xy
+
+=== enc-ordinal | Encode ordered categories as numbers (small < medium < large)
+topic: prep
+sub: Encoding categories
+data: none
+tags: ordinal encoding, label encoding, LabelEncoder, ordered categories, map order to numbers, rank categories, grade to number
+plain: When categories have a **natural order** (grades, sizes, ratings) keep the order by mapping them to increasing numbers yourself. For categories **without** order use one-hot instead, because numbering them would imply an order that does not exist.
+```python
+d = pd.DataFrame({"size": ["small", "large", "medium", "small"]})
+order = {"small": 1, "medium": 2, "large": 3}
+d["size_num"] = d["size"].map(order)
+d
+```
+step: Quick numbering of a **target label** (the order does not matter there)
+```python
+from sklearn.preprocessing import LabelEncoder
+le = LabelEncoder()
+codes = le.fit_transform(["diesel", "petrol", "hybrid", "petrol"])
+print(codes, list(le.classes_))
+```
+see: enc-dummies, dtype-bool
+
+=== new-age-at-sale | Create a new column: age of the car at the time of sale
+topic: prep
+sub: New columns (feature engineering)
+data: clean
+level: Essential
+trouble: yes
+tags: derive new feature, age at sale, age at purchase, age of car, new column from date and year, dt.year, sale year minus year, feature engineering, calculate age, how old was the car when it was sold, age of the car at sale, age at the time of sale, years between two columns, difference between two years, how many years old
+err: AttributeError: 'Series' object has no attribute 'total_years'
+exam: Derive a new feature giving the age of each car (in years) at the time of sale
+plain: The data has the **sale date** and the **year the car was made**. Age at sale = year of the sale minus year of the car. Convert `date` to real dates first, then `.dt.year` extracts the year as a number. Both sides of the subtraction are plain numbers.
+```python
+df["date"] = pd.to_datetime(df["date"])
+df["age"] = df["date"].dt.year - df["year"]
+df[["date", "year", "age"]].head()
+```
+step: Always sanity-check a new column
+```python
+print(df["age"].describe())
+print("negative ages:", (df["age"] < 0).sum())
+df["age"].value_counts().sort_index().head(8)
+```
+note: `year` is already a plain number (2022). Do **not** wrap it in `pd.to_datetime`, which would read 2022 as 2022 nanoseconds after 1970-01-01.
+note: A negative age means a sale before the car's year: investigate, then fix or remove it.
+note: If the question asks for age in **exact** years use days: `(df["date"] - pd.to_datetime(df["year"].astype(str) + "-01-01")).dt.days / 365.25`.
+mistake: `.dt.total_years()` -> does not exist. Use `.dt.year` and subtract.
+mistake: `pd.to_datetime(df["year"])` -> do not convert an integer year; subtract it from `df["date"].dt.year`.
+mistake: `df["date"].year` -> `df["date"].dt.year`. Date parts live behind `.dt`.
+md: I created `age` as the sale year minus the car's year. Ages range from **[min]** to **[max]** years with a median of **[x]**; no age is negative.
+see: time-parse, time-dt-parts, plot-hist
+
+=== new-ratio-features | Other useful derived columns (per-km price, mileage per year, flags)
+topic: prep
+sub: New columns (feature engineering)
+data: cleandt
+tags: new column, derived feature, price per km, mileage per year, calculate ratio, boolean flag column, np.where, create column from condition, feature creation
+exam: Create a new feature
+plain: A derived column is any new column calculated from existing ones. Arithmetic works on whole columns at once, one value per row.
+```python
+df["age"] = df["date"].dt.year - df["year"]
+df["km_per_year"] = df["mileage"] / df["age"].clip(lower=1)      # clip avoids dividing by 0
+df["high_value"] = df["sale_amount"] > 20000                      # True/False flag
+df["usage"] = np.where(df["mileage"] > 100000, "high", "normal")  # one of two labels
+df[["age", "km_per_year", "high_value", "usage"]].head()
+```
+see: new-age-at-sale, apply-map
+
+=== str-ops | Text tools: the .str accessor (lower, strip, replace, contains, split...)
+topic: prep
+sub: Text columns
+data: none
+tags: str accessor, string methods pandas, upper, lower, strip, replace, contains, startswith, split, len, extract, text column cleaning, string functions
+err: AttributeError: Can only use .str accessor with string values
+plain: `.str` applies a text method to **every value in a column**. Without `.str`, a Series does not have those methods.
+```python
+s = pd.Series([" Ford Focus ", "audi A4", "Kia-Ceed"])
+print(s.str.strip().tolist())                      # remove outer spaces
+print(s.str.lower().tolist())                      # lowercase  (.upper() for capitals)
+print(s.str.replace("-", " ", regex=False).tolist())  # replace text inside values
+print(s.str.len().tolist())                        # number of characters
+print(s.str.contains("audi", case=False).tolist()) # True/False per value
+print(s.str.strip().str.split(" ").tolist())       # split into lists of words
+print(s.str.strip().str.split(" ").str[0].tolist())  # first word of each
+```
+step: Pull out a pattern with a regular expression (digits)
+```python
+codes = pd.Series(["A4 2019", "i30 2021"])
+codes.str.extract(r"(\d{4})")
+```
+note: Chain methods left to right: `s.str.strip().str.lower()`. Each step works on the output of the previous one.
+mistake: `s.lower()` -> `s.str.lower()`
+mistake: `.str` on a number column -> convert first with `.astype(str)` or check the dtype; see [[err-str-accessor]].
+see: card-clean-str, str-contains
+
+=== str-contains | Filter rows by text (contains, startswith, regex)
+topic: prep
+sub: Text columns
+data: clean
+tags: str.contains, filter by text, find rows containing word, search text in column, partial match, startswith, case insensitive filter, text search dataframe
+plain: `str.contains` gives True/False per row. Put it inside `df[...]` to keep the matching rows.
+```python
+df[df["model"].str.contains("series", case=False, na=False)].head(3)
+```
+note: `na=False` treats missing values as "no match" so the filter does not crash. `case=False` ignores capitals. `regex=False` matches the text literally (needed for characters like `.` or `(`).
+step: Starts with / ends with
+```python
+df[df["make"].str.startswith("M")]["make"].unique()
+```
+see: filter-boolean, str-ops
+
+=== clean-pure-python | Cleaning without pandas (list of dictionaries, csv module)
+topic: prep
+sub: Text columns
+data: none
+tags: pure python cleaning, list of dicts, csv.DictReader, without pandas, loop over rows, lab 2, plain python data cleaning, dictionary per row
+exam: Without using pandas, load the file and ...
+plain: Some lab tasks ask for plain Python. Each row is a **dictionary** (column name to value) and the table is a **list** of those dictionaries. You loop over the list and change values with normal string methods.
+```python
+import csv, io
+text = "make,price\nFord ,100\naudi,200\nFORD,\n"
+rows = list(csv.DictReader(io.StringIO(text)))
+print(rows[0])
+
+clean = []
+for row in rows:
+    make = row["make"].strip().lower()
+    price = int(row["price"]) if row["price"] else None     # empty text -> None (missing)
+    clean.append({"make": make, "price": price})
+clean
+```
+step: Count with a dictionary
+```python
+counts = {}
+for row in clean:
+    counts[row["make"]] = counts.get(row["make"], 0) + 1
+counts
+```
+see: csv-module, py-dicts
+
+=== clean-pipeline | The whole Task 1 cleaning recipe, in order (copy and adapt)
+topic: prep
+sub: Whole recipes
+data: raw
+level: Essential
+kind: guide
+tags: data preparation, data cleaning pipeline, clean the dataset, task 1, cleaning steps in order, prepare data, full cleaning recipe, template, data prep checklist
+exam: Data Preparation; Load the data, deal with missing values, and clean the features
+plain: Task 1 in the sample exam is: load, report and remove missing rows, fix irregular cardinality. This is that whole task as one runnable block. Swap in your file name and your own dictionaries.
+step: 1. Load and take a first look
+```python
+df = pd.read_csv("cars.tsv", sep="\t")        # exam: the URL, or a downloaded file
+print(df.shape)
+df.head()
+```
+step: 2. Missing values: report, then remove
+```python
+n = len(df)
+has_missing = df.isna().any(axis=1)
+print(f"{has_missing.mean() * 100:.2f}% of rows ({has_missing.sum()} of {n}) have a missing value")
+df = df.dropna()
+print("rows left:", len(df))
+```
+step: 3. Fix the data types the missing values were blocking
+```python
+df["year"] = df["year"].astype(int)
+df["mileage"] = df["mileage"].astype(int)
+df["sale_amount"] = df["sale_amount"].astype(int)
+df["date"] = pd.to_datetime(df["date"])
+df.dtypes
+```
+step: 4. Irregular cardinality: counts before, clean, counts after
+```python
+text_cols = ["make", "model", "transmission", "fuel_type", "region"]
+before = df[text_cols].nunique()
+for col in text_cols:
+    df[col] = df[col].str.strip().str.lower()
+fixes = {
+    "make": {"hundai": "hyundai", "mercedes-benz": "mercedes", "mercedes benz": "mercedes",
+             "peugot": "peugeot", "vw": "volkswagen", "volkswagon": "volkswagen"},
+    "model": {"3-series": "3 series", "c-class": "c class", "quashqai": "qashqai"},
+    "transmission": {"auto": "automatic", "man": "manual",
+                     "semi-auto": "semi-automatic", "semi automatic": "semi-automatic"},
+    "fuel_type": {"diesl": "diesel", "hybird": "hybrid"},
+    "region": {"connaught": "connacht", "lenster": "leinster", "munstar": "munster"},
+}
+for col, mapping in fixes.items():
+    df[col] = df[col].replace(mapping)
+pd.DataFrame({"before": before, "after": df[text_cols].nunique()})
+```
+step: 5. Sanity-check the result
+```python
+print(df.isna().sum().sum(), "missing |", df.duplicated().sum(), "duplicates")
+df.describe().round(1)
+```
+note: Every step needs a short Markdown cell under it with the numbers. See [[tpl-markdown-answers]].
+note: Checkpoint: after this, `df` is "the cleaned full dataset". Later tasks that say "full dataset" mean this one.
+see: missing-pct-rows, card-before-after, clean-order, tpl-markdown-answers
+
+=== clean-order | In what order should I do the cleaning steps?
+topic: prep
+sub: Whole recipes
+data: none
+tags: order of cleaning steps, which first, cleaning order, why order matters, data preparation sequence, workflow of cleaning, what to do first
+plain: Cleaning steps depend on each other. This order avoids most problems.
+- **1. Load and look:** `shape`, `head`, `dtypes`, `isna().sum()`.
+- **2. Measure missing values, then drop or fill them.** Report the percentage before you remove anything.
+- **3. Fix data types** (`year` to int, `date` to datetime). Whole-number conversion needs the NaN gone first.
+- **4. Count unique values, then standardise text** (`strip`, `lower`, mapping). Standardise **before** looking for duplicates, because `Ford` and `ford` look different until you do.
+- **5. Remove duplicates.**
+- **6. Validity checks and outliers.** Negative ages, impossible values.
+- **7. New columns** (age, bands) and **8. a final sanity check.**
+note: The exam may ask for a different order. Follow the order in the question, but keep the dependencies in mind, for example "convert to int" after "remove missing".
+see: clean-pipeline, clean-validate-after
+
+=== clean-validate-after | Checks to run after cleaning (is the table really clean?)
+topic: prep
+sub: Whole recipes
+data: clean
+tags: sanity checks, check after cleaning, verify cleaning, is my data clean, final checks, shape isna nunique describe, quality checks
+plain: Never assume a cleaning step worked: look. These six lines catch almost every slip.
+```python
+print(df.shape)                         # rows and columns as expected?
+print(df.isna().sum().sum())            # 0 missing?
+print(df.duplicated().sum())            # 0 duplicates?
+print(df.dtypes.to_dict())              # sensible types?
+print(df[["make", "fuel_type", "region"]].nunique().to_dict())   # expected category counts?
+df.describe().round(1)                  # impossible minimums or maximums?
+```
+see: clean-pipeline, dtype-validate

@@ -1,0 +1,551 @@
+=== df-what-is | What is a DataFrame, a Series, a column and an index?
+topic: look
+sub: Basics for beginners
+data: clean
+level: Essential
+tags: what is a dataframe, what is a series, pandas basics, index, columns, rows, beginner, explain dataframe, df, table in python, terminology
+plain: Pandas gives you two main objects.
+- **DataFrame (`df`)**: a table with **rows** and **named columns**. Think of one Excel sheet.
+- **Series**: **one column** of that table (or any single list of values with labels). `df["make"]` is a Series.
+- **Index**: the row labels down the left side (0, 1, 2...). Each value in a Series has one too.
+- **Column name**: a text label, written in quotes: `df["make"]`.
+A DataFrame is made of Series side by side. Most of pandas is "take a column, do something to it".
+```python
+print(type(df))              # the whole table
+print(type(df["make"]))      # one column
+print(df.index[:3].tolist()) # row labels
+print(df.columns.tolist())   # column names
+```
+note: Square brackets with a **string** pick a column: `df["make"]`. With a **list of strings** they pick several columns and return a DataFrame: `df[["make", "model"]]`.
+see: select-columns, methods-vs-attributes, look-first
+
+=== methods-vs-attributes | Brackets or no brackets? Methods versus attributes
+topic: look
+sub: Basics for beginners
+data: clean
+level: Essential
+trouble: yes
+tags: df.shape(), df.head, brackets, parentheses, tuple object is not callable, method vs attribute, shape columns dtypes no brackets, head describe info need brackets, why does shape not need brackets
+err: TypeError: 'tuple' object is not callable; TypeError: 'Index' object is not callable; TypeError: 'DataFrame' object is not callable; method object is not the rows
+plain: Python has two kinds of "things after the dot".
+- **Attributes** are **facts stored on the object**. No brackets: `df.shape`, `df.columns`, `df.dtypes`, `df.index`, `df.values`, `s.dt`, `s.str`.
+- **Methods** are **actions** (little functions). They need brackets, even when empty: `df.head()`, `df.info()`, `df.describe()`, `df.isna()`, `df.dropna()`, `df.copy()`.
+If you forget the brackets on a method you get the method itself, not the result. If you add brackets to an attribute, Python tries to "call" the value and fails.
+step: Attributes (no brackets)
+```python
+print(df.shape)
+print(df.columns[:3])
+```
+step: Methods (brackets)
+```python
+df.head(2)
+```
+step: What forgetting the brackets looks like
+```python
+print(df.head)
+```
+step: What extra brackets look like
+```python raises
+df.shape()
+```
+mistake: `df.head` -> `df.head()`. You get a description of the method, not the rows.
+mistake: `df.shape()` -> `df.shape`. Gives `TypeError: 'tuple' object is not callable`.
+mistake: `df.dtypes()` or `df.columns()` -> remove the brackets.
+mistake: `df.isna.sum()` -> `df.isna().sum()`
+note: Quick rule: if it **does** something (computes, changes, prints) it is a method. If it **is** something (a size, a list of names, a type) it is an attribute. When unsure, try without brackets, and add them if you see `<bound method ...>`.
+see: look-first, err-not-callable
+
+=== look-first | First look at a dataset (run these every time)
+topic: look
+sub: Inspect
+data: raw
+level: Essential
+tags: first look, inspect data, head, tail, shape, info, describe, explore dataset, look at data, what is in my data, data overview, df.head, how many rows, show first rows, show the first few rows, display first rows, first 5 rows, view the data, see the data, preview the data, print the dataframe, what does df.shape return, number of rows and columns, how many rows and columns
+exam: Download and load the dataset; Display the first few rows
+plain: Right after loading, run these. They tell you the size, the columns, the types, what the values look like and where values are missing.
+```python
+df.shape                      # (rows, columns)
+```
+```python
+df.head()                     # first 5 rows (df.head(10) for 10)
+```
+```python
+df.tail(3)                    # last 3 rows
+```
+```python
+df.sample(3, random_state=1)  # 3 random rows; random_state makes it repeatable
+```
+```python
+df.columns.tolist()           # list of column names
+```
+```python
+df.describe()                 # statistics of the number columns
+```
+```python
+df.describe(include="all")    # also summarises the text columns (count, unique, top, freq)
+```
+note: `shape` and `columns` are attributes (no brackets). `head()`, `tail()`, `info()`, `describe()` are methods. See [[methods-vs-attributes]].
+note: A last number of 4200 in `shape` means 4200 rows. `shape[0]` is the row count, `shape[1]` the column count. `len(df)` also gives the rows.
+see: dtype-check, missing-count, stats-describe-explained
+
+=== look-display | Show more rows or columns, change number formatting
+topic: look
+sub: Inspect
+data: clean
+tags: display all columns, show all rows, pandas display options, max_columns, max_rows, float format, decimal places, truncated output, dots in output, set_option
+plain: Pandas hides the middle of big tables (the `...`). Change what it shows with `pd.set_option`. Round numbers with `.round(n)`.
+```python
+pd.set_option("display.max_columns", None)     # show every column
+pd.set_option("display.max_rows", 100)         # show up to 100 rows
+pd.set_option("display.float_format", "{:.2f}".format)   # 2 decimal places
+df["mileage"].describe()
+```
+step: Undo the changes
+```python
+for opt in ["display.max_columns", "display.max_rows", "display.float_format"]:
+    pd.reset_option(opt)
+```
+note: To show a few rows only, use `df.head(20)` instead of changing the settings.
+see: look-first
+
+=== look-unique | Distinct values: unique, nunique, value_counts
+topic: look
+sub: Inspect
+data: clean
+tags: unique values, nunique, number of unique, distinct values, how many different, list categories, unique in column, count distinct
+exam: How many different models are there?
+plain: Three related tools. `unique()` lists the distinct values, `nunique()` counts them, `value_counts()` counts how often each occurs.
+```python
+print(df["region"].unique())                 # the distinct values
+print(df["region"].nunique())                # how many
+print(df["region"].value_counts())           # how often each
+```
+step: nunique for every column at once
+```python
+df.nunique()
+```
+note: `nunique()` ignores NaN by default. Use `nunique(dropna=False)` to count NaN as a value.
+see: freq-table, card-find
+
+=== select-columns | Select columns (one with [ ], several with [[ ]])
+topic: look
+sub: Select
+data: clean
+level: Essential
+tags: select column, select columns, pick columns, df["col"], double brackets, df[["a","b"]], get one column, subset of columns, keep columns, KeyError column
+err: KeyError: 'col'; KeyError: "None of [Index"
+exam: Select the make and sale_amount columns
+plain: **One column** gives a Series. **A list of columns** gives a DataFrame. The double brackets are really "single brackets containing a list".
+```python
+df["make"].head(3)                 # one column -> Series
+```
+```python
+df[["make", "sale_amount"]].head(3)    # several columns -> DataFrame (note the list inside the brackets)
+```
+step: Select by position or by a rule
+```python
+cols = ["make", "model", "region"]
+df[cols].head(3)
+```
+```python
+df.select_dtypes(include="number").columns.tolist()     # all the number columns
+```
+mistake: `df["make", "model"]` -> `df[["make", "model"]]`. Several names need a list.
+mistake: `df[make]` -> `df["make"]`. Without quotes Python looks for a **variable** called make (`NameError`).
+mistake: `df["Make"]` when the column is `make` -> `KeyError`. Names are case sensitive and spaces count. Check `df.columns.tolist()`.
+see: select-loc-iloc, err-keyerror
+
+=== select-loc-iloc | Select rows: loc (by label) and iloc (by position)
+topic: look
+sub: Select
+data: clean
+tags: loc, iloc, select rows, row by index, slice rows, first 10 rows, rows and columns, select cell, position versus label, df.loc
+plain: `iloc` counts **positions** (0 is the first row), like a Python list. `loc` uses **labels** (the index values and column names). When the index is just 0, 1, 2... they look similar but `loc` slices **include** the end and `iloc` slices **exclude** it.
+```python
+df.iloc[0]                          # the first row (as a Series)
+```
+```python
+df.iloc[0:3]                        # rows at positions 0, 1, 2
+```
+```python
+df.loc[0:2]                         # labels 0, 1 AND 2 (end included)
+```
+```python
+df.loc[0:2, ["make", "sale_amount"]]    # rows 0-2, only these columns
+```
+```python
+df.loc[df["region"] == "Munster", ["make", "sale_amount"]].head(3)   # rows chosen by a condition
+```
+note: `iloc[:, 0]` is the first column. `iloc[-1]` is the last row.
+see: filter-boolean, index-set-reset
+
+=== filter-boolean | Filter rows with a condition (boolean mask)
+topic: look
+sub: Filter
+data: clean
+level: Essential
+tags: filter rows, select rows where, boolean indexing, boolean mask, condition, rows matching, df[df["col"] == x], keep rows, subset rows, where column equals, greater than
+exam: Filter the dataset to only include cars sold in the Leinster region
+plain: A comparison on a column gives a column of True/False (a **mask**). Putting the mask inside `df[...]` keeps only the rows that are True. Read it as "the rows of df where region equals Leinster".
+step: The mask on its own
+```python
+mask = df["region"] == "Leinster"
+print(mask.head(3).tolist())
+print(mask.sum(), "rows are True")
+```
+step: Apply the mask
+```python
+leinster = df[mask]
+leinster.shape
+```
+step: Other comparisons
+```python
+df[df["sale_amount"] > 30000].shape         # greater than
+df[df["fuel_type"] != "Petrol"].shape       # not equal
+df[df["year"] >= 2020].shape                # at least
+```
+note: `==` **tests** equality, a single `=` **assigns**. `df[df["region"] = "Leinster"]` is a syntax error.
+note: Add `.copy()` if you will change the filtered table afterwards: `sub = df[mask].copy()`.
+mistake: `df[df["region"] == "Leinster" or ...]` -> use `|` not `or`; see [[filter-multiple]].
+mistake: `df["region" == "Leinster"]` -> the comparison belongs **inside** the column lookup: `df["region"] == "Leinster"`.
+mistake: Forgetting that text matches must be exact: `"leinster"` is not `"Leinster"`. Check with `df["region"].unique()`.
+see: filter-multiple, filter-isin, filter-retained
+
+=== filter-multiple | Filter with several conditions (AND, OR, NOT)
+topic: look
+sub: Filter
+data: clean
+level: Essential
+tags: multiple conditions, and or not, & | ~, filter two conditions, combine conditions, both conditions, either condition, brackets around conditions, truth value of a series is ambiguous
+err: ValueError: The truth value of a Series is ambiguous
+exam: Cars sold in Leinster with more than 100000 km
+plain: Combine masks with `&` (and), `|` (or) and `~` (not). **Each condition must be in its own brackets**, because `&` and `|` bind more tightly than `>` and `==`.
+```python
+both = df[(df["region"] == "Leinster") & (df["mileage"] > 100000)]
+either = df[(df["fuel_type"] == "Diesel") | (df["fuel_type"] == "Hybrid")]
+not_manual = df[~(df["transmission"] == "Manual")]
+print(len(both), len(either), len(not_manual))
+```
+mistake: `df["a"] > 1 and df["b"] < 2` -> `(df["a"] > 1) & (df["b"] < 2)`. `and` and `or` cannot handle a whole column: `ValueError: The truth value of a Series is ambiguous`.
+mistake: `df["a"] > 1 & df["b"] < 2` -> add brackets around each condition.
+note: For "either of these values" use `isin`; it is shorter. See [[filter-isin]].
+see: filter-boolean, filter-isin, filter-query
+
+=== filter-isin | Filter: value is one of a list (isin)
+topic: look
+sub: Filter
+data: clean
+tags: isin, is in list, one of several values, either leinster or munster, filter by list, multiple values in column, not in list, restrict to top 10, petrol or diesel, value is one of a list, match any of several values, either this or that, in a list of values, cars that are petrol or diesel
+exam: Filter to cars sold in either the Leinster or Munster region; Restrict to the 10 most frequently sold models
+plain: `isin([...])` is True when the value is **any** of the listed values. Put `~` in front for "not in".
+```python
+two = df[df["region"].isin(["Leinster", "Munster"])]
+print(len(two), "of", len(df), "rows")
+```
+step: Restrict to the 10 most common models (take the labels of `value_counts`, then `isin`)
+```python
+top10 = df["model"].value_counts().head(10).index
+sub = df[df["model"].isin(top10)]
+print(sub["model"].nunique(), "models,", len(sub), "rows")
+```
+step: "Not in"
+```python
+df[~df["region"].isin(["Ulster"])].shape
+```
+note: `.index` of `value_counts()` holds the category names. You do not need `.tolist()`.
+note: Pick the top 10 from the **full** dataset first, then filter. Filtering first can change which models are the top 10.
+see: filter-multiple, freq-topn, filter-retained
+
+=== filter-between | Filter a number or date range (between)
+topic: look
+sub: Filter
+data: clean
+tags: between, range filter, between two values, price range, mileage between, greater than and less than, inclusive range, between two numbers, between 2015 and 2020, in a range, from x to y
+plain: `between(a, b)` is True when a value is from `a` to `b`, **inclusive**. It replaces `(x >= a) & (x <= b)`.
+```python
+mid = df[df["sale_amount"].between(10000, 20000)]
+len(mid)
+```
+note: For dates use the same idea once the column is a real date, see [[time-select-dates]]. `inclusive="left"` makes the upper end exclusive.
+see: filter-multiple, time-select-dates
+
+=== filter-query | Filter with query (column names without df[...])
+topic: look
+sub: Filter
+data: clean
+tags: query, df.query, filter using string, filter with expression, readable filter, and in query
+plain: `query` takes the condition as text, which is shorter when you have several conditions. Column names are written bare. Use `@name` to bring in a Python variable.
+```python
+limit = 100000
+df.query("region == 'Leinster' and mileage > @limit").shape
+```
+note: Inside the quotes `and` / `or` are allowed (unlike with masks). For a column name with spaces use backticks: ``df.query("`sale amount` > 5")``.
+see: filter-boolean
+
+=== filter-retained | Report how many rows were kept and the percentage retained
+topic: look
+sub: Filter
+data: clean
+level: Essential
+tags: percentage of rows retained, how many rows kept, filter and report, number of sales from each region, report size after filtering, share kept, rows remaining
+exam: Filter the dataset to only include cars sold in either the Leinster or Munster region. Report the percentage of rows retained in the filtered dataset and the number of sales from each of the two regions
+plain: After a filter, report **how many rows survived** as a share of the dataset you started from, and the **count per group** with `value_counts`.
+```python
+sub = df[df["region"].isin(["Leinster", "Munster"])].copy()
+pct = len(sub) / len(df) * 100
+print(f"{len(sub)} of {len(df)} rows retained ({pct:.1f}%)")
+sub["region"].value_counts()
+```
+note: Say what the percentage is **of**: "of the cleaned full dataset from Task 1".
+md: Filtering to Leinster and Munster keeps **[n]** of **[N]** rows (**[x]%**): **[a]** sales in Leinster and **[b]** in Munster.
+see: filter-isin, freq-table, time-monthly-by-category
+
+=== sort-values | Sort rows (ascending, descending, several columns)
+topic: look
+sub: Sort and rank
+data: clean
+tags: sort_values, sort by column, descending, ascending, order by, largest first, sort two columns, sort the table, highest to lowest
+err: TypeError: DataFrame.sort_values() missing 1 required positional argument: 'by'
+plain: `sort_values(by=...)` orders the rows. It returns a new table. The default is smallest first, so add `ascending=False` for largest first.
+```python
+df.sort_values("sale_amount", ascending=False).head(3)       # priciest first
+```
+```python
+df.sort_values(["region", "sale_amount"], ascending=[True, False]).head(3)   # region A-Z, then price high to low
+```
+note: On a **Series** (one column) you do not give `by`: `df["sale_amount"].sort_values()`. On a **DataFrame** you must name the column.
+note: To sort by the row labels use `sort_index()`. This keeps counts in natural order (for example ages 0, 1, 2...).
+mistake: `df.sort_values()` -> `df.sort_values("col")`. A DataFrame needs a column name.
+mistake: `df.sort_values("count")` after a groupby when no column is called `count` -> use the real column name; check `.columns`.
+see: sort-topn, index-set-reset
+
+=== sort-topn | Top N and bottom N rows (nlargest, nsmallest, head)
+topic: look
+sub: Sort and rank
+data: clean
+tags: top 10, top n, largest, smallest, nlargest, nsmallest, highest values, lowest values, most expensive, cheapest, best, worst
+exam: Show the 10 most expensive sales
+plain: `nlargest(n, column)` and `nsmallest(n, column)` are shortcuts for sort-then-`head`. For a Series the column name is not needed.
+```python
+df.nlargest(3, "sale_amount")[["make", "model", "sale_amount"]]
+```
+```python
+df["sale_amount"].nsmallest(3)
+```
+step: Top 3 groups by their total
+```python
+df.groupby("make")["sale_amount"].sum().nlargest(3)
+```
+see: sort-values, freq-topn
+
+=== sort-idxmax | Which label has the highest value? (idxmax, idxmin, max)
+topic: look
+sub: Sort and rank
+data: clean
+trouble: yes
+tags: idxmax, idxmin, which has the highest, name of the maximum, label of the largest, highest average fuel type, group with the highest mean, argmax, which category is largest
+exam: Which fuel type has the highest average sale amount?
+plain: `max()` returns the **value** of the largest number. `idxmax()` returns the **label** (the index entry) where it happens. After a `groupby` the labels are the group names, so `idxmax()` tells you **which group** won.
+```python
+avg = df.groupby("fuel_type")["sale_amount"].mean()
+print(avg.round(0))
+print("highest:", avg.idxmax(), "with", round(avg.max()))
+print("lowest: ", avg.idxmin(), "with", round(avg.min()))
+```
+note: Use the same `avg` for both `idxmax()` and `max()`, so the label and its value match.
+note: `idxmax` works on a **Series** or on one column of a DataFrame, not on the whole DataFrame.
+see: group-mean-by, freq-topn
+
+=== rank-values | Rank values (1 = highest)
+topic: look
+sub: Sort and rank
+data: clean
+tags: rank, ranking, position in order, rank within group, dense rank, rank method
+plain: `rank()` gives each value its position. Use `ascending=False` so the biggest gets rank 1, and `method="min"` so ties share the lower rank.
+```python
+totals = df.groupby("make")["sale_amount"].sum()
+ranking = totals.rank(ascending=False, method="min").astype(int).sort_values()
+ranking.head(5)
+```
+see: sort-topn
+
+=== col-create | Create a new column from existing ones
+topic: look
+sub: New columns
+data: clean
+level: Essential
+tags: new column, create column, add column, calculate column, derived column, df["new"] =, arithmetic on columns, column maths
+exam: Derive a new feature
+plain: Assign to a column name that does not exist yet. The arithmetic runs on **every row at once**.
+```python
+df["price_k"] = df["sale_amount"] / 1000                 # euros to thousands
+df["price_per_km"] = df["sale_amount"] / df["mileage"]
+df[["sale_amount", "price_k", "price_per_km"]].head(3)
+```
+note: Assigning to an existing name **overwrites** that column.
+note: Date-based columns (year, month, age) use `.dt`; see [[new-age-at-sale]] and [[time-dt-parts]].
+see: col-conditional, apply-map, new-age-at-sale
+
+=== col-conditional | New column from a condition (if/else): np.where, loc
+topic: look
+sub: New columns
+data: clean
+tags: np.where, if else column, conditional column, flag column, label rows, change values where, loc assignment, high low category, based on condition
+exam: Label each sale as "high" if above 20000, otherwise "low"
+plain: `np.where(condition, value_if_true, value_if_false)` picks one of two values for every row. For **several** categories use `pd.cut` (see [[bin-cut]]) or chain `np.select`.
+```python
+df["level"] = np.where(df["sale_amount"] > 20000, "high", "low")
+df["level"].value_counts()
+```
+step: Change values only in some rows with `loc`
+```python
+df.loc[df["mileage"] > 200000, "level"] = "very high mileage"
+df["level"].value_counts()
+```
+step: More than two outcomes with `np.select`
+```python
+conditions = [df["sale_amount"] < 10000, df["sale_amount"] < 20000]
+df["band"] = np.select(conditions, ["low", "mid"], default="high")
+df["band"].value_counts()
+```
+see: bin-cut, col-create
+
+=== apply-map | Apply your own function to a column (apply, map, lambda)
+topic: look
+sub: New columns
+data: clean
+tags: apply, lambda, map, custom function, apply function to column, apply to each row, transform values, def function pandas, row-wise function
+plain: `Series.apply(f)` runs a function on **each value**. `lambda x: ...` is a one-line unnamed function. `df.apply(f, axis=1)` runs it on **each row**. Prefer built-in column maths when it exists (it is faster and shorter).
+```python
+def band(price):
+    if price < 10000:
+        return "cheap"
+    elif price < 20000:
+        return "mid"
+    return "premium"
+
+df["band"] = df["sale_amount"].apply(band)
+df["band"].value_counts()
+```
+step: The same with a lambda
+```python
+df["is_big"] = df["sale_amount"].apply(lambda x: x > 20000)
+df["is_big"].mean()
+```
+step: Using several columns of each row
+```python
+df["label"] = df.apply(lambda row: row["make"] + " " + row["model"], axis=1)
+df["label"].head(3)
+```
+mistake: `df.apply(f)` when `f` expects one row -> add `axis=1`.
+mistake: `.apply(band())` -> pass the function **without** brackets: `.apply(band)`.
+see: col-create, col-conditional
+
+=== rename-drop | Rename, drop and reorder columns
+topic: look
+sub: New columns
+data: clean
+tags: rename column, drop column, delete column, reorder columns, remove column, columns=, axis=1, change column name
+plain: Both return a **new** table, so assign the result. For columns always say `columns=` so there is no confusion about rows.
+```python
+d = df.rename(columns={"sale_amount": "price", "fuel_type": "fuel"})
+d = d.drop(columns=["mileage", "region"])
+d = d[["make", "model", "price", "fuel", "year"]]        # reorder by listing in the order you want
+d.head(3)
+```
+step: Drop rows by their index label
+```python
+df.drop(index=[0, 1]).head(2)
+```
+mistake: `df.drop("mileage")` -> `df.drop(columns="mileage")`. Without `columns=` pandas looks for a **row** called mileage and raises `KeyError`.
+see: select-columns
+
+=== index-set-reset | Index: set_index, reset_index, sort_index
+topic: look
+sub: Select
+data: clean
+tags: set_index, reset_index, index, make a column the index, index to column, groupby index, row labels, sort_index, KeyError after groupby
+exam: Use the date as the index
+plain: The **index** is the row label. `set_index("col")` makes a column the index (useful for dates). `reset_index()` turns the index back into an ordinary column. After a `groupby`, the group names become the index, so they are **not columns** until you `reset_index()`.
+```python
+g = df.groupby("region")["sale_amount"].mean()
+print(g.index.tolist())          # region is the INDEX now
+g.reset_index().head(2)          # region is a column again
+```
+```python
+df.set_index("make").loc["Kia"].head(2)
+```
+mistake: `g["region"]` after a groupby -> `KeyError`; the group is the index. Use `g.reset_index()["region"]` or `g.index`.
+see: group-reset-index, err-keyerror
+
+=== copy-vs-view | .copy() and SettingWithCopyWarning, in plain English
+topic: look
+sub: Select
+data: clean
+level: Essential
+trouble: yes
+tags: copy, SettingWithCopyWarning, dropna copy, why use copy, chained assignment, a value is trying to be set on a copy of a slice, change filtered dataframe, df.copy(), independent copy
+err: SettingWithCopyWarning: A value is trying to be set on a copy of a slice from a DataFrame
+plain: When you filter (`sub = df[mask]`) pandas may hand you a **window onto the original** rather than a separate table. Changing it can then produce `SettingWithCopyWarning` and sometimes not change what you expect. `.copy()` makes a **separate table** that you can change safely. Rule of thumb: **add `.copy()` after filtering or dropping if you will then change columns**.
+```python
+sub = df[df["region"] == "Munster"].copy()     # safe: an independent table
+sub["price_k"] = sub["sale_amount"] / 1000     # no warning
+sub[["sale_amount", "price_k"]].head(2)
+```
+step: Same idea after dropna
+```python
+clean = df.dropna().copy()
+clean.shape
+```
+note: `.copy()` also protects the original: changes to the copy do not touch `df`.
+note: The warning is harmless but means "I am not sure this did what you think". Adding `.copy()` where you created the subset is the simple fix.
+see: filter-boolean, err-setting-with-copy
+
+=== freq-table | Frequency table: how many rows per category (value_counts)
+topic: group
+sub: Counting
+data: clean
+level: Essential
+tags: value_counts, frequency table, count per category, how many of each, counts of each value, tally, frequency of values, number of rows per group, count rows, number of each category, count each category, frequency of each value, how many of each fuel type
+exam: Report the number of sales from each region; Investigate how many cars of each make were sold
+plain: `value_counts()` counts how many rows have each distinct value and sorts the biggest first.
+```python
+df["region"].value_counts()
+```
+step: As proportions or percentages
+```python
+df["region"].value_counts(normalize=True).round(3)          # fractions that add up to 1
+(df["region"].value_counts(normalize=True) * 100).round(1)  # percentages
+```
+step: In category order rather than by size
+```python
+df["region"].value_counts().sort_index()
+```
+step: As a DataFrame with named columns
+```python
+counts = df["region"].value_counts().reset_index()
+counts.columns = ["region", "n_sales"]
+counts
+```
+note: `value_counts` counts **rows**. To add up a number (total sales in euros) use `groupby().sum()`.
+see: freq-topn, group-size-vs-count, crosstab-basic
+
+=== freq-topn | Top N most frequent categories, and their share of the data
+topic: group
+sub: Counting
+data: clean
+tags: top 10 most frequent, most common values, most sold models, top n categories, head(10) value_counts, share of top 10, percentage of data in top 10, most frequent
+exam: Restrict your analysis to the 10 most frequently sold models
+plain: `value_counts()` is already sorted, so `.head(10)` gives the 10 most frequent. Their `.index` holds the names, which you then use with `isin` to filter.
+```python
+top10 = df["model"].value_counts().head(10)
+print(top10)
+print(f"Top 10 models are {top10.sum() / len(df) * 100:.1f}% of all sales")
+```
+step: Keep only those models in the data
+```python
+sub = df[df["model"].isin(top10.index)]
+sub["model"].nunique(), len(sub)
+```
+note: Ties at position 10 are cut arbitrarily by `head(10)`. Mention it if the 10th and 11th counts are equal.
+see: filter-isin, freq-table, crosstab-basic
