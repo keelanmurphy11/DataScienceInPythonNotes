@@ -1,0 +1,316 @@
+=== time-spikes | Find unusual days or months: compare with a rolling baseline (z-score, IQR)
+topic: time
+sub: Analysis with dates
+data: orders
+level: Essential
+kind: recipe
+tags: spikes, anomaly, outlier in time series, unusual day, abnormal month, z-score time series, rolling baseline, rolling std, detect jump, sudden increase, drop in orders, unusually high day, IQR, flag days, anomaly detection simple
+ask: Which days had an unusually high number of orders?
+plain: A value is **unusual** if it is far from what was normal **just before it**. Build a baseline with a rolling mean and rolling standard deviation, then compute a **z-score**: (value minus baseline) divided by spread. Beyond about 2 or 3 is unusual.
+step: 1. Orders per day, with a baseline from the **previous** 14 days (shift so the day is not in its own baseline)
+```python
+df["date"] = pd.to_datetime(df["order_date"], format="%d/%m/%Y")
+daily = df.groupby("date").size().asfreq("D", fill_value=0).rename("orders")
+base = daily.shift(1).rolling(14)
+t = pd.DataFrame({"orders": daily, "baseline": base.mean(), "spread": base.std()})
+t["z"] = (t["orders"] - t["baseline"]) / t["spread"]
+t.dropna().round(2).head(3)
+```
+step: 2. The five most unusual days (positive or negative)
+```python
+t.loc[t["z"].abs().sort_values(ascending=False).index[:5]].round(2)
+```
+step: 3. Flag everything beyond 2 spreads, and count them
+```python
+t["unusual"] = t["z"].abs() > 2
+print(t["unusual"].sum(), "unusual days out of", t["z"].notna().sum())
+print(t.loc[t["unusual"], "orders"].describe()[["min", "max"]].to_dict())
+```
+step: 4. A quick alternative with no rolling window: the IQR rule on the whole series
+```python
+q1, q3 = daily.quantile([0.25, 0.75])
+fence = q3 + 1.5 * (q3 - q1)
+print("upper fence:", fence, "| days above it:", (daily > fence).sum())
+```
+step: 5. Plot the series with the flagged days circled
+```python
+ax = daily.plot(figsize=(8, 3.5), color="lightgray", title="Orders per day, unusual days marked", ylabel="Orders")
+t.loc[t["unusual"], "orders"].plot(ax=ax, style="o", color="tab:red", label="unusual")
+ax.legend(["orders", "unusual"])
+```
+mistake: Baseline built **with** the day itself (`daily.rolling(14).mean()` without `shift(1)`) -> the spike inflates its own baseline and is under-flagged.
+mistake: Calling every flagged day an error -> a flagged day is a day to **look at**: a holiday, a promotion, a data fault. Say what you checked.
+mistake: Dividing by a rolling `std` of zero -> `inf` values; check with `t["z"].replace([np.inf, -np.inf], np.nan)`.
+note: With a trend or weekly seasonality, compare each day with the **same weekday** baseline, or remove the pattern first ([[time-decompose]]).
+see: time-rolling-options, time-peak, out-iqr, time-shift-diff
+
+=== time-growth | Growth: percentage change, index to 100, CAGR, annual returns
+topic: time
+sub: Analysis with dates
+data: stocks
+level: Essential
+kind: recipe
+tags: growth rate, CAGR, compound annual growth, index to 100, rebase, percent change over a period, annual growth, year over year growth, total growth, start to end change, average growth per year, resample year last, return over period, doubling, how much did it grow
+plain: Four ways to say "how much did it grow", and when to use each. Use **end divided by start** for the total, **CAGR** for an average yearly rate, **year-by-year changes** for the path, and **index to 100** to compare things on different scales.
+step: 1. Total change from the first to the last value
+```python
+alpha["date"] = pd.to_datetime(alpha["date"], format="%d/%m/%Y")
+p = alpha.set_index("date")["close"]
+start, end = p.iloc[0], p.iloc[-1]
+print(f"start {start:.2f}, end {end:.2f}: total change {(end / start - 1) * 100:.1f}%")
+```
+step: 2. CAGR: the steady yearly rate that gives the same total
+```python
+years = (p.index[-1] - p.index[0]).days / 365.25
+cagr = (end / start) ** (1 / years) - 1
+print(f"{years:.2f} years -> CAGR {cagr * 100:.1f}% per year")
+print("check:", round(start * (1 + cagr) ** years, 2), "=", round(end, 2))
+```
+step: 3. Year by year: last value of each year, then `pct_change`
+```python
+yearly = p.resample("YE").last()
+pd.DataFrame({"year-end close": yearly.round(2), "change %": (yearly.pct_change() * 100).round(1)})
+```
+step: 4. Index to 100 at the start (so any series can be compared, whatever its size)
+```python
+idx = (p / p.iloc[0] * 100)
+print({d.year: round(v, 1) for d, v in idx.resample("YE").last().items()}, "<- index at each year end")
+```
+step: 5. Average growth per month (arithmetic) against the compound monthly rate
+```python
+m = p.resample("ME").last()
+print("average of monthly changes:", round(m.pct_change().mean() * 100, 2), "%")
+print("compound monthly rate:", round(((m.iloc[-1] / m.iloc[0]) ** (1 / (len(m) - 1)) - 1) * 100, 2), "%")
+```
+mistake: Taking the **mean** of yearly percentage changes as the average growth -> use CAGR, which accounts for compounding.
+mistake: Dividing by the wrong end -> growth is `(end - start) / start`, i.e. `end / start - 1`.
+mistake: `pct_change()` on a series with zeros or negatives -> percentages are not meaningful there.
+mistake: Counting `years` as `len(p) / 252` for an exact-date series -> use the actual days between first and last date.
+note: `+1.5%` is a **percentage change**; "up 1.5 points" is a difference of two percentages. Say which you mean.
+see: time-shift-diff, time-yoy, time-compare-two, time-cumulative
+
+=== time-decompose | Trend, seasonality and noise: split a series by hand (rolling + seasonal averages)
+topic: time
+sub: Analysis with dates
+data: none
+level: Essential
+kind: recipe
+tags: decomposition, seasonal_decompose, trend seasonal residual, separate trend and seasonality, detrend, deseasonalise, seasonally adjusted, additive model, seasonal component, residual noise, moving average trend, decompose time series, remove trend
+plain: A series is often **trend + seasonal pattern + noise**. You can split them with tools you already have: the **trend** is a 12-month centred rolling mean; the **seasonal** part is the average of what is left for each calendar month; the **residual** is the remainder.
+step: 1. A series with a known shape (so you can check the split): trend + yearly cycle + noise, 4 years of months
+```python
+rng = np.random.default_rng(1)
+idx = pd.date_range("2022-01-01", periods=48, freq="MS")
+t = np.arange(48)
+s = pd.Series(100 + 1.5 * t + 12 * np.sin(2 * np.pi * (idx.month - 3) / 12) + rng.normal(0, 3, 48), index=idx)
+s.head(3).round(1)
+```
+step: 2. Trend, seasonal part and residual
+```python
+trend = s.rolling(12, center=True).mean()
+detrended = s - trend
+seasonal = detrended.groupby(s.index.month).transform("mean")
+resid = s - trend - seasonal
+parts = pd.DataFrame({"series": s, "trend": trend, "seasonal": seasonal, "residual": resid})
+parts.dropna().head(3).round(1)
+```
+step: 3. Plot the four pieces
+```python
+axes = parts.plot(subplots=True, figsize=(7, 6.5), legend=False, title=["Series", "Trend (12-month rolling mean)", "Seasonal", "Residual"])
+plt.tight_layout()
+```
+step: 4. Seasonally adjusted series (the series with the yearly cycle taken out) and the seasonal size
+```python
+adjusted = s - seasonal
+print("seasonal range:", seasonal.min().round(1), "to", seasonal.max().round(1))
+print("peak month:", seasonal.groupby(s.index.month).mean().idxmax(), "(month number)")
+print("residual spread:", resid.std().round(2))
+```
+step: Optional: the ready-made version (needs the `statsmodels` package)
+```python noexec
+from statsmodels.tsa.seasonal import seasonal_decompose
+res = seasonal_decompose(s, model="additive", period=12)
+res.plot()
+```
+mistake: Decomposing **one year** of data -> you need at least two full cycles to estimate a seasonal pattern.
+mistake: Using `rolling(12)` without `center=True` for the trend -> the trend is then shifted half a year to the right.
+mistake: Expecting values at the start and end of the trend -> a centred 12-month window leaves 6 `NaN` at the start and 5 at the end.
+note: If the seasonal swing grows with the level (bigger waves as sales grow), use a **multiplicative** model: divide instead of subtract.
+see: time-concepts, time-seasonal-profile, time-rolling-options, time-describe
+
+=== time-autocorr | Autocorrelation: does the series repeat itself after k periods? (lag 1, lag 12)
+topic: time
+sub: Analysis with dates
+data: none
+level: Essential
+kind: recipe
+tags: autocorrelation, autocorr, acf, lag plot, correlation with previous value, how long is the cycle, detect seasonality, period of seasonality, lag correlation, serial correlation, predictable from the past, pd.plotting.lag_plot
+plain: **Autocorrelation** is the correlation of a series with itself shifted by `lag` steps. A **high value at lag 1** means each value is close to the previous one. A **high value at lag 12** (monthly data) means the same month last year looks similar, which is evidence of a yearly cycle.
+step: 1. A monthly series with a yearly cycle plus noise
+```python
+rng = np.random.default_rng(1)
+idx = pd.date_range("2021-01-01", periods=60, freq="MS")
+s = pd.Series(100 + 15 * np.sin(2 * np.pi * (idx.month - 3) / 12) + rng.normal(0, 4, 60), index=idx)
+print("lag 1:", round(s.autocorr(lag=1), 2), "| lag 6:", round(s.autocorr(lag=6), 2), "| lag 12:", round(s.autocorr(lag=12), 2))
+```
+step: 2. Every lag from 1 to 18, and which is largest
+```python
+ac = pd.Series({k: s.autocorr(lag=k) for k in range(1, 19)})
+print("strongest after lag 1:", ac.iloc[1:].idxmax(), "->", ac.iloc[1:].max().round(2))
+ac.round(2).head(6).to_dict()
+```
+step: 3. Plot (the bars at 12 and 24 show the yearly repeat; negative at 6 means opposite seasons)
+```python
+ax = ac.plot(kind="bar", figsize=(7, 3), color="tab:blue", title="Autocorrelation by lag (months)", xlabel="Lag (months)", ylabel="Correlation")
+ax.axhline(0, color="black", linewidth=0.8)
+```
+step: 4. A lag plot: each value against the previous one (a tight line means strong memory)
+```python
+fig, ax = plt.subplots(figsize=(4.2, 4))
+pd.plotting.lag_plot(s, lag=1, ax=ax)
+ax.set_title("Value against previous value")
+```
+mistake: Reading autocorrelation on a series with a strong trend -> the trend alone makes every lag high. Remove it first (`s.diff()`, or [[time-decompose]]).
+mistake: `s.autocorr(12)` on 12 months of data -> you need more than `lag` observations.
+mistake: Confusing autocorrelation with correlation between two series -> autocorrelation compares a series with **itself** shifted; for **two** different series use [[model-corr]].
+note: In this example the strongest after lag 1 is lag 12: exactly the length of the cycle built into the data.
+see: time-lag-features, time-seasonal-profile, time-decompose, model-corr
+
+=== time-date-features | Dates as model inputs: month, weekday, weekend, days since start, sine/cosine
+topic: time
+sub: Prediction with dates
+data: cleandt
+level: Essential
+kind: recipe
+tags: date features, features from a date, datetime to numeric, days since start, ordinal date, one-hot weekday, cyclical features, sin cos month, is weekend feature, date as predictor, regression on time, fit trend, prepare dates for model, convert date for linear regression, dates in scikit-learn
+plain: Models want **numbers**, not dates. Turn the date into columns the model can use: calendar parts, "days since the start" (for a trend) and, for cycles, a sine/cosine pair so that December sits **next to** January.
+step: 1. A table of daily sales counts with calendar features
+```python
+d = df.groupby("date").size().rename("sales").to_frame()
+d["month"] = d.index.month
+d["weekday"] = d.index.dayofweek
+d["is_weekend"] = (d["weekday"] >= 5).astype(int)
+d["days_since_start"] = (d.index - d.index.min()).days
+d.head(3)
+```
+step: 2. Cyclical encoding: month 12 and month 1 become neighbours
+```python
+d["month_sin"] = np.sin(2 * np.pi * d["month"] / 12)
+d["month_cos"] = np.cos(2 * np.pi * d["month"] / 12)
+d.loc[d["month"].isin([1, 12]), ["month", "month_sin", "month_cos"]].drop_duplicates().round(2) + 0.0
+```
+step: 3. One-hot columns for the weekday (a category, not a number)
+```python
+X = pd.get_dummies(d[["weekday"]].astype(str), prefix="wd", dtype=int)
+X["days_since_start"] = d["days_since_start"]
+X.head(2)
+```
+step: 4. Fit a model with these features and see how much of the daily variation they explain
+```python
+from sklearn.linear_model import LinearRegression
+model = LinearRegression().fit(X, d["sales"])
+print("R squared:", round(model.score(X, d["sales"]), 3))
+print("trend per day:", round(model.coef_[-1], 5), "extra sales/day")
+```
+mistake: Using `month` (1 to 12) as a plain number in linear regression -> December and January look 11 apart. Use sine/cosine or one-hot columns.
+mistake: Feeding the `datetime` column straight into scikit-learn -> `TypeError`/`ValueError`. Convert to numbers first.
+mistake: Predicting with `days_since_start` but computing it for **future** dates from a **different** start date -> always subtract the **same** start date used in training.
+mistake: One-hot encoding `weekday` as the integer 0 to 6 -> convert to text first (`astype(str)`) or the dummies are not created.
+note: R squared says how much of the day-to-day variation the dates explain. A low value means most of it is not explained by dates alone; judge the model on **held-out** months against a simple baseline ([[time-forecast-basic]]).
+see: time-lag-features, model-linear-multiple, time-forecast-basic, time-dt-all
+
+=== time-forecast-basic | Simple forecasts and how to judge them: naive, average, seasonal naive, trend (MAE)
+topic: time
+sub: Prediction with dates
+data: cleandt
+level: Essential
+kind: recipe
+tags: forecast, predict future sales, naive forecast, last value, mean forecast, seasonal naive, moving average forecast, linear trend forecast, MAE, forecast error, baseline forecast, predict next month, hold out, compare forecasts, polyfit trend, baseline for time series
+ask: Predict the number of sales for the next three months
+plain: Before any clever model, make **simple forecasts** and measure them on held-out months. Anything more complicated has to **beat** these.
+step: 1. Hold out the last 3 months and forecast them four ways
+```python
+monthly = df.resample("ME", on="date").size()
+train, test = monthly.iloc[:-3], monthly.iloc[-3:]
+x = np.arange(len(train))
+slope, intercept = np.polyfit(x, train.values, 1)
+fc = pd.DataFrame({"actual": test,
+                   "naive (last value)": train.iloc[-1],
+                   "mean of train": train.mean(),
+                   "mean of last 3": train.iloc[-3:].mean(),
+                   "linear trend": intercept + slope * np.arange(len(train), len(train) + 3)}, index=test.index)
+fc.round(0).T
+```
+step: 2. Error of each method: the mean absolute error (MAE)
+```python
+errors = fc.drop(columns="actual").sub(fc["actual"], axis=0).abs().mean()
+errors.round(1).sort_values()
+```
+step: 3. Seasonal naive (same month last year) needs two or more years: shown on the stock's monthly series
+```python
+stock = pd.read_csv("stock_alpha.csv")          # the share-price file from the practice data
+stock["date"] = pd.to_datetime(stock["date"], format="%d/%m/%Y")
+m = stock.set_index("date")["volume"].resample("ME").mean() / 1e6
+seasonal_naive = m.shift(12)
+test2 = m.iloc[-6:]
+print("seasonal naive MAE:", round((test2 - seasonal_naive.iloc[-6:]).abs().mean(), 3))
+print("naive MAE:", round((test2 - m.shift(1).iloc[-6:]).abs().mean(), 3))
+```
+step: 4. Plot the actual, training and forecast
+```python
+ax = monthly.plot(figsize=(8, 3.6), color="black", marker="o", label="actual", title="Monthly sales: simple forecasts of the last 3 months", ylabel="Number of sales")
+fc[["mean of last 3", "linear trend"]].plot(ax=ax, marker="s")
+ax.axvline(train.index[-1], color="gray", linestyle="--")
+ax.legend()
+```
+mistake: Judging a forecast on the months used to build it -> hold out the **last** months only ([[time-train-test-split]]).
+mistake: A fancy model with a MAE larger than "repeat last month" -> it is not worth using; report the baseline next to it.
+mistake: Using **future** months to compute the forecast (a centred rolling mean) -> forecasts may use only earlier rows.
+mistake: Forecasting with a trend line far beyond the data -> the further ahead, the less reliable; say how far you extrapolate.
+note: In step 3 the plain naive forecast beats seasonal naive: the share volume has no real yearly cycle, so "same month last year" only adds noise. Seasonal naive helps when there **is** seasonality ([[time-seasonal-profile]]).
+note: One year of monthly data is very short; treat the numbers as an illustration of the **method**.
+see: time-train-test-split, model-baseline, model-regression-metrics, time-date-features
+
+=== time-first-last | First, last and recency per group: tenure, days since last activity
+topic: time
+sub: Analysis with dates
+data: cleandt
+level: Essential
+kind: recipe
+tags: first date per group, last date per group, days since last, recency, tenure, active period, first purchase, last purchase, latest date for each, groupby min max date, days since last sale, how long active, cohort, first appearance, customer recency
+ask: How long ago was the last sale of each model?
+plain: "When did each thing first / last appear?" is a `groupby` with `min` and `max` on the date. Subtract from a **reference date** to get recency in days.
+step: 1. First and last date per model, and how long each was on sale
+```python
+g = df.groupby("model")["date"].agg(first="min", last="max", sales="size")
+g["active_days"] = (g["last"] - g["first"]).dt.days
+g.sort_values("sales", ascending=False).head(4)
+```
+step: 2. Recency: days since each model's last sale, relative to the latest date in the data
+```python
+ref = df["date"].max()
+g["days_since_last"] = (ref - g["last"]).dt.days
+print("reference date:", ref.date())
+g.sort_values("days_since_last", ascending=False)[["last", "days_since_last", "sales"]].head(4)
+```
+step: 3. Models that have **not** sold for 7 days or more
+```python
+stale = g[g["days_since_last"] >= 7]
+print(len(stale), "of", len(g), "models quiet for 7+ days:", stale.index.tolist()[:5])
+```
+step: 4. The gap between consecutive sales of the same model (sort by date first)
+```python
+df = df.sort_values("date")
+df["days_since_prev_sale_of_model"] = df.groupby("model")["date"].diff().dt.days
+print(df.groupby("model")["days_since_prev_sale_of_model"].mean().round(2).sort_values().head(3))
+```
+step: 5. Which month did each make first appear in? (a cohort label; here every make appears in January because the data starts then)
+```python
+first_month = df.groupby("make")["date"].min().dt.to_period("M")
+first_month.value_counts().sort_index().head(4)
+```
+mistake: Using `df["date"].max()` as "today" for live data -> use `pd.Timestamp.today().normalize()`.
+mistake: Mixing `dt.date` values (Python dates) with Timestamps in a subtraction -> keep both as `datetime64` ([[time-types]]).
+mistake: `df.groupby("model")["date"].diff()` on unsorted rows -> sort by date first.
+note: For customer data the same pattern gives **recency** (days since last order), **frequency** (number of orders) and **tenure**.
+see: time-timedelta, group-agg-named, time-last-n-days, time-shift-diff

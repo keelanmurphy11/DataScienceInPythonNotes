@@ -1,58 +1,102 @@
 {
-  "tryit": [
-    "percentage of rows with missing values",
-    "remove duplicates",
-    "rolling average",
-    "confusion matrix",
-    "KeyError",
-    "group by and sum",
-    "to_datetime format",
-    "top 10 then crosstab",
-    "TF-IDF",
-    "markdown template"
+ "tryit": [
+  "percentage of rows with missing values",
+  "remove duplicates",
+  "rolling average",
+  "confusion matrix",
+  "KeyError",
+  "group by and sum",
+  "to_datetime format",
+  "days between two dates",
+  "monthly totals",
+  "TF-IDF"
+ ],
+ "jobs": [
+  [
+   "Load a CSV, TSV or file from a URL",
+   "load-read-csv"
   ],
-  "wording": [
-    ["Report the percentage of rows with missing values", "missing-pct-rows"],
-    ["Irregular cardinality, unique values before and after", "card-before-after"],
-    ["Derive a new feature (age of the car at the time of sale)", "new-age-at-sale"],
-    ["Plot the total sale amount by region", "group-total-by-region"],
-    ["Investigate the relationship between two categories (top 10 only)", "crosstab-percent"],
-    ["Filter to only include two regions; report the percentage retained", "filter-retained"],
-    ["Monthly number of sales for each category on a single figure", "time-monthly-by-category"],
-    ["3-month rolling average", "time-rolling"],
-    ["Briefly discuss the patterns in a Markdown cell", "tpl-markdown-answers"],
-    ["Predict X from Y (fit a model)", "model-overview"],
-    ["Evaluate the classifier (accuracy, baseline, confusion matrix)", "model-confusion"],
-    ["Build a document-term matrix / TF-IDF", "text-tfidf"],
-    ["Load a JSON / XML / CSV file", "load-formats-compare"],
-    ["The whole sample exam, part by part", "exam-sample-overview"]
+  [
+   "Percentage of rows with missing values",
+   "missing-pct-rows"
   ],
-  "newbie": [
-    "exam-day-plan",
-    "start-habits",
-    "start-wording-map",
-    "methods-vs-attributes",
-    "look-first",
-    "py-errors-first-aid",
-    "exam-recipe-task1",
-    "tpl-markdown-answers"
+  [
+   "Drop or fill missing values",
+   "missing-choose"
   ],
-  "errors": [
-    "KeyError",
-    "AttributeError: 'Series' object has no attribute",
-    "object is not callable",
-    "unexpected keyword argument",
-    "cannot convert float NaN to integer",
-    "time data does not match format",
-    "could not convert string to float",
-    "ambiguous truth value",
-    "Can only use .str accessor",
-    "Expected 2D array, got 1D array",
-    "SettingWithCopyWarning",
-    "NameError: name is not defined",
-    "FileNotFoundError",
-    "UnicodeDecodeError",
-    "ValueError: x and y must be the same size",
-    "empty vocabulary"
+  [
+   "Too many unique values in a column (typos, case, spaces)",
+   "card-before-after"
+  ],
+  [
+   "Add a new column (for example age at sale)",
+   "new-age-at-sale"
+  ],
+  [
+   "Total, average or count for each group",
+   "group-mean-by"
+  ],
+  [
+   "Two categories against each other (crosstab)",
+   "crosstab-percent"
+  ],
+  [
+   "Turn text into dates and fix the format",
+   "time-parse"
+  ],
+  [
+   "Monthly counts for each category on one plot",
+   "time-monthly-by-category"
+  ],
+  [
+   "Rolling average, cumulative total, change from last month",
+   "time-recipes-index"
+  ],
+  [
+   "Predict something (regression or classification)",
+   "model-overview"
+  ],
+  [
+   "Accuracy, baseline and confusion matrix",
+   "model-confusion"
+  ],
+  [
+   "Text to numbers, TF-IDF, similarity",
+   "text-tfidf"
+  ],
+  [
+   "Read JSON, XML or CSV with plain Python",
+   "load-formats-compare"
   ]
+ ],
+ "newbie": [
+  "start-habits",
+  "start-quick-lookup",
+  "methods-vs-attributes",
+  "start-setup",
+  "look-first",
+  "py-errors-first-aid",
+  "clean-pipeline",
+  "time-types"
+ ],
+ "errors": [
+  "KeyError",
+  "AttributeError: 'Series' object has no attribute",
+  "object is not callable",
+  "unexpected keyword argument",
+  "cannot convert float NaN to integer",
+  "time data does not match format",
+  "could not convert string to float",
+  "ambiguous truth value",
+  "Can only use .str accessor",
+  "Can only use .dt accessor",
+  "Expected 2D array, got 1D array",
+  "SettingWithCopyWarning",
+  "NameError: name is not defined",
+  "FileNotFoundError",
+  "UnicodeDecodeError",
+  "ValueError: x and y must be the same size",
+  "Invalid frequency: M",
+  "empty vocabulary"
+ ]
 }

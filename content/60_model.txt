@@ -41,7 +41,7 @@ data: clean
 level: Essential
 tags: X and y, features target, double brackets, expected 2D array, drop target column, numeric only, split features, input columns, reshape your data, model input, ValueError expected 2D array got 1D
 err: ValueError: Expected 2D array, got 1D array instead; ValueError: could not convert string to float; ValueError: Input X contains NaN
-exam: Use year, mileage and sale_amount to predict the fuel type
+ask: Use year, mileage and sale_amount to predict the fuel type
 plain: Three rules for **X**: it is a **table** (2 dimensions, even if there is one feature), it holds **numbers only**, and it has **no missing values**. And **y must not appear in X**.
 ```python
 y = df["fuel_type"]                                 # the target: one column (single brackets)
@@ -75,7 +75,7 @@ sub: Correlation and regression
 data: clean
 level: Essential
 tags: correlation, corr, pearson, strength of relationship, positive negative correlation, correlation coefficient, r value, are two variables related, association, correlation is not causation
-exam: Investigate the relationship between mileage and sale amount; Compute the correlation
+ask: Investigate the relationship between mileage and sale amount; Compute the correlation
 plain: **Correlation** is a number from -1 to +1 describing how closely two numeric columns move together in a straight line. **+1** rises together, **-1** one rises as the other falls, **0** no straight-line link. Rough guide: above 0.7 strong, 0.4 to 0.7 moderate, below 0.3 weak.
 ```python
 print(df["mileage"].corr(df["sale_amount"]).round(3))      # one pair
@@ -89,7 +89,6 @@ df[["year", "mileage", "sale_amount"]].corr()["sale_amount"].sort_values(ascendi
 ```
 note: Correlation is **not causation**. A third factor, reverse causality, or chance can create it. Say "associated with", not "causes".
 note: It only sees **straight-line** relationships and is thrown by outliers. Draw the scatter plot too: [[plot-scatter]].
-md: Mileage and sale amount have a **strong negative** correlation (**r = [-0.70]**): cars with more kilometres tend to sell for less. This is an association, not proof that mileage causes the lower price (older cars have both more kilometres and lower prices).
 see: plot-scatter, plot-heatmap, model-linear
 
 === model-linear | Simple linear regression: fit, slope, intercept
@@ -98,7 +97,7 @@ sub: Correlation and regression
 data: clean
 level: Essential
 tags: linear regression, LinearRegression, fit a line, coef_, intercept_, slope, predict a number, regression equation, simple linear regression, best fit line, model.coef_, y = a + bx
-exam: Fit a linear regression model to predict sale amount from mileage; Interpret the coefficient
+ask: Fit a linear regression model to predict sale amount from mileage; Interpret the coefficient
 plain: Linear regression finds the straight line `y = intercept + slope * x` that fits the data best (smallest squared errors). The **slope** says how much `y` changes when `x` goes up by 1. The **intercept** is the predicted `y` when `x` is 0.
 ```python
 from sklearn.linear_model import LinearRegression
@@ -117,7 +116,6 @@ step: How good is the fit? R-squared is the share of the variation in y explaine
 print("R squared:", round(model.score(X, y), 3))
 ```
 note: `coef_` is an **array** (one entry per feature), so a single slope is `model.coef_[0]`. `intercept_` is a single number.
-md: The model estimates that each extra kilometre lowers the sale amount by about **€[0.11]** (so 10,000 km is about **€[1,100]**). A car with zero kilometres is predicted at **€[25,054]**. R-squared is **[0.49]**, so mileage explains about **[49]%** of the variation in price.
 see: model-linear-multiple, model-predict-new, model-regression-metrics, plot-scatter-regression
 
 === model-linear-multiple | Multiple linear regression (several input features)
@@ -125,7 +123,7 @@ topic: model
 sub: Correlation and regression
 data: clean
 tags: multiple linear regression, several features, many predictors, coefficients for each feature, interpret coefficients, multiple regression, holding other features constant
-exam: Predict sale amount from year and mileage together
+ask: Predict sale amount from year and mileage together
 plain: The same three steps, with more columns in X. There is now one coefficient per feature: **the expected change in y for a one-unit increase in that feature, holding the others constant**.
 ```python
 from sklearn.linear_model import LinearRegression
@@ -148,7 +146,7 @@ topic: model
 sub: Correlation and regression
 data: clean
 tags: predict new value, predict for a new car, model.predict, make a prediction, predict single value, new input, prediction for unseen data, what price for a car with 50000 km
-exam: Predict the sale amount of a car with 50,000 km
+ask: Predict the sale amount of a car with 50,000 km
 plain: `predict` needs the **same columns, in the same order**, as the table you fitted on, and it needs a **table** (2D), even for one new case. A one-row DataFrame is the safest way.
 ```python
 from sklearn.linear_model import LinearRegression
@@ -173,7 +171,7 @@ topic: model
 sub: Correlation and regression
 data: clean
 tags: r squared, r2, mean absolute error, MAE, RMSE, mean squared error, regression metrics, how good is the regression, residuals, prediction error, evaluate regression model
-exam: Evaluate the regression model on a test set
+ask: Evaluate the regression model on a test set
 plain: Always judge a regression on **test** rows it did not see.
 - **R²:** share of variation explained. 1 is perfect, 0 no better than predicting the mean.
 - **MAE:** average size of the error, in the units of y (euros).
@@ -196,7 +194,6 @@ print("RMSE:", round(mean_squared_error(y_test, pred) ** 0.5))
 ```
 note: Compare the RMSE with the **spread** of y (`y.std()`) to see whether it is small or large.
 note: `mean_squared_error(..., squared=False)` was removed in recent versions; taking `** 0.5` works everywhere.
-md: On the test set R-squared is **[0.57]**, and predictions are off by **€[4,900]** on average (MAE; RMSE **€[6,200]**). The model captures the main age and mileage effect but leaves a lot unexplained.
 see: model-split, model-linear
 
 === model-split | Train/test split
@@ -205,7 +202,7 @@ sub: Evaluation
 data: clean
 level: Essential
 tags: train_test_split, train test split, hold out, split data into training and test, test_size, random_state, stratify, evaluate on unseen data, 70 30 split, 80 20 split
-exam: Split the data into training and test sets (70/30)
+ask: Split the data into training and test sets (70/30)
 plain: Fit on one part of the data and **test on the rest**. Accuracy measured on the data the model learned from is too optimistic. `test_size=0.3` puts 30% aside for testing. `random_state` makes the split repeatable. `stratify=y` keeps the class proportions equal in both parts.
 ```python
 from sklearn.model_selection import train_test_split
@@ -229,7 +226,7 @@ sub: Classification
 data: clean
 level: Essential
 tags: KNN, k nearest neighbours, KNeighborsClassifier, n_neighbors, classification, majority vote, similarity based classifier, distance, lazy learner, nearest neighbor
-exam: Build a KNN classifier to predict the fuel type
+ask: Build a KNN classifier to predict the fuel type
 plain: KNN classifies a new case by finding the **k most similar training cases** (closest by distance) and taking a **majority vote** of their labels. Small k is flexible but noisy (can overfit); large k is smoother (can underfit). Because it uses distances, **features must be on similar scales**, otherwise the biggest numbers (euros) dominate.
 ```python
 from sklearn.model_selection import train_test_split
@@ -257,7 +254,7 @@ topic: model
 sub: Classification
 data: clean
 tags: decision tree, DecisionTreeClassifier, max_depth, feature importance, tree rules, export_text, plot_tree, interpret tree, eager learner, if then rules
-exam: Train a decision tree and show which features matter most
+ask: Train a decision tree and show which features matter most
 plain: A decision tree learns **if/then rules** that split the data into purer and purer groups. It needs **no scaling**. An unrestricted tree memorises the training data (overfits), so **limit `max_depth`**.
 ```python
 from sklearn.model_selection import train_test_split
@@ -294,7 +291,7 @@ sub: Evaluation
 data: clean
 level: Essential
 tags: accuracy, accuracy_score, how accurate, model score, correct predictions, percent correct, baseline accuracy, majority class, dummy classifier, is my model good
-exam: Report the accuracy of the model and compare with a baseline
+ask: Report the accuracy of the model and compare with a baseline
 plain: **Accuracy** = correct predictions divided by all predictions (0 to 1). By itself it can mislead. If 48% of cars are petrol, a "model" that always says petrol is already 48% accurate. That **majority-class baseline** is what your model must beat.
 ```python
 from sklearn.model_selection import train_test_split
@@ -311,7 +308,6 @@ baseline = y_train.value_counts(normalize=True).max()
 print("baseline (always predict the most common class):", round(baseline, 3))
 ```
 note: A model barely above the baseline has learned very little. Say so.
-md: The model reaches **[xx]%** accuracy on the test set against a baseline of **[yy]%** for always predicting [petrol], so it is [no better than / clearly better than] guessing the majority class.
 note: On the practice data, fuel type is almost unrelated to year, mileage and price, so the model scores about the same as the baseline (about 47%). That is a real result worth saying: a model at baseline has learned nothing useful.
 see: model-baseline, model-confusion, model-prf
 
@@ -342,7 +338,7 @@ sub: Evaluation
 data: clean
 level: Essential
 tags: confusion matrix, confusion_matrix, true positive, false positive, true negative, false negative, TP FP TN FN, which classes get mixed up, rows actual columns predicted, ConfusionMatrixDisplay, where does the model make mistakes, which classes get confused, misclassified examples, wrong predictions by class, true positive false positive, errors by class
-exam: Produce and interpret the confusion matrix
+ask: Produce and interpret the confusion matrix
 plain: A confusion matrix counts predictions for every pair (actual, predicted). **Rows are the actual class, columns are the predicted class.** The **diagonal** is correct predictions; every number off the diagonal is a mistake. A perfect classifier has zeros everywhere else.
 ```python
 from sklearn.model_selection import train_test_split
@@ -366,7 +362,6 @@ disp = ConfusionMatrixDisplay.from_predictions(y_test, pred, cmap="Blues")
 note: Class order is **alphabetical** (`model.classes_`), so for yes/no the first row is "no". Pass `labels=[...]` to choose the order.
 note: For two classes: **TP** actual yes predicted yes, **FN** actual yes predicted no, **FP** actual no predicted yes, **TN** actual no predicted no.
 mistake: `confusion_matrix(pred, y_test)` -> the **actual** values come first: `confusion_matrix(y_test, pred)`.
-md: Most errors are [diesel cars predicted as petrol]: **[n]** of **[m]** actual diesel cars were misclassified. [Hybrid] is the hardest class to separate, with only **[x]** of **[y]** correct.
 see: model-prf, model-accuracy, err-confusion-order
 
 === model-prf | Precision, recall and F1 (and classification_report)
@@ -374,7 +369,7 @@ topic: model
 sub: Evaluation
 data: clean
 tags: precision, recall, f1 score, f1, classification_report, per class accuracy, sensitivity, specificity, false positives, false negatives, f-measure
-exam: Report precision, recall and F1 for each class
+ask: Report precision, recall and F1 for each class
 plain: Accuracy hides which classes fail. These three are computed **per class**.
 - **Precision:** of the cases predicted as this class, how many really are. `TP / (TP + FP)`.
 - **Recall:** of the cases that really are this class, how many were found. `TP / (TP + FN)`.
@@ -406,7 +401,7 @@ topic: model
 sub: Evaluation
 data: clean
 tags: cross validation, cross_val_score, k-fold, 5-fold, cv=5, reliable accuracy, average accuracy across folds, scores mean, validation
-exam: Evaluate the model with 5-fold cross-validation
+ask: Evaluate the model with 5-fold cross-validation
 plain: One random split can be lucky or unlucky. **k-fold cross-validation** splits the data into k parts, uses each part once as the test set (training on the rest), and averages the k scores. Every row is used for both training and testing.
 ```python
 from sklearn.model_selection import cross_val_score
@@ -427,7 +422,7 @@ topic: model
 sub: Classification
 data: clean
 tags: choose k, best k, tune n_neighbors, hyperparameter, loop over k, optimal number of neighbours, plot accuracy against k, parameter tuning, grid search
-exam: Investigate the effect of k on accuracy
+ask: Investigate the effect of k on accuracy
 plain: Try several values of k, score each with cross-validation, and pick the best (or the simplest among near-equal ones).
 ```python
 from sklearn.model_selection import cross_val_score
@@ -476,7 +471,7 @@ sub: Evaluation
 data: clean
 level: Essential
 tags: overfitting, underfitting, memorising training data, training vs test accuracy, gap between train and test, too complex model, generalise, max_depth too high, k too small, bias variance
-exam: Is the model overfitting? Explain
+ask: Is the model overfitting? Explain
 plain: **Overfitting:** the model memorises the training data, shows high training accuracy but much lower test accuracy, because it learned the noise. **Underfitting:** the model is too simple and is poor on **both**. Compare train and test scores to see which.
 ```python
 from sklearn.model_selection import train_test_split
@@ -493,7 +488,6 @@ for depth in [1, 2, 3, 5, 8, 12, None]:
 pd.DataFrame(rows, columns=["max_depth", "train acc", "test acc"])
 ```
 note: Fixes: **limit complexity** (smaller `max_depth`, larger `k`), use **more data**, fewer features, **cross-validation** to pick settings.
-md: The unrestricted tree scores **[1.00]** on the training data but only **[0.45]** on the test set, a clear sign of overfitting. Limiting the depth to [3 to 5] gives the best test accuracy (about [0.51]) and a much smaller gap.
 see: model-tree, model-choose-k
 
 === model-leakage | Data leakage: when your score is too good to be true
@@ -537,26 +531,12 @@ pd.DataFrame(probs, columns=knn.classes_).round(2)
 ```
 see: model-confusion
 
-=== model-interpret | Writing about model results (templates)
-topic: model
-sub: Writing it up
-data: none
-level: Essential
-kind: guide
-tags: interpret model, discuss results, explain model output, what to write about the model, limitations, conclusions, markdown for modelling, evaluate and discuss
-exam: Briefly discuss the performance of the model; Discuss limitations
-plain: Cover **what you did**, **how well it did against a baseline**, **where it fails** and **one limitation**.
-md: **Classification:** I split the data 70/30 and fitted a [KNN, k=5] classifier on the training part, scaling the features first. Test accuracy is **[x]%** against a baseline of **[y]%** for always predicting [petrol]. The confusion matrix shows [diesel] is most often confused with [petrol] (recall [z]%). Limitations: only [3] numeric features, classes are imbalanced, and a single split was used, so cross-validation would give a steadier estimate.
-md: **Regression:** The model [sale = a + b × mileage] explains **[x]%** of the variation in price (R² = [x]). Each extra 10,000 km is associated with a fall of about **€[y]**. The typical error is **€[z]** (RMSE). The relationship is only roughly linear and other factors (age, make) are missing.
-note: Use cautious words ("is associated with", "suggests"), and always mention at least one limitation.
-see: model-accuracy, model-confusion, tpl-markdown-answers
-
 === model-compare | Compare two models fairly (KNN versus decision tree)
 topic: model
 sub: Evaluation
 data: clean
 tags: compare models, knn vs decision tree, which model is better, model comparison, same split, cross validation compare
-exam: Compare the performance of a KNN and a decision tree classifier
+ask: Compare the performance of a KNN and a decision tree classifier
 plain: Give both models the **same data and the same evaluation**: the same split (or the same cross-validation folds) and the same metric.
 ```python
 from sklearn.model_selection import cross_val_score

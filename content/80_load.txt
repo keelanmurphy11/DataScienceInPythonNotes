@@ -4,7 +4,7 @@ sub: Loading
 data: none
 level: Essential
 tags: read_csv, load csv, open csv, import data, read a file into pandas, load dataset, pd.read_csv, import csv file, load data, open a dataset
-exam: Load the dataset into a DataFrame
+ask: Load the dataset into a DataFrame
 plain: `pd.read_csv("file.csv")` reads a comma-separated file into a DataFrame. The file name is a **string** (in quotes) and the file must be in the **same folder as your notebook** (or give the full path). Always look at the result straight away.
 ```python
 import pandas as pd
@@ -29,7 +29,7 @@ data: none
 level: Essential
 tags: tsv, tab separated, sep tab, read_csv sep, delimiter, load tab-separated, one column only, semicolon separated, pipe separated, wrong separator
 err: Everything in one column; ParserError: Error tokenizing data
-exam: The dataset is stored in tab-separated format; load it
+ask: The dataset is stored in tab-separated format; load it
 plain: `read_csv` assumes commas. For other separators tell it with `sep`: tab is `"\t"`, semicolon `";"`, pipe `"|"`. `delim_whitespace`/`sep=r"\s+"` handles runs of spaces.
 ```python
 import pandas as pd
@@ -50,8 +50,8 @@ sub: Loading
 data: none
 level: Essential
 tags: read_csv url, download dataset, load from internet, load from link, http, mlg.ucd.ie cars.tsv, url, download and load, read data from web
-exam: Download and load the car sales dataset, stored in tab-separated format at the following link
-plain: `read_csv` accepts a **URL** in place of a file name. The sample exam gave this task for the file `cars.tsv`. Add `sep="\t"` because it is tab-separated.
+ask: Download and load the car sales dataset, stored in tab-separated format at the following link
+plain: `read_csv` accepts a **URL** in place of a file name. Example: the `cars.tsv` file. Add `sep="\t"` because it is tab-separated.
 ```python noexec
 import pandas as pd
 
@@ -72,7 +72,7 @@ import urllib.request
 urllib.request.urlretrieve(url, "cars.tsv")      # saves the file next to your notebook
 df = pd.read_csv("cars.tsv", sep="\t")
 ```
-note: Copy the link exactly from the exam paper. If the link fails, check you typed `http` not `https` (or the reverse) as written, and that you have internet.
+note: Copy the link exactly as given. If the link fails, check you typed `http` not `https` (or the reverse) as written, and that you have internet.
 mistake: Forgetting `sep="\t"` -> one column. See [[load-tsv]].
 see: load-tsv, load-check
 
@@ -82,7 +82,7 @@ sub: Loading
 data: none
 level: Essential
 tags: check data loaded, first look, df.info, df.shape, df.dtypes, df.describe, head tail, missing values count, verify load, sanity check, inspect dataset, data overview
-exam: Load the data and examine its structure
+ask: Load the data and examine its structure
 plain: Always run these straight after loading. They tell you the size, the column types and the missing values, and they catch most loading mistakes at once.
 ```python
 import pandas as pd
@@ -149,7 +149,7 @@ sub: Saving
 data: none
 level: Essential
 tags: to_csv, save csv, export dataframe, write to file, save cleaned data, save as tsv, index=False, write csv, save results, export data
-exam: Save the cleaned dataset to a file
+ask: Save the cleaned dataset to a file
 plain: `df.to_csv("name.csv", index=False)`. Add `index=False` or the row numbers are written as an extra unnamed column and appear again when you reload. Use `sep="\t"` for a tab-separated file.
 ```python
 import pandas as pd
@@ -190,7 +190,7 @@ sub: JSON and XML
 data: none
 level: Essential
 tags: json, json.loads, json.dumps, json.load, json.dump, parse json, python dictionary to json, json string, convert json, nested data, load json file, semi structured data
-exam: Parse the JSON data; Convert the data to JSON
+ask: Parse the JSON data; Convert the data to JSON
 plain: JSON is text built from **objects** (like Python dictionaries) and **arrays** (like lists). The `json` module converts between the two.
 - `json.loads(text)`: JSON **string** to Python (`s` = string).
 - `json.dumps(obj)`: Python to JSON **string**.
@@ -278,7 +278,7 @@ sub: JSON and XML
 data: none
 level: Essential
 tags: xml, ElementTree, xml.etree, parse xml, iterfind, findtext, find, tags, elements, xml file to dataframe, load xml, semi structured
-exam: Parse the XML file and extract the book names and authors
+ask: Parse the XML file and extract the book names and authors
 plain: XML is nested `<tag>value</tag>` pairs. `xml.etree.ElementTree` parses it into a tree. **`iterfind("tag")`** loops over every element with that tag and **`findtext("child")`** gets the text of a child element.
 ```python
 import xml.etree.ElementTree as ET
@@ -324,7 +324,7 @@ topic: load
 sub: Saving
 data: none
 tags: pickle, to_pickle, read_pickle, pkl, save dataframe with types, save model, binary format, preserve dtypes, serialise, pickle.dump, pickle.load
-exam: Save the DataFrame in pickle format
+ask: Save the DataFrame in pickle format
 plain: **Pickle** stores Python objects in a binary file. A DataFrame saved with `to_pickle` comes back **exactly** as it was (dtypes, index, dates), unlike CSV, which turns everything into text. Pickle files are not human-readable and are Python-only.
 ```python
 import pandas as pd
@@ -352,7 +352,7 @@ sub: Python file tools
 data: none
 level: Essential
 tags: csv module, csv.reader, csv.DictReader, csv.writer, csv.DictWriter, writerow, writeheader, read csv without pandas, rows as dictionaries, python csv
-exam: Read the CSV file without using pandas
+ask: Read the CSV file without using pandas
 plain: Python's built-in `csv` module reads a CSV line by line. **`DictReader`** gives each row as a **dictionary** keyed by the header. All values are **strings**. `DictWriter` does the reverse.
 ```python
 import csv
@@ -401,7 +401,7 @@ sub: Python file tools
 data: none
 level: Essential
 tags: open file, read file, readlines, readline, write file, append mode, with open, close file, strip newline, text file, file modes r w a
-exam: Read the lines of the text file into a list
+ask: Read the lines of the text file into a list
 plain: `open(name, mode)`: mode `"r"` read, `"w"` write (**overwrites**), `"a"` append. Reading: `read()` whole file as one string, `readline()` one line, `readlines()` all lines as a list. Lines end with `"\n"`: remove with `strip()`. Always close the file: `with` does it automatically.
 ```python
 names = ["Mark", "Lisa", "Alice", "Bob"]
@@ -434,14 +434,13 @@ data: none
 level: Essential
 kind: guide
 tags: data formats, csv vs json, structured data, semi-structured data, unstructured data, compare file formats, when to use json, when to use xml, plain text, binary format, advantages disadvantages, which file format should I use, csv or json or xml, difference between csv json xml, which format
-exam: Compare CSV and JSON; Define structured, semi-structured and unstructured data
+ask: Compare CSV and JSON; Define structured, semi-structured and unstructured data
 plain: **Structured** data fits a table (rows and fixed columns): CSV, spreadsheets, databases. **Semi-structured** data has tags or keys and flexible nesting but no fixed table: JSON, XML. **Unstructured** data has no predefined structure: free text, images, audio.
 - **CSV / TSV:** plain text, one row per line, compact, opens in Excel; no nesting, no types (everything is text), no built-in metadata.
 - **JSON:** lightweight objects and arrays, nested, human-readable, the usual format for web APIs; maps to Python dictionaries and lists.
 - **XML:** nested tags, self-describing, verbose; used for documents and data exchange.
 - **Pickle:** binary Python objects, keeps types exactly, not readable and Python-only.
 - **HTML:** web pages (semi-structured); **scraping** extracts data from them but breaks when the layout changes. A **web API** is a more reliable way to get data, usually returning JSON or XML.
-md: CSV is simple, compact and tabular but cannot represent nested data and stores no data types. JSON represents nested objects and lists and is the standard for web APIs, but needs parsing to become a table. XML is similar but more verbose.
 see: load-json-module, load-xml-etree, load-web-concepts
 
 === load-web-concepts | Web APIs and HTML scraping (concepts only)
@@ -449,8 +448,8 @@ topic: load
 sub: Concepts
 data: none
 kind: guide
-tags: web api, api, rest, http request, endpoint, scraping, web scraping, html, beautifulsoup, requests, json response, wikipedia api, not on exam
-plain: **Not examined as coding in this exam** (the exam excludes web APIs and HTML scraping), but short definitions can appear:
+tags: web api, api, rest, http request, endpoint, scraping, web scraping, html, beautifulsoup, requests, json response, wikipedia api
+plain: **Concepts only here** (no coding for web APIs or HTML scraping), but short definitions are worth knowing:
 - **Web API:** a service where you send an HTTP request (a URL with parameters, called an **endpoint**) and get data back, usually **JSON** or XML. It returns exactly what you asked for.
 - **HTML scraping:** downloading a web page and extracting values from its tags. HTML is semi-structured and inconsistent, so scrapers are fragile.
 - APIs are preferred over scraping when available: stable, documented, structured.
@@ -473,7 +472,7 @@ err: FileNotFoundError: [Errno 2] No such file or directory
 plain: `read_csv("cars.tsv")` looks in the **working directory**, normally the folder containing the notebook. If the file is elsewhere, Python says `FileNotFoundError`.
 ```python noexec
 import os
-print(os.getcwd())            # the folder Python is looking in, e.g. C:\Users\keelan\Documents\exam
+print(os.getcwd())            # the folder Python is looking in, e.g. C:\Users\keelan\Documents\project
 ```
 ```python
 import os
@@ -485,7 +484,7 @@ step: Fixes, in order
 # 1. Put the file in the same folder as the notebook (Jupyter: use the Upload button on the file browser page).
 # 2. Or give the full path (use forward slashes, or a raw string on Windows):
 df = pd.read_csv("C:/Users/keelan/Downloads/cars.tsv", sep="\t")
-# 3. Or load straight from the URL given in the exam (no file needed):
+# 3. Or load straight from a URL (no file needed):
 df = pd.read_csv("http://mlg.ucd.ie/modules/python/sample/cars.tsv", sep="\t")
 ```
 note: Check spelling **and the extension**: `cars.tsv` is not `cars.tsv.txt`. On Windows hidden extensions often hide this.

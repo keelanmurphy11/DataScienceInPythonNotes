@@ -1,0 +1,341 @@
+=== time-plot-dates | Make the date axis readable: month labels, year ticks, rotation, Period fix
+topic: time
+sub: Plotting time series
+data: cleandt
+level: Essential
+trouble: yes
+kind: recipe
+tags: date axis, x axis dates, tick labels dates, DateFormatter, MonthLocator, YearLocator, mdates, autofmt_xdate, rotate date labels, overlapping dates, too many date labels, concise date formatter, x_compat, plot with period index, format dates on axis, show month names on x axis, date ticks
+plain: The default date axis is often crowded or in the wrong format. `matplotlib.dates` gives control: a **locator** says **where** ticks go, a **formatter** says **how** each is written.
+step: 1. Monthly data: one tick per month, written as the short month name. Resample with `"MS"` (month **start**) so each point sits exactly on its month tick
+```python
+import matplotlib.dates as mdates
+monthly = df.resample("MS", on="date").size()
+fig, ax = plt.subplots(figsize=(8, 3.5))
+ax.plot(monthly.index, monthly.values, marker="o")
+ax.xaxis.set_major_locator(mdates.MonthLocator())
+ax.xaxis.set_major_formatter(mdates.DateFormatter("%b"))
+ax.set_title("Sales per month, 2025")
+ax.set_xlabel("Month")
+ax.set_ylabel("Number of sales")
+```
+step: 2. Daily data with crowded labels: let matplotlib choose sensible ticks and tilt them
+```python
+daily = df.groupby("date").size()
+fig, ax = plt.subplots(figsize=(8, 3.5))
+ax.plot(daily.index, daily.values, linewidth=0.8)
+ax.xaxis.set_major_locator(mdates.AutoDateLocator())
+ax.xaxis.set_major_formatter(mdates.ConciseDateFormatter(ax.xaxis.get_major_locator()))
+ax.set_title("Sales per day")
+ax.set_ylabel("Number of sales")
+```
+step: 3. Several years: a major tick for each year (with the year) and minor ticks for each quarter
+```python
+stock = pd.read_csv("stock_alpha.csv")          # the share-price file from the practice data
+stock["date"] = pd.to_datetime(stock["date"], format="%d/%m/%Y")
+p = stock.set_index("date")["close"]
+fig, ax = plt.subplots(figsize=(8, 3.5))
+ax.plot(p.index, p.values, linewidth=1)
+ax.xaxis.set_major_locator(mdates.YearLocator())
+ax.xaxis.set_major_formatter(mdates.DateFormatter("%Y"))
+ax.xaxis.set_minor_locator(mdates.MonthLocator(bymonth=[4, 7, 10]))
+ax.set_title("Closing price")
+ax.set_ylabel("Price (EUR)")
+```
+step: 4. With pandas' own `.plot()` (add `x_compat=True` or the matplotlib locators are ignored), then tilt the labels
+```python
+ax = monthly.plot(figsize=(8, 3.5), x_compat=True, marker="o", title="Sales per month")
+ax.xaxis.set_major_locator(mdates.MonthLocator(bymonth=[1, 3, 5, 7, 9, 11]))      # every second month: Jan, Mar, May...
+ax.xaxis.set_major_formatter(mdates.DateFormatter("%b %Y"))
+ax.figure.autofmt_xdate(rotation=45)
+```
+step: 5. A **Period** index has to be converted before it goes into matplotlib
+```python
+by_period = df.groupby(df["date"].dt.to_period("M")).size()
+print(type(by_period.index).__name__)
+by_period.index = by_period.index.to_timestamp()
+print(type(by_period.index).__name__)
+```
+mistake: Plotting month-**end** data (`"ME"`, e.g. 31 January) against month-**start** ticks -> every point looks one month late (January's value sits under the February tick). Resample with `"MS"` for plots like these.
+mistake: Writing `plt.xticks(rotation=45)` and finding the labels cut off -> add `plt.tight_layout()`, or use `fig.autofmt_xdate()`.
+mistake: Using `DateFormatter("%B")` on 36 months and expecting years -> include them: `"%b %Y"`.
+mistake: Setting locators on a pandas plot without `x_compat=True` -> nothing changes (step 4).
+mistake: Passing text dates (`"2025-01"`) to `ax.plot` -> they become **categories**, not dates, so spacing and ticks are wrong. Convert with `pd.to_datetime`.
+see: plot-line, plot-labels, plot-fixes, time-plot-events
+
+=== time-plot-events | Mark events on a time series: vertical lines, shaded periods, peak labels
+topic: time
+sub: Plotting time series
+data: cleandt
+level: Essential
+kind: recipe
+tags: vertical line on plot, axvline, axvspan, shade a period, mark an event, annotate peak, label the maximum, highlight a date range, before and after line, marker for event, annotate time series, add text to plot, threshold line, axhline average, highlight summer
+plain: A plot is easier to read when the **important moment** is marked on it: a policy change, a season, the highest point. `axvline` draws a line at a date, `axvspan` shades a stretch, `annotate` writes a label with an arrow.
+step: 1. Event line, shaded period, average line, and the peak labelled
+```python
+monthly = df.resample("MS", on="date").size()          # month start: each point sits on the 1st of its month
+fig, ax = plt.subplots(figsize=(8, 3.8))
+ax.plot(monthly.index, monthly.values, marker="o", color="tab:blue", label="Sales per month")
+ax.axvline(pd.Timestamp("2025-07-01"), color="red", linestyle="--", label="Event (1 July)")      # use your own date
+ax.axvspan(pd.Timestamp("2025-06-01"), pd.Timestamp("2025-08-31"), color="orange", alpha=0.2, label="Summer")
+ax.axhline(monthly.mean(), color="gray", linestyle=":", label=f"Average ({monthly.mean():.0f})")
+peak = monthly.idxmax()
+ax.annotate(f"Peak: {monthly.max()}", xy=(peak, monthly.max()), xytext=(peak + pd.Timedelta(days=40), monthly.max() - 15),
+            arrowprops=dict(arrowstyle="->"))
+ax.set_title("Monthly sales with key moments")
+ax.set_ylabel("Number of sales")
+ax.legend(loc="upper right", fontsize=8)
+```
+step: 2. Colour the part of a line after a date differently (before and after)
+```python
+cut = pd.Timestamp("2025-07-01")
+fig, ax = plt.subplots(figsize=(8, 3.5))
+ax.plot(monthly[monthly.index < cut].index, monthly[monthly.index < cut].values, color="tab:blue", marker="o", label="before")
+ax.plot(monthly[monthly.index >= cut].index, monthly[monthly.index >= cut].values, color="tab:green", marker="o", label="after")
+ax.set_title("Before and after 1 July")
+ax.legend()
+```
+step: 3. Compare the two averages in numbers, to go with the picture
+```python
+before, after = monthly[monthly.index < cut], monthly[monthly.index >= cut]
+print(f"before: {before.mean():.1f} per month | after: {after.mean():.1f} per month | change {(after.mean() / before.mean() - 1) * 100:+.1f}%")
+```
+mistake: `ax.axvline("2025-07-01")` with a text date -> pass a `pd.Timestamp`.
+mistake: Annotating with the **row number** instead of the date -> the x position is the date (`xy=(peak, value)`).
+mistake: A line that crosses the whole figure but no legend entry -> give each marker a `label=` and call `ax.legend()`.
+mistake: Calling `plt.annotate` after `plt.show()` -> the figure is already closed.
+note: Say in words **why** the line is there. A marked date suggests a cause; do not claim it from one picture.
+see: plot-annotate, time-before-after, time-plot-dates, time-peak
+
+=== time-plot-years | Compare years on one chart: overlay by day of year, small multiples
+topic: time
+sub: Plotting time series
+data: stocks
+level: Essential
+kind: recipe
+tags: compare years, overlay years, year over year plot, day of year, one line per year, small multiples, subplots per year, sharey, sharex, same period different years, this year vs last year, seasonal plot
+plain: To compare **the same stretch of the calendar in different years**, put them on a common x-axis (day of the year or month), one line per year. Use **small multiples** (a panel per year with the same scale) when the lines overlap too much.
+step: 1. Overlay: x is the day of the year, one line per year
+```python
+alpha["date"] = pd.to_datetime(alpha["date"], format="%d/%m/%Y")
+p = alpha.set_index("date")["close"]
+fig, ax = plt.subplots(figsize=(8, 3.8))
+for year, g in p.groupby(p.index.year):
+    ax.plot(g.index.dayofyear, g.values, label=str(year))
+ax.set_title("Closing price: each year from 1 January")
+ax.set_xlabel("Day of the year")
+ax.set_ylabel("Price (EUR)")
+ax.legend(title="Year")
+```
+step: 2. Small multiples: one panel per year, same axes so the heights compare fairly
+```python
+years = sorted(p.index.year.unique())
+fig, axes = plt.subplots(len(years), 1, figsize=(7, 6), sharex=True, sharey=True)
+for ax, y in zip(axes, years):
+    g = p[p.index.year == y]
+    ax.plot(g.index.dayofyear, g.values, color="tab:blue")
+    ax.set_title(str(y), loc="left", fontsize=9)
+axes[-1].set_xlabel("Day of the year")
+fig.supylabel("Price (EUR)")
+fig.tight_layout()
+```
+step: 3. Monthly averages per year as a table, and the change between the years
+```python
+mt = p.groupby([p.index.year, p.index.month]).mean().unstack(0)
+mt.columns.name = "year"
+print(mt.round(1).head(3))
+print((mt.pct_change(axis=1) * 100).round(1).head(3))
+```
+mistake: Plotting each year against its own date axis -> the lines sit in different places. Use a shared x such as `dayofyear` or `month`.
+mistake: Different y-scales per panel without saying so -> use `sharey=True` so the panels compare honestly.
+mistake: Overlaying years by `dayofyear` across a leap year -> after 29 February the day numbers shift by one; for exact calendar alignment use month numbers.
+see: time-seasonal-profile, plot-subplots, plot-multi-lines, time-yoy
+
+=== time-case-monthly-report | Use case: a monthly sales report in one table (counts, revenue, change, rank, plot)
+topic: time
+sub: Use cases
+data: cleandt
+level: Essential
+kind: recipe
+tags: monthly report, kpi table, month on month, monthly revenue, best month, worst month, revenue per month, report table, summary by month, business report, monthly summary, sales dashboard table, month ranking, share of year
+ask: Produce a monthly summary of the sales and say which months stand out
+plain: A typical request: "give me the monthly picture". One table (counts, revenue, average, change from the previous month, share of the year, rank), one chart, and one sentence per finding with a number in it.
+step: 1. The table
+```python
+m = df.resample("ME", on="date").agg(sales=("sale_amount", "size"), revenue=("sale_amount", "sum"), avg_price=("sale_amount", "mean"))
+m["change_%"] = m["revenue"].pct_change() * 100
+m["share_of_year_%"] = m["revenue"] / m["revenue"].sum() * 100
+m["rank"] = m["revenue"].rank(ascending=False).astype(int)
+m.index = m.index.strftime("%b")
+m.round(1)
+```
+step: 2. The findings, each with a number (so they can be pasted into a report)
+```python
+best, worst = m["revenue"].idxmax(), m["revenue"].idxmin()
+print(f"Best month: {best} with EUR {m.loc[best, 'revenue']:,.0f} ({m.loc[best, 'share_of_year_%']:.1f}% of the year).")
+print(f"Weakest month: {worst} with EUR {m.loc[worst, 'revenue']:,.0f}.")
+print(f"Biggest rise: {m['change_%'].idxmax()} ({m['change_%'].max():+.1f}%); biggest fall: {m['change_%'].idxmin()} ({m['change_%'].min():+.1f}%).")
+h1, h2 = m["revenue"].iloc[:6].sum(), m["revenue"].iloc[6:].sum()
+print(f"First half EUR {h1:,.0f}, second half EUR {h2:,.0f} ({(h2 / h1 - 1) * 100:+.1f}%).")
+```
+step: 3. Bars for revenue, a line for the 3-month average
+```python
+fig, ax = plt.subplots(figsize=(8, 3.8))
+(m["revenue"] / 1e6).plot(kind="bar", ax=ax, color="lightsteelblue", rot=0)
+(m["revenue"].rolling(3).mean() / 1e6).plot(ax=ax, color="tab:red", marker="o", label="3-month average")
+ax.set_title("Monthly revenue, 2025")
+ax.set_xlabel("Month")
+ax.set_ylabel("Revenue (EUR million)")
+ax.legend()
+```
+mistake: A bar chart with the months in alphabetical order -> keep the date order (the index is already in calendar order when it comes from `resample`).
+mistake: Reporting "up 12%" without saying **from what to what** -> include both numbers.
+mistake: Comparing a partial month with a full one -> check the first and last dates in the data ([[time-find-gaps]]).
+see: time-resample-aggs, time-peak, time-cumulative, time-describe, plot-bar
+
+=== time-case-delivery | Use case: delivery times and late orders by month, weekday and hour
+topic: time
+sub: Use cases
+data: orders
+level: Essential
+kind: recipe
+tags: late orders, delivery time by hour, delivery performance, late rate by weekday, delivery minutes by month, service level, when are deliveries late, worst time to order, orders case study, rate by group over time, percentage late, on time rate, delay by time of day
+ask: When are deliveries most likely to be late?
+plain: A common question on any dataset with **dates and a yes/no outcome**: when does the bad outcome happen most? Make the outcome a True/False column, then take its **mean** (that is the percentage) per month, weekday and hour.
+step: 1. Prepare: real dates, weekday name, a True/False `is_late` (the file writes it as Yes, YES, Y, no, N...)
+```python
+df["date"] = pd.to_datetime(df["order_date"], format="%d/%m/%Y")
+df["weekday"] = df["date"].dt.day_name()
+df["is_late"] = df["late"].str.strip().str.lower().str[0].eq("y")
+print(f"{df['is_late'].mean() * 100:.1f}% of all orders were late; average delivery {df['delivery_minutes'].mean():.1f} minutes")
+```
+step: 2. By month
+```python
+by_month = df.groupby(df["date"].dt.to_period("M")).agg(orders=("order_id", "size"), avg_minutes=("delivery_minutes", "mean"),
+                                                         late_pct=("is_late", lambda s: s.mean() * 100)).round(1)
+by_month.head(4)
+```
+step: 3. By weekday (calendar order) and by hour
+```python
+days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+by_day = df.groupby("weekday")["is_late"].mean().mul(100).reindex(days).round(1)
+by_hour = df.groupby("hour")["is_late"].mean().mul(100).round(1)
+print(by_day.to_dict())
+print("worst hour:", by_hour.idxmax(), "o'clock at", by_hour.max(), "% late")
+```
+step: 4. The worst combinations (ignore tiny groups: require at least 15 orders)
+```python
+g = df.groupby(["weekday", "hour"]).agg(n=("order_id", "size"), late_pct=("is_late", lambda s: s.mean() * 100))
+g[g["n"] >= 15].sort_values("late_pct", ascending=False).head(3).round(1)
+```
+step: 5. Chart: the late percentage by hour, with the overall rate as a reference line
+```python
+ax = by_hour.plot(kind="bar", figsize=(7, 3.5), color="tab:orange", rot=0, title="Late deliveries by hour of the day",
+                  xlabel="Hour of the day", ylabel="% of orders late")
+ax.axhline(df["is_late"].mean() * 100, color="black", linestyle="--", label="all orders")
+ax.legend()
+```
+mistake: `df.groupby("hour")["late"].mean()` on the **text** column -> convert to True/False first (step 1).
+mistake: Reporting the worst (weekday, hour) of a group with 3 orders -> filter on a minimum count (step 4).
+mistake: Mixing up the **number** of late orders and the **percentage** -> busy hours have more late orders but not necessarily a higher rate.
+note: To say that the percentage is **different** beyond chance, you would need a test; here, state the observation and the group sizes.
+see: time-hour-weekday, time-select-time-of-day, group-agg-named, dtype-bool
+
+=== time-case-stock | Use case: a stock over time (monthly returns, best month, volatility, drawdown)
+topic: time
+sub: Use cases
+data: stocks
+level: Essential
+kind: recipe
+tags: stock analysis, drawdown, maximum drawdown, monthly returns, best month, worst month, volatility annualised, rolling volatility, cummax, peak to trough, risk, price history, financial time series, return and risk
+ask: Analyse the performance and risk of the stock
+plain: A standard picture of a price series: **how much it made** (growth and monthly returns), **how bumpy it was** (volatility) and **how bad the worst fall was** (drawdown). Each is one or two lines of pandas.
+step: 1. Prepare the daily price and daily returns
+```python
+alpha["date"] = pd.to_datetime(alpha["date"], format="%d/%m/%Y")
+p = alpha.set_index("date")["close"]
+ret = p.pct_change().dropna()
+print(len(p), "trading days from", p.index[0].date(), "to", p.index[-1].date())
+print(f"total change {(p.iloc[-1] / p.iloc[0] - 1) * 100:.1f}% | average daily return {ret.mean() * 100:.3f}%")
+```
+step: 2. Monthly returns: best and worst month
+```python
+mret = p.resample("ME").last().pct_change().dropna() * 100
+print("best month:", mret.idxmax().strftime("%b %Y"), round(mret.max(), 1), "%")
+print("worst month:", mret.idxmin().strftime("%b %Y"), round(mret.min(), 1), "%")
+print(f"{(mret > 0).mean() * 100:.0f}% of months were positive")
+```
+step: 3. Volatility: daily standard deviation, annualised (times the square root of about 252 trading days)
+```python
+print(f"daily std {ret.std() * 100:.2f}% -> annualised {ret.std() * np.sqrt(252) * 100:.1f}%")
+vol30 = ret.rolling(30).std() * np.sqrt(252) * 100
+print("calmest 30-day window ends", vol30.idxmin().date(), "| most volatile ends", vol30.idxmax().date())
+```
+step: 4. Drawdown: how far below the **highest price so far** the stock is on each day
+```python
+dd = p / p.cummax() - 1
+trough = dd.idxmin()
+peak = p.loc[:trough].idxmax()
+print(f"max drawdown {dd.min() * 100:.1f}%: from the peak on {peak.date()} to the low on {trough.date()}")
+```
+step: 5. Price with the drawdown underneath
+```python
+fig, (a, b) = plt.subplots(2, 1, figsize=(8, 5), sharex=True, gridspec_kw={"height_ratios": [2, 1]})
+a.plot(p.index, p.values)
+a.set_title("Closing price and drawdown")
+a.set_ylabel("Price (EUR)")
+b.fill_between(dd.index, dd.values * 100, 0, color="tab:red", alpha=0.4)
+b.set_ylabel("Drawdown (%)")
+fig.tight_layout()
+```
+mistake: Drawdown from the **first** price instead of the running peak -> use `p / p.cummax() - 1`.
+mistake: Reporting the daily standard deviation as "volatility" without saying it is **daily** -> annualise it (times the square root of 252) or state the period.
+mistake: `p.pct_change()` on unsorted dates -> `sort_index()` first.
+note: Past performance describes the past. Report numbers; do not predict.
+see: time-stock-returns, time-growth, time-cumulative, time-compare-two
+
+=== time-recipes-index | Date and time recipes: find the right entry for what you want to do
+topic: time
+sub: Start here
+data: none
+level: Essential
+kind: guide
+tags: date recipes, time series index, which date function, datetime cheat sheet, what to use for dates, time series tasks, date tasks list, datetime guide, dates and times overview, time series contents, how do I work with dates, all date topics
+plain: Every date and time task in these notes, grouped by what you are trying to do. Tap the task closest to yours.
+plain: **1. Understand and convert**
+- Which type is it? [[time-types]]. Convert text to dates: [[time-parse]], messy or mixed layouts: [[time-parse-formats]], format letters (%Y %m %d): [[time-format-codes]]
+- Convert while loading: [[time-read-parse-dates]]. Numbers (seconds since 1970): [[time-epoch]]. Year, month, day in three columns: [[time-from-columns]]
+- Error messages: [[err-dt-accessor]], [[err-time-mismatch]], [[err-datetime-1970]], [[err-future-m]]
+plain: **2. Take a date apart or build one**
+- Year, month, weekday and every other part: [[time-dt-parts]], [[time-dt-all]]
+- Date as text (labels, filenames): [[time-strftime]]. Strip the time or snap to the month/week: [[time-floor-round]]
+- Month or quarter labels: [[time-period-dtype]]. Make a run of dates: [[time-date-range]]
+plain: **3. Do arithmetic with dates**
+- Days between two dates: [[time-between-dates]], [[time-timedelta]] (age in years too)
+- Add months or years, month ends: [[time-offsets]]. Working days and weekends: [[time-business-days]]
+- Time zones: [[time-timezone]]
+plain: **4. Select rows by date**
+- A month, a range, before or after a date: [[time-select-dates]], [[filter-between]]
+- Last 30 days, this month, year to date: [[time-last-n-days]]. Lunch or evening hours: [[time-select-time-of-day]]
+- Before and after an event: [[time-before-after]]
+plain: **5. Summarise over time**
+- Group by month, weekday, quarter: [[time-groupby-periods]]. Hour by weekday heatmap: [[time-hour-weekday]]
+- Resample (daily to monthly): [[time-resample]], [[time-monthly-count]], several statistics at once: [[time-resample-aggs]], options (week anchors, labels): [[time-resample-options]]
+- One line per category: [[time-monthly-by-category]], [[time-pivot-wide]]. Frequency codes: [[time-freq-aliases]]
+- Running totals and year to date: [[time-cumulative]]
+plain: **6. Smooth, compare and look for patterns**
+- Rolling averages: [[time-rolling]], options: [[time-rolling-options]], plot: [[time-rolling-plot]]
+- Change from last period: [[time-shift-diff]], same month last year: [[time-yoy]], growth and CAGR: [[time-growth]]
+- Highest or lowest month: [[time-peak]]. Weekday pattern: [[time-weekday]]. Seasonal profile: [[time-seasonal-profile]]
+- Trend, seasonality, noise: [[time-decompose]], [[time-autocorr]], vocabulary: [[time-concepts]]. Unusual days: [[time-spikes]]
+- First and last date, days since: [[time-first-last]]. Two series together: [[time-compare-two]]
+plain: **7. Fix and check the dates**
+- Check sorting, duplicates, gaps: [[time-find-gaps]]. Fill missing dates: [[ts-missing-dates]], [[time-upsample]]
+plain: **8. Plot**
+- Several series on one figure: [[time-plot-multi]]. Readable date axis: [[time-plot-dates]]. Mark events: [[time-plot-events]]. Years side by side: [[time-plot-years]]
+plain: **9. Predict from dates**
+- Lag features: [[time-lag-features]]. Split by time: [[time-train-test-split]]. Date features for models: [[time-date-features]]. Simple forecasts: [[time-forecast-basic]]
+plain: **10. Worked use cases**
+- Monthly sales report: [[time-case-monthly-report]]. Late deliveries: [[time-case-delivery]]. Stock risk and return: [[time-case-stock]]. Whole workflow: [[recipe-time-series]]
+note: Ten lines to remember: `pd.to_datetime(col, format=...)`, `df["date"].dt.<part>`, `df.resample("ME", on="date").sum()`, `groupby(df["date"].dt.to_period("M"))`, `s.rolling(3).mean()`, `s.shift(1)`, `s.diff()`, `s.pct_change()`, `s.cumsum()`, `pd.date_range(start, end, freq="D")`.
+see: start-quick-lookup, time-types, recipe-time-series

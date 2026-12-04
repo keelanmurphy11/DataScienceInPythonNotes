@@ -1,0 +1,207 @@
+=== time-groupby-periods | Group by month, weekday, quarter or week (groupby on date parts)
+topic: time
+sub: Grouping by time
+data: cleandt
+level: Essential
+kind: recipe
+tags: group by month, group by weekday, group by quarter, group by week, groupby dt.month, groupby dt.dayofweek, average per month, totals per quarter, sales by day of week, groupby date part, grouper, pd.Grouper, sales per quarter, count per weekday, per month of the year, group by year and month
+ask: Calculate the total sale amount for each month; which weekday has the most sales
+plain: Two routes to "per month / per weekday": **`groupby` on a date part** (`dt.month`, `dt.day_name()`, `dt.to_period("Q")`) and **`resample`** (needs a date index or `on=`). `groupby` is best for **calendar parts that repeat** (weekday, month of the year, hour). `resample` is best for **a continuous timeline** (each month of each year).
+step: 1. By month number (several years would be merged: all Januaries together)
+```python
+df.groupby(df["date"].dt.month)["sale_amount"].agg(["count", "sum", "mean"]).round(0).head(4)
+```
+step: 2. By weekday, in calendar order (names sort alphabetically unless you reindex)
+```python
+order = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+df.groupby(df["date"].dt.day_name())["sale_amount"].agg(["count", "mean"]).reindex(order).round(0)
+```
+step: 3. By quarter, and by quarter and a category (unstack makes one column per category)
+```python
+q = df["date"].dt.to_period("Q").rename("quarter")
+print(df.groupby(q)["sale_amount"].sum())
+df.groupby([q, "fuel_type"]).size().unstack()
+```
+step: 4. By week (week starts Monday) and the same thing with `pd.Grouper`
+```python
+wk = df.groupby(df["date"].dt.to_period("W"))["sale_amount"].sum()
+print(wk.head(3))
+print(df.groupby(pd.Grouper(key="date", freq="W-MON", label="left", closed="left"))["sale_amount"].sum().head(3))
+```
+step: 5. Weekend versus weekday (build a True/False key and group on it)
+```python
+is_weekend = (df["date"].dt.dayofweek >= 5).rename("weekend")
+df.groupby(is_weekend)["sale_amount"].agg(["count", "mean"]).round(0)
+```
+mistake: Sorting weekdays by name gives Friday, Monday, Saturday... -> `.reindex(order)` with the list in step 2, or group on `dt.dayofweek` (0 to 6) and rename the index afterwards.
+mistake: `groupby(df["date"].dt.month)` on data that covers **several years** -> every January is added together. Use `dt.to_period("M")` or `resample("MS")` to keep each year separate.
+mistake: `df.groupby("date")` on a timestamp with times -> one group per second. Group on a part (`dt.date`, `dt.month`) or floor the time first ([[time-floor-round]]).
+mistake: `df.groupby(df["date"].dt.month)["sale_amount"].sum` -> brackets: `.sum()`.
+note: Unequal bucket sizes (a month with 5 weekends) can bias totals; compare **means** or per-day rates when buckets differ in length.
+see: time-resample, time-seasonal-profile, time-hour-weekday, group-mean-by, time-weekday
+
+=== time-seasonal-profile | Seasonal profile: is a month or weekday above or below normal? (index = 100)
+topic: time
+sub: Grouping by time
+data: stocks
+level: Essential
+kind: recipe
+tags: seasonality, seasonal profile, seasonal index, month of the year pattern, average by calendar month, is summer higher, compare months across years, pivot year by month, heatmap month year, typical month, normal level, above average months
+ask: Does the series show a seasonal pattern?
+plain: Seasonality means "the same shape every year" (or week, or day). To **see** it: put the years in rows, the months in columns, and compare. To **measure** it: divide each month's average by the overall average (100 = normal).
+step: 1. A table of monthly means: one row per year, one column per month
+```python
+alpha["date"] = pd.to_datetime(alpha["date"], format="%d/%m/%Y")
+p = alpha.set_index("date")["volume"] / 1e6                      # trading volume in millions
+tab = p.groupby([p.index.year, p.index.month]).mean().unstack()
+tab.columns = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]
+tab.round(2)
+```
+step: 2. Seasonal index: each calendar month's average as a percentage of the overall average
+```python
+profile = tab.mean() / p.mean() * 100
+print(profile.round(0).astype(int).tolist(), "<- Jan to Dec, 100 = normal")
+print("highest:", profile.idxmax(), round(profile.max()), "| lowest:", profile.idxmin(), round(profile.min()))
+```
+step: 3. Plot one line per year; the lines follow each other if there is a real seasonal shape
+```python
+ax = tab.T.plot(figsize=(8, 3.8), marker="o", title="Average daily volume by month, one line per year",
+                xlabel="Month", ylabel="Volume (millions)")
+ax.set_xticks(range(12), tab.columns)
+ax.legend(title="Year")
+```
+step: 4. Same idea for a weekly shape: day of week against the average (works with any data that has dates)
+```python
+w = p.groupby(p.index.day_name()).mean().reindex(["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"])
+(w / p.mean() * 100).round(1)
+```
+mistake: Calling something seasonal from **one** year of data -> one year cannot separate a season from a one-off event. You need at least two cycles to say "it repeats".
+mistake: Comparing months with different numbers of days using **totals** -> use averages or per-day rates.
+mistake: Reading a pattern in the table without a number -> quote the index ("July runs at 107% of normal").
+note: Real seasonality should be **explained**: a holiday, weather, the academic year. Noise can look seasonal by chance in a short series.
+see: time-describe, time-decompose, time-plot-years, time-groupby-periods
+
+=== time-hour-weekday | Busiest hour and day: an hour-by-weekday table and heatmap
+topic: time
+sub: Grouping by time
+data: orders
+level: Essential
+kind: recipe
+tags: busiest hour, peak hour, hour by weekday, heatmap, pivot table hour weekday, rush hour, when do orders happen, time of day pattern, two way table, imshow, order timing, orders by hour, busiest day
+ask: At what time of day are orders placed?
+plain: When the data has a date column and an **hour** column, the best view of "when does it happen" is a table with **hours down, weekdays across**, shown as a heatmap. The orders file has `order_date` as day/month/year text.
+step: 1. Parse the date, then count orders for each (hour, weekday)
+```python
+df["date"] = pd.to_datetime(df["order_date"], format="%d/%m/%Y")
+df["weekday"] = df["date"].dt.day_name()
+days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+grid = pd.crosstab(df["hour"], df["weekday"])[days]
+grid
+```
+step: 2. The single busiest hour, the busiest day, and the busiest (hour, day) cell
+```python
+print("busiest hour:", df["hour"].value_counts().idxmax(), "o'clock")
+print("busiest days:", df["weekday"].value_counts().head(2).to_dict(), "<- a tie is possible, so look at the top two")
+hour, day = grid.stack().idxmax()
+print(f"busiest cell: {day} at {hour}:00 -> {grid.stack().max()} orders")
+```
+step: 3. Heatmap
+```python
+fig, ax = plt.subplots(figsize=(7, 4))
+im = ax.imshow(grid.values, aspect="auto", cmap="YlOrRd")
+ax.set_xticks(range(7), [d[:3] for d in days])
+ax.set_yticks(range(len(grid)), grid.index)
+ax.set_title("Orders by hour and weekday")
+ax.set_xlabel("Weekday")
+ax.set_ylabel("Hour of day")
+fig.colorbar(im, label="Number of orders")
+```
+step: 4. A shape per hour as a line chart (one line per weekday type)
+```python
+df["type"] = np.where(df["date"].dt.dayofweek >= 5, "weekend", "weekday")
+by = pd.crosstab(df["hour"], df["type"], normalize="columns") * 100
+ax = by.plot(figsize=(7, 3.5), marker="o", title="Share of orders by hour", xlabel="Hour of day", ylabel="% of orders")
+ax.legend(title="Day type")
+```
+mistake: `pd.crosstab(df["hour"], df["weekday"])` columns come out alphabetical -> reorder with `[days]` as in step 1.
+mistake: Using `groupby("hour")["order_id"].count()` when the same order id can appear twice -> check duplicates first ([[time-find-gaps]]).
+mistake: `plt.imshow(grid)` with a DataFrame and then wondering why the axis shows numbers -> set the tick labels yourself (step 3).
+note: When the number of days per weekday differs (53 Wednesdays against 52 Thursdays) compare **averages per day** (`/ number of that weekday`).
+see: time-groupby-periods, plot-heatmap, crosstab-percent, time-select-time-of-day
+
+=== time-select-time-of-day | Filter by time of day: lunch vs dinner, between_time, hour ranges
+topic: time
+sub: Selecting by date
+data: orders
+level: Essential
+kind: recipe
+tags: time of day, between_time, at_time, hour range, lunch time, dinner time, evening orders, office hours, filter by hour, hour between, time slot, morning afternoon evening, pd.cut hour, night orders, peak hours, dt.hour
+plain: Filtering "orders between 17:00 and 21:00" can use the `hour` column directly, or `between_time` once the timestamp is the **index**.
+step: 1. Hour column: a range with `between`, and time slots with `pd.cut`
+```python
+dinner = df[df["hour"].between(17, 21)]
+print(len(dinner), "of", len(df), "orders between 17:00 and 21:59")
+df["slot"] = pd.cut(df["hour"], bins=[11, 15, 18, 24], labels=["lunch", "afternoon", "evening"], right=False)
+df["slot"].value_counts().reindex(["lunch", "afternoon", "evening"])
+```
+step: 2. Compare the slots (average delivery time and percentage of late orders)
+```python
+df["is_late"] = df["late"].str.strip().str.lower().str[0].eq("y")
+df.groupby("slot", observed=True).agg(orders=("order_id", "size"), avg_minutes=("delivery_minutes", "mean"),
+                                       late_pct=("is_late", lambda s: s.mean() * 100)).round(1)
+```
+step: 3. A full timestamp from date + hour, then `between_time` and `at_time` on the index
+```python
+ts = pd.to_datetime(df["order_date"], format="%d/%m/%Y") + pd.to_timedelta(df["hour"], unit="h")
+indexed = df.set_index(ts).sort_index()
+print(indexed.index[:2].tolist())
+print(len(indexed.between_time("12:00", "13:59")), "orders at lunchtime")
+print(len(indexed.at_time("19:00")), "orders at exactly 19:00")
+```
+step: 4. Business hours only on weekdays (combine the two conditions)
+```python
+office = indexed[(indexed.index.dayofweek < 5) & (indexed.index.hour.isin(range(9, 18)))]
+print(len(office), "orders on weekdays between 09:00 and 17:59")
+```
+mistake: `df.between_time(...)` on a normal numbered index -> `TypeError: Index must be DatetimeIndex`. Set a datetime index first (step 3).
+mistake: `df[df["hour"] > 17 & df["hour"] < 21]` -> brackets: `(df["hour"] > 17) & (df["hour"] < 21)`, or `between`.
+mistake: `pd.cut` on `hour` with `right=True` -> a value of 15 falls in the **previous** slot. `right=False` makes each slot start at its first hour.
+note: `between_time` includes both ends by default (`inclusive="both"`).
+see: time-hour-weekday, filter-between, time-groupby-periods
+
+=== time-pivot-wide | Long to wide: one column per category over time (pivot_table, melt, unstack)
+topic: time
+sub: Grouping by time
+data: cleandt
+level: Essential
+kind: recipe
+tags: pivot table dates, long to wide, wide to long, melt, unstack, one column per category, reshape time series, months as rows, regions as columns, pivot_table month region, tidy data time series, stack
+plain: Most time-series plotting wants a **wide** table: one row per period, one column per category. `pivot_table` or `unstack` builds it from long data (one row per sale). `melt` goes back the other way.
+step: 1. `pivot_table`: months as rows, regions as columns, summed sale amount
+```python
+df["month"] = df["date"].dt.to_period("M")
+wide = df.pivot_table(index="month", columns="region", values="sale_amount", aggfunc="sum", fill_value=0)
+wide.head(3)
+```
+step: 2. The same table with `groupby` and `unstack`
+```python
+wide2 = df.groupby(["month", "region"])["sale_amount"].sum().unstack(fill_value=0)
+print(wide2.equals(wide))
+```
+step: 3. Add a total column and the share of each region per month
+```python
+wide["total"] = wide.sum(axis=1)
+share = wide.drop(columns="total").div(wide["total"], axis=0) * 100
+share.round(1).head(3)
+```
+step: 4. Wide back to long (for seaborn or a group-wise plot)
+```python
+long = wide.drop(columns="total").reset_index().melt(id_vars="month", var_name="region", value_name="sale_amount")
+print(long.shape)
+long.head(3)
+```
+mistake: `pivot_table(..., aggfunc="count")` with `values=` of a column that has NaN -> NaN rows are not counted. Count rows with `size()` after a groupby.
+mistake: Dividing a table by a column without `axis=0` -> `wide.div(wide["total"], axis=0)`.
+mistake: Plotting a table with a Period index through matplotlib directly -> `wide.index = wide.index.to_timestamp()` first.
+note: `fill_value=0` fills combinations that have no rows, so rolling averages and stacked plots do not break.
+see: time-monthly-by-category, time-plot-multi, pivot-table, time-period-dtype

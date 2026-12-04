@@ -61,7 +61,7 @@ sub: Inspect
 data: raw
 level: Essential
 tags: first look, inspect data, head, tail, shape, info, describe, explore dataset, look at data, what is in my data, data overview, df.head, how many rows, show first rows, show the first few rows, display first rows, first 5 rows, view the data, see the data, preview the data, print the dataframe, what does df.shape return, number of rows and columns, how many rows and columns
-exam: Download and load the dataset; Display the first few rows
+ask: Download and load the dataset; Display the first few rows
 plain: Right after loading, run these. They tell you the size, the columns, the types, what the values look like and where values are missing.
 ```python
 df.shape                      # (rows, columns)
@@ -113,7 +113,7 @@ topic: look
 sub: Inspect
 data: clean
 tags: unique values, nunique, number of unique, distinct values, how many different, list categories, unique in column, count distinct
-exam: How many different models are there?
+ask: How many different models are there?
 plain: Three related tools. `unique()` lists the distinct values, `nunique()` counts them, `value_counts()` counts how often each occurs.
 ```python
 print(df["region"].unique())                 # the distinct values
@@ -134,7 +134,7 @@ data: clean
 level: Essential
 tags: select column, select columns, pick columns, df["col"], double brackets, df[["a","b"]], get one column, subset of columns, keep columns, KeyError column
 err: KeyError: 'col'; KeyError: "None of [Index"
-exam: Select the make and sale_amount columns
+ask: Select the make and sale_amount columns
 plain: **One column** gives a Series. **A list of columns** gives a DataFrame. The double brackets are really "single brackets containing a list".
 ```python
 df["make"].head(3)                 # one column -> Series
@@ -185,7 +185,7 @@ sub: Filter
 data: clean
 level: Essential
 tags: filter rows, select rows where, boolean indexing, boolean mask, condition, rows matching, df[df["col"] == x], keep rows, subset rows, where column equals, greater than
-exam: Filter the dataset to only include cars sold in the Leinster region
+ask: Filter the dataset to only include cars sold in the Leinster region
 plain: A comparison on a column gives a column of True/False (a **mask**). Putting the mask inside `df[...]` keeps only the rows that are True. Read it as "the rows of df where region equals Leinster".
 step: The mask on its own
 ```python
@@ -218,7 +218,7 @@ data: clean
 level: Essential
 tags: multiple conditions, and or not, & | ~, filter two conditions, combine conditions, both conditions, either condition, brackets around conditions, truth value of a series is ambiguous
 err: ValueError: The truth value of a Series is ambiguous
-exam: Cars sold in Leinster with more than 100000 km
+ask: Cars sold in Leinster with more than 100000 km
 plain: Combine masks with `&` (and), `|` (or) and `~` (not). **Each condition must be in its own brackets**, because `&` and `|` bind more tightly than `>` and `==`.
 ```python
 both = df[(df["region"] == "Leinster") & (df["mileage"] > 100000)]
@@ -236,7 +236,7 @@ topic: look
 sub: Filter
 data: clean
 tags: isin, is in list, one of several values, either leinster or munster, filter by list, multiple values in column, not in list, restrict to top 10, petrol or diesel, value is one of a list, match any of several values, either this or that, in a list of values, cars that are petrol or diesel
-exam: Filter to cars sold in either the Leinster or Munster region; Restrict to the 10 most frequently sold models
+ask: Filter to cars sold in either the Leinster or Munster region; Restrict to the 10 most frequently sold models
 plain: `isin([...])` is True when the value is **any** of the listed values. Put `~` in front for "not in".
 ```python
 two = df[df["region"].isin(["Leinster", "Munster"])]
@@ -288,7 +288,7 @@ sub: Filter
 data: clean
 level: Essential
 tags: percentage of rows retained, how many rows kept, filter and report, number of sales from each region, report size after filtering, share kept, rows remaining
-exam: Filter the dataset to only include cars sold in either the Leinster or Munster region. Report the percentage of rows retained in the filtered dataset and the number of sales from each of the two regions
+ask: Filter the dataset to only include cars sold in either the Leinster or Munster region. Report the percentage of rows retained in the filtered dataset and the number of sales from each of the two regions
 plain: After a filter, report **how many rows survived** as a share of the dataset you started from, and the **count per group** with `value_counts`.
 ```python
 sub = df[df["region"].isin(["Leinster", "Munster"])].copy()
@@ -296,8 +296,7 @@ pct = len(sub) / len(df) * 100
 print(f"{len(sub)} of {len(df)} rows retained ({pct:.1f}%)")
 sub["region"].value_counts()
 ```
-note: Say what the percentage is **of**: "of the cleaned full dataset from Task 1".
-md: Filtering to Leinster and Munster keeps **[n]** of **[N]** rows (**[x]%**): **[a]** sales in Leinster and **[b]** in Munster.
+note: Say what the percentage is **of**: "of the cleaned full dataset".
 see: filter-isin, freq-table, time-monthly-by-category
 
 === sort-values | Sort rows (ascending, descending, several columns)
@@ -324,7 +323,7 @@ topic: look
 sub: Sort and rank
 data: clean
 tags: top 10, top n, largest, smallest, nlargest, nsmallest, highest values, lowest values, most expensive, cheapest, best, worst
-exam: Show the 10 most expensive sales
+ask: Show the 10 most expensive sales
 plain: `nlargest(n, column)` and `nsmallest(n, column)` are shortcuts for sort-then-`head`. For a Series the column name is not needed.
 ```python
 df.nlargest(3, "sale_amount")[["make", "model", "sale_amount"]]
@@ -344,7 +343,7 @@ sub: Sort and rank
 data: clean
 trouble: yes
 tags: idxmax, idxmin, which has the highest, name of the maximum, label of the largest, highest average fuel type, group with the highest mean, argmax, which category is largest
-exam: Which fuel type has the highest average sale amount?
+ask: Which fuel type has the highest average sale amount?
 plain: `max()` returns the **value** of the largest number. `idxmax()` returns the **label** (the index entry) where it happens. After a `groupby` the labels are the group names, so `idxmax()` tells you **which group** won.
 ```python
 avg = df.groupby("fuel_type")["sale_amount"].mean()
@@ -375,7 +374,7 @@ sub: New columns
 data: clean
 level: Essential
 tags: new column, create column, add column, calculate column, derived column, df["new"] =, arithmetic on columns, column maths
-exam: Derive a new feature
+ask: Derive a new feature
 plain: Assign to a column name that does not exist yet. The arithmetic runs on **every row at once**.
 ```python
 df["price_k"] = df["sale_amount"] / 1000                 # euros to thousands
@@ -391,7 +390,7 @@ topic: look
 sub: New columns
 data: clean
 tags: np.where, if else column, conditional column, flag column, label rows, change values where, loc assignment, high low category, based on condition
-exam: Label each sale as "high" if above 20000, otherwise "low"
+ask: Label each sale as "high" if above 20000, otherwise "low"
 plain: `np.where(condition, value_if_true, value_if_false)` picks one of two values for every row. For **several** categories use `pd.cut` (see [[bin-cut]]) or chain `np.select`.
 ```python
 df["level"] = np.where(df["sale_amount"] > 20000, "high", "low")
@@ -465,7 +464,7 @@ topic: look
 sub: Select
 data: clean
 tags: set_index, reset_index, index, make a column the index, index to column, groupby index, row labels, sort_index, KeyError after groupby
-exam: Use the date as the index
+ask: Use the date as the index
 plain: The **index** is the row label. `set_index("col")` makes a column the index (useful for dates). `reset_index()` turns the index back into an ordinary column. After a `groupby`, the group names become the index, so they are **not columns** until you `reset_index()`.
 ```python
 g = df.groupby("region")["sale_amount"].mean()
@@ -507,7 +506,7 @@ sub: Counting
 data: clean
 level: Essential
 tags: value_counts, frequency table, count per category, how many of each, counts of each value, tally, frequency of values, number of rows per group, count rows, number of each category, count each category, frequency of each value, how many of each fuel type
-exam: Report the number of sales from each region; Investigate how many cars of each make were sold
+ask: Report the number of sales from each region; Investigate how many cars of each make were sold
 plain: `value_counts()` counts how many rows have each distinct value and sorts the biggest first.
 ```python
 df["region"].value_counts()
@@ -535,7 +534,7 @@ topic: group
 sub: Counting
 data: clean
 tags: top 10 most frequent, most common values, most sold models, top n categories, head(10) value_counts, share of top 10, percentage of data in top 10, most frequent
-exam: Restrict your analysis to the 10 most frequently sold models
+ask: Restrict your analysis to the 10 most frequently sold models
 plain: `value_counts()` is already sorted, so `.head(10)` gives the 10 most frequent. Their `.index` holds the names, which you then use with `isin` to filter.
 ```python
 top10 = df["model"].value_counts().head(10)

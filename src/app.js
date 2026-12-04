@@ -37,8 +37,6 @@
       ev.preventDefault();
       var cb = b.closest(".cb");
       if (cb) { copyText(cb.querySelector("pre").textContent.replace(/\n$/, ""), "Code copied"); return; }
-      var md = b.closest(".mdtpl");
-      if (md) { copyText(Array.prototype.map.call(md.querySelectorAll("blockquote"), function (x) { return x.textContent; }).join("\n\n"), "Text copied"); }
       return;
     }
     var ca = ev.target.closest && ev.target.closest("[data-copyall]");
@@ -54,7 +52,7 @@
   /* ------------------------------------------------------------ text analysis */
   var STOP = {};
   ("a an the and or of to in on for with from by is are was were be it its this that these those how do does did i me my we you your can could should would what which when where why who whom into onto as at if then than so not no about also just get got make use using want need one ones some any each per vs via df pd np plt please help there their them they am been being have has had will shall may might must").split(" ").forEach(function (w) { STOP[w] = 1; });
-  var AGG = { "exam-sample-overview": 1, "start-wording-map": 1, "start-coverage-map": 1, "exam-recipe-task1": 1, "exam-recipe-task2": 1, "exam-recipe-task3": 1 };
+  var AGG = { "start-quick-lookup": 1, "start-topic-index": 1, "time-recipes-index": 1, "recipe-group-plot": 1, "recipe-time-series": 1 };
   var WEAK = {};
   "show find want need use using give tell create calculate compute check see display".split(" ").forEach(function (w) { WEAK[stem(w)] = 1; });
   function stem(w) {
@@ -82,7 +80,7 @@
 
   /* ------------------------------------------------------------ index */
   var inv = {}, synMap = {};
-  var W = { title: 10, tag: 8, err: 8, exam: 6, fn: 6, topic: 3, body: 2 };
+  var W = { title: 10, tag: 8, err: 8, ask: 6, fn: 6, topic: 3, body: 2 };
   function addField(i, toklist, w) {
     toklist.forEach(function (t) {
       var arr = inv[t] || (inv[t] = []);
@@ -97,7 +95,7 @@
     addField(i, toks(e.t), W.title);
     addField(i, toks(e.tags.join(" ")), W.tag);
     addField(i, toks(e.er.join(" ")), W.err);
-    addField(i, toks(e.ex.join(" ")), W.exam);
+    addField(i, toks(e.ex.join(" ")), W.ask);
     addField(i, toks(e.fn.join(" ")), W.fn);
     addField(i, toks(topicBy[e.tp].name + " " + (e.sub || "")), W.topic);
     addField(i, toks(e.pl + " " + e.xt), W.body);
@@ -175,7 +173,7 @@
       });
       for (var i in best) { scores[i] = (scores[i] || 0) + best[i]; matched[i] = (matched[i] || 0) + tw[ti]; }
     });
-    var qn = Math.max(tw.reduce(function (a, b) { return a + b; }, 0), 1), qt = " " + toks(raw).join(" ") + " ", wantSet = /\b(set|sets|exercise|mock|practice|walkthrough|walk|task|session)\b/i.test(raw), lq = raw.toLowerCase().replace(/[^a-z0-9_ ]+/g, " ").replace(/\s+/g, " ").trim();
+    var qn = Math.max(tw.reduce(function (a, b) { return a + b; }, 0), 1), qt = " " + toks(raw).join(" ") + " ", wantSet = /\b(set|sets|exercise|project|practice|walkthrough|walk|task|session)\b/i.test(raw), lq = raw.toLowerCase().replace(/[^a-z0-9_ ]+/g, " ").replace(/\s+/g, " ").trim();
     var errCls = (raw.match(/[A-Za-z]+(?:Error|Warning|Exception)/g) || []).map(function (x) { return x.toLowerCase(); });
     var list = [];
     for (var i in scores) {
@@ -239,9 +237,9 @@
   function setView(h) { view.innerHTML = h; }
 
   function viewHome() {
-    document.title = "DS in Python Notes";
+    document.title = "Data Science Notes";
     var tryit = (H.tryit || []).map(function (s) { return '<a class="chip" href="#/s/' + encodeURIComponent(s) + '" data-q="' + esc(s) + '">' + esc(s) + "</a>"; }).join("");
-    var wording = (H.wording || []).filter(function (w) { return byId[w[1]]; }).map(function (w) {
+    var jobs = (H.jobs || []).filter(function (w) { return byId[w[1]]; }).map(function (w) {
       return '<li><a href="#/e/' + w[1] + '">' + esc(w[0]) + "<small>" + esc(byId[w[1]].t) + "</small></a></li>";
     }).join("");
     var newbie = (H.newbie || []).filter(function (id) { return byId[id]; }).map(function (id, k) {
@@ -253,16 +251,15 @@
       return '<a class="tcard" href="#/t/' + t.id + '"><span class="n">' + t.n + "</span><h3>" + esc(t.name) + "</h3><p>" + esc(t.desc) + "</p></a>";
     }).join("");
     setView(
-      '<section class="hero"><h1>Search the exam notes</h1><p class="lead">Type what you want to do (&ldquo;remove duplicates&rdquo;), a function name (<code>resample</code>) or paste an error message. Every answer has a plain-English explanation, code you can copy and the real output.</p>' +
+      '<section class="hero"><h1>Search the notes</h1><p class="lead">Type what you want to do (&ldquo;remove duplicates&rdquo;), a function name (<code>resample</code>) or paste an error message. Every answer has a plain-English explanation, code you can copy and the real output.</p>' +
       '<div class="chips"><span class="lab" style="margin:6px 4px 0 0">Try</span>' + tryit + "</div></section>" +
-      '<section class="two"><div class="panel"><span class="lab">Exam wording &rarr; where to look</span><ul class="linklist">' + wording + "</ul></div>" +
+      '<section class="two"><div class="panel"><span class="lab">Common jobs &rarr; where to look</span><ul class="linklist">' + jobs + "</ul></div>" +
       '<div class="panel"><span class="lab">New to this? Read these first</span><ul class="linklist">' + newbie + "</ul></div></section>" +
       '<h2>Got an error message?</h2><div class="panel"><p style="margin:0 0 8px">Paste the last line of the error into the search box, or click one:</p><div class="chips" style="margin:0">' + errs + "</div></div>" +
       '<h2>Browse by topic</h2><div class="grid">' + tcards + "</div>" +
-      (trouble.length ? '<h2>Your trouble spots</h2><p class="lead" style="margin-top:-.4em">Mistakes that came up while practising. Worth reading once more before the exam.</p><ul class="rowlist">' +
+      (trouble.length ? '<h2>Your trouble spots</h2><p class="lead" style="margin-top:-.4em">Mistakes that came up while practising. Worth reading once more.</p><ul class="rowlist">' +
         trouble.map(function (e) { return '<li><a href="#/e/' + e.id + '"><b>' + esc(e.t) + "</b><span>" + esc(summary(e, 150)) + "</span></a></li>"; }).join("") + "</ul>" : "") +
-      '<h2>Exam facts</h2><div class="facts"><div class="fact"><b>Fri 11 Dec, 16:30 to 18:30</b>In person, rooms B002 and B003</div><div class="fact"><b>3 tasks, equal marks</b>Parts a, b, c each, one dataset</div><div class="fact"><b>One .ipynb</b>Template from Brightspace, Markdown explanations</div><div class="fact"><b>Open book</b>Notes and web are fine; no AI, no VSCode or Colab</div></div>' +
-      '<p style="color:var(--muted);font-size:.85rem;margin-top:26px">' + E.length + " entries. Unofficial student notes. If a note disagrees with the lecture material or exam instructions, the course material wins.</p>"
+      '<p style="color:var(--muted);font-size:.85rem;margin-top:26px">' + E.length + " entries. Unofficial student notes. If a note disagrees with the lecture material, the course material wins.</p>"
     );
     window.scrollTo(0, 0);
   }
@@ -282,7 +279,7 @@
   function viewSearch(query) {
     var res = search(query);
     lastQuery = query;
-    document.title = query + " | DS in Python Notes";
+    document.title = query + " | Data Science Notes";
     var list = res.list, cut = showAll ? 40 : 10;
     shownResults = list.slice(0, cut);
     selIdx = 0;
@@ -301,7 +298,7 @@
   function viewEntry(id) {
     var e = byId[id];
     if (!e) { setView('<div class="empty"><h1>Not found</h1><p>There is no entry called <code>' + esc(id) + '</code>. <a href="#/">Go home</a>.</p></div>'); return; }
-    document.title = e.t + " | DS in Python Notes";
+    document.title = e.t + " | Data Science Notes";
     var t = topicBy[e.tp];
     var back = lastQuery ? '<a href="#/s/' + encodeURIComponent(lastQuery) + '">&larr; Back to results for &ldquo;' + esc(lastQuery) + "&rdquo;</a>" : '<a href="#/">&larr; Home</a>';
     var tags = e.tags.slice(0, 12).map(function (s) { return '<a class="chip small" href="#/s/' + encodeURIComponent(s) + '" data-q="' + esc(s) + '">' + esc(s) + "</a>"; }).join("");
@@ -319,7 +316,7 @@
   function viewTopic(id) {
     var t = topicBy[id];
     if (!t) { viewHome(); return; }
-    document.title = t.name + " | DS in Python Notes";
+    document.title = t.name + " | Data Science Notes";
     var list = E.filter(function (e) { return e.tp === id; }), groups = [], cur = null;
     list.forEach(function (e) { var s = e.sub || ""; if (!cur || cur.s !== s) { cur = { s: s, items: [] }; groups.push(cur); } cur.items.push(e); });
     setView('<div class="crumbs"><a href="#/">&larr; Home</a></div><h1>' + esc(t.name) + '</h1><p class="lead">' + esc(t.desc) + " " + list.length + " entries.</p>" +
@@ -332,7 +329,7 @@
   }
 
   function viewAll() {
-    document.title = "A to Z | DS in Python Notes";
+    document.title = "A to Z | Data Science Notes";
     var sorted = E.slice().sort(function (a, b) { return a.t.toLowerCase() < b.t.toLowerCase() ? -1 : 1; }), cur = "", h = "";
     sorted.forEach(function (e) {
       var l = e.t.charAt(0).toUpperCase(); if (!/[A-Z]/.test(l)) l = "#";

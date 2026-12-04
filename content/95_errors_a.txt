@@ -235,7 +235,7 @@ df.groupby("fuel_type").mean()
 df.groupby("fuel_type")["sale_amount"].mean().round(0)               # one column
 df.groupby("fuel_type")[["mileage", "sale_amount"]].mean().round(0)  # a few columns
 ```
-note: `numeric_only=True` also works (`.mean(numeric_only=True)`), but selecting columns is clearer and is what the exam wants to see.
+note: `numeric_only=True` also works (`.mean(numeric_only=True)`), but selecting columns is clearer and is clearer.
 see: group-mean-by, group-agg-named
 
 === err-named-agg | Named aggregation errors: TypeError: Must provide 'func' or tuples of '(column, aggfunc)'
@@ -381,7 +381,7 @@ s = df.set_index("date")["sale_amount"]
 print(s.resample("MS").sum().head(3))      # works everywhere
 print(s.resample("ME").sum().head(3))      # month-end label (pandas 2.2+)
 ```
-note: If the exam machine has an **older pandas (before 2.2)**, `"ME"` will fail and `"M"` will work. If one fails, try the other.
+note: If your machine has an **older pandas (before 2.2)**, `"ME"` will fail and `"M"` will work. If one fails, try the other.
 note: Label difference: `"ME"` labels each month by its **last day** (2025-01-31), `"MS"` by its **first** (2025-01-01).
 see: time-freq-aliases, time-resample
 

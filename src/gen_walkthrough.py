@@ -16,10 +16,10 @@ SETS = {
     "02_explore_features": (2, "Feature exploration", "group"),
     "03_plotting": (3, "Plotting", "plot"),
     "04_time_series": (4, "Time series analysis", "time"),
-    "05_mock_A": (5, "Mock exam A: the sample exam", ""),
+    "05_mock_A": (5, "Worked project A: car sales", ""),
     "06_regression_classification": (6, "Regression and classification", "model"),
     "07_text_mining": (7, "Text mining", "text"),
-    "08_mock_B": (8, "Mock exam B: food delivery orders", ""),
+    "08_mock_B": (8, "Worked project B: food delivery orders", ""),
     "09_tier4_skim": (9, "Data formats and concepts", "load"),
 }
 
@@ -72,7 +72,7 @@ def summary(question, n=100):
 
 def esc_entry_field(text):
     # a DSL field cannot start a line with a lowercase "word:" that is also a key; guard by a leading space-free tweak
-    return re.sub(r"(?m)^(topic|sub|data|tags|exam|err|plain|note|mistake|md|see|trouble|level|step|kind|chain):", lambda m: m.group(1) + " :", text)
+    return re.sub(r"(?m)^(topic|sub|data|tags|exam|ask|err|plain|note|mistake|md|see|trouble|level|step|kind|chain):", lambda m: m.group(1) + " :", text)
 
 
 def fence(code, lang="python", opts=""):
@@ -83,10 +83,10 @@ entries = []
 
 
 def add(eid, title, set_no, set_title, chain, tags, plain="", code_items=(), md="", see="", exam=""):
-    lines = [f"=== {eid} | {title}", "topic: exam", f"sub: Practice Set {set_no}: {set_title}" if set_no else "sub: Exam walkthroughs",
+    lines = [f"=== {eid} | {title}", "topic: worked", f"sub: Practice Set {set_no}: {set_title}" if set_no else "sub: Worked projects",
              "data: none", f"chain: {chain}", "kind: walkthrough", f"tags: {tags}"]
     if exam:
-        lines.append(f"exam: {exam}")
+        lines.append(f"ask: {exam}")
     if plain:
         lines.append("plain: " + esc_entry_field(plain))
     for it in code_items:
@@ -94,8 +94,6 @@ def add(eid, title, set_no, set_title, chain, tags, plain="", code_items=(), md=
             lines.append("step: " + it[1].replace("\n", " "))
         else:
             lines.append(fence(it[1], it[2] if len(it) > 2 else "python", it[3] if len(it) > 3 else ""))
-    if md:
-        lines.append("md: " + esc_entry_field(md))
     if see:
         lines.append("see: " + see)
     entries.append("\n".join(lines) + "\n")
@@ -125,13 +123,15 @@ def exercise_notebook(name):
         else:
             ex["code"].append(s)
     see_topic = {"prep": "clean-pipeline", "group": "group-mean-by", "plot": "plot-choose", "time": "time-resample",
-                 "model": "model-overview", "text": "text-overview", "load": "load-formats-compare"}.get(topic, "exam-day-plan")
+                 "model": "model-overview", "text": "text-overview", "load": "load-formats-compare"}.get(topic, "start-quick-lookup")
     base_tags = f"practice set {set_no}, set {set_no}, session {set_no}, {title.lower()}, walkthrough, model answer, solution, practice exercise"
     add(f"walk-s{set_no}-setup", f"Set {set_no} set-up cell: imports and the data folder ({title})", set_no, title, chain,
         base_tags + ", imports, set up, first cell",
         plain=f"Run this first. Every exercise of **Practice Set {set_no}** ({title}) builds on the variables made in the exercises before it, exactly as in the notebook.",
         code_items=[("code", setup or "import pandas as pd", "python")], see=see_topic)
     for e in exercises:
+        if re.search(r"Markdown conclusion|exam-style conclusion", e["q"]):
+            continue      # answer-writing exercises are not syntax
         q, blocks = clean_md(e["q"])
         items = []
         for b in blocks:
@@ -178,10 +178,10 @@ def mock_notebook(name):
         else:
             cur["steps"].append((plain_text(pending_step) or "Solution code", s))
             pending_step = ""
-    add(f"walk-mock-{letter.lower()}-setup", f"Mock {letter} set-up cell: imports", set_no, title, chain,
-        f"mock {letter}, mock exam {letter}, practice set {set_no}, walkthrough, imports, set up, first cell",
-        plain=f"Run this first: the imports used by every task of **Mock exam {letter}**.", code_items=[("code", setup or "import pandas as pd", "python")],
-        see="exam-day-plan")
+    add(f"walk-proj-{letter.lower()}-setup", f"Project {letter} set-up cell: imports", set_no, title, chain,
+        f"project {letter}, worked project {letter}, practice set {set_no}, walkthrough, imports, set up, first cell",
+        plain=f"Run this first: the imports used by every task of **Worked project {letter}**.", code_items=[("code", setup or "import pandas as pd", "python")],
+        see="start-quick-lookup")
     for t in tasks:
         q, _ = clean_md(t["q"])
         items = []
@@ -189,11 +189,11 @@ def mock_notebook(name):
             items.append(("step", label))
             items.append(("code", code, "python"))
         md_text = re.sub(r"\s+", " ", t["md"]).strip()
-        add(f"walk-mock-{letter.lower()}-task{t['n']}", f"Mock {letter}, Task {t['n']}: {t['title']} (full solution)", set_no, title, chain,
-            f"mock {letter}, mock exam {letter}, task {t['n']}, practice set {set_no}, walkthrough, full solution, model answer, "
-            + ("sample exam, real exam paper, cars.tsv" if letter == "A" else "food delivery orders, orders dataset"),
+        add(f"walk-proj-{letter.lower()}-task{t['n']}", f"Project {letter}, Task {t['n']}: {t['title']} (full solution)", set_no, title, chain,
+            f"project {letter}, worked project {letter}, task {t['n']}, practice set {set_no}, walkthrough, full solution, model answer, "
+            + ("car sales project, cars.tsv" if letter == "A" else "food delivery orders, orders dataset"),
             plain=f"**Task {t['n']}: {t['title']}.** The question, then a complete worked solution you can adapt.\n{q}",
-            code_items=items, md=md_text, see="exam-day-plan")
+            code_items=items, md=md_text, see="start-quick-lookup")
 
 
 if __name__ == "__main__":
@@ -202,5 +202,9 @@ if __name__ == "__main__":
             mock_notebook(name)
         else:
             exercise_notebook(name)
-    OUT.write_text("\n".join(entries), encoding="utf-8")
+    txt = "\n".join(entries)
+    for a, b in [("(the synthetic stand-in; for the real exam use the URL)", "(the local copy; use the URL to load from the web)"),
+                 (" (This is background only: it is not examined.)", " (Background only.)")]:
+        txt = txt.replace(a, b)
+    OUT.write_text(txt, encoding="utf-8")
     print("wrote", len(entries), "entries to", OUT)

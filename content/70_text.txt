@@ -5,7 +5,7 @@ data: text
 level: Essential
 kind: guide
 tags: text mining overview, text pipeline, text workflow, bag of words, document term matrix, text classification steps, natural language, reviews, sentiment, what do I do with text
-exam: Convert the review text into a document-term matrix and build a classifier
+ask: Convert the review text into a document-term matrix and build a classifier
 plain: Models need **numbers**, text is words. The whole topic is one chain:
 - **1. Documents:** a list of strings (one review = one document).
 - **2. Vectorise:** `CountVectorizer` or `TfidfVectorizer` turns the list into a **document-term matrix** (rows = documents, columns = words, cells = counts or weights).
@@ -30,7 +30,7 @@ sub: Foundations
 data: none
 level: Essential
 tags: document term matrix, DTM, bag of words, term frequency, sparse matrix, vocabulary, token, term, corpus, document, word counts, vector representation, ignores word order, turn text into numbers, convert text to numbers, words as numbers, rows are documents columns are words
-exam: Explain what a document-term matrix is
+ask: Explain what a document-term matrix is
 plain: A **document-term matrix** has **one row per document** and **one column per term** (word). Each cell is how many times that term appears in that document (or a weighted version, [[text-tfidf]]). It is called **bag of words** because it forgets word order: "dog bites man" and "man bites dog" look identical.
 - **Corpus:** the whole collection of documents.
 - **Term / token:** one unit of text, usually a word.
@@ -45,7 +45,6 @@ vec = CountVectorizer()
 X = vec.fit_transform(docs)
 pd.DataFrame(X.toarray(), columns=vec.get_feature_names_out(), index=["doc 0", "doc 1", "doc 2"])
 ```
-md: A document-term matrix represents each document as a vector of word counts: rows are documents, columns are the terms in the vocabulary, and a cell is how often the term occurs in the document. It ignores word order (bag of words) and is mostly zeros (sparse).
 see: text-countvectorizer, text-dtm-view
 
 === text-tokenise | Tokenising: split text into words
@@ -53,7 +52,7 @@ topic: text
 sub: Foundations
 data: none
 tags: tokenise, tokenize, tokens, split text into words, build_tokenizer, split on spaces, punctuation, regex tokeniser, lowercase and split
-exam: Split the text into tokens
+ask: Split the text into tokens
 plain: **Tokenising** = chopping a string into terms. The simplest way is `.split()`. scikit-learn's own tokeniser also removes punctuation and single letters.
 ```python
 text = "The IMF cuts outlook, says: Growth in doubt!"
@@ -78,7 +77,7 @@ topic: text
 sub: Foundations
 data: text
 tags: word frequency, most common words, Counter, count words, top words overall, frequency table of words, which words appear most, word counts
-exam: Find the 10 most common words in the reviews
+ask: Find the 10 most common words in the reviews
 plain: Quick and no scikit-learn needed: lowercase everything, split, and count with `collections.Counter`.
 ```python
 from collections import Counter
@@ -102,7 +101,7 @@ sub: Document-term matrix
 data: text
 level: Essential
 tags: CountVectorizer, fit_transform, vectorizer, create document term matrix, vocabulary_, get_feature_names_out, shape of matrix, number of terms, sparse matrix, bag of words in python, vectorise text, turn text into numbers, convert text to numbers, bag of words
-exam: Create a document-term matrix from the review column; How many terms are in the vocabulary?
+ask: Create a document-term matrix from the review column; How many terms are in the vocabulary?
 plain: `CountVectorizer` learns the vocabulary and counts the words in every document. The input is **a list (or Series) of strings**; the output `X` is a sparse matrix of shape `(number of documents, number of terms)`.
 ```python
 from sklearn.feature_extraction.text import CountVectorizer
@@ -135,7 +134,7 @@ topic: text
 sub: Document-term matrix
 data: text
 tags: toarray, todense, view document term matrix, matrix as dataframe, sparse to dense, display term counts, look at counts, column sums, term totals
-exam: Display the first five rows of the document-term matrix
+ask: Display the first five rows of the document-term matrix
 plain: A sparse matrix does not print nicely. Convert a **small slice** to a dense array, wrap it in a DataFrame with the terms as column names.
 ```python
 from sklearn.feature_extraction.text import CountVectorizer
@@ -161,7 +160,7 @@ topic: text
 sub: Document-term matrix
 data: text
 tags: how many terms, vocabulary size, how many unique words, term index, is a word in the vocabulary, count of a word in the corpus, how many documents contain a word, check a term
-exam: How many distinct terms are there? How many reviews contain the word "refund"?
+ask: How many distinct terms are there? How many reviews contain the word "refund"?
 plain: Four common questions and one-line answers.
 ```python
 from sklearn.feature_extraction.text import CountVectorizer
@@ -190,7 +189,7 @@ sub: Preprocessing
 data: text
 level: Essential
 tags: stop words, stopwords, stop_words english, custom stop list, remove common words, the and is, remove uninformative words, stop word filtering, remove the and of, ignore common words, words like the a and, remove filler words, stop_words=english
-exam: Remove stop words and compare the vocabulary size
+ask: Remove stop words and compare the vocabulary size
 plain: **Stop words** are very frequent words (the, is, and, of) that carry little meaning. Removing them shrinks the matrix and leaves more informative terms. Use the built-in English list, or your own.
 ```python
 from sklearn.feature_extraction.text import CountVectorizer
@@ -212,7 +211,6 @@ print(len(custom.vocabulary_))
 ```
 note: The built-in list also drops words that can matter for **sentiment**: look at the removed list above, it includes **"not"**. Check what was removed before trusting it.
 note: `stop_words="english"` is the only built-in list. A different language needs your own list.
-md: I removed English stop words, which reduced the vocabulary from **[65]** to **[54]** terms. This makes the matrix smaller and focuses on content words, but may remove words like "not" that matter for sentiment.
 see: text-min-df, text-preprocess-choose
 
 === text-min-df | Filter rare terms: min_df (and max_df)
@@ -220,7 +218,7 @@ topic: text
 sub: Preprocessing
 data: text
 tags: min_df, max_df, rare words, low frequency terms, filter infrequent terms, document frequency threshold, reduce vocabulary, reduce sparsity, typos
-exam: Ignore terms that appear in fewer than 5 documents
+ask: Ignore terms that appear in fewer than 5 documents
 plain: `min_df=5` keeps only terms that appear in **at least 5 documents** (a whole number), `min_df=0.01` means at least 1% of documents. Rare words and typos add columns that carry almost no information. `max_df=0.9` drops terms that appear in more than 90% of documents.
 ```python
 from sklearn.feature_extraction.text import CountVectorizer
@@ -245,7 +243,7 @@ topic: text
 sub: Preprocessing
 data: text
 tags: n-grams, ngram_range, bigrams, trigrams, word pairs, phrases, unigrams, two word phrases, bag of phrases, hard to use
-exam: Create a document-term matrix using unigrams and bigrams
+ask: Create a document-term matrix using unigrams and bigrams
 plain: An **n-gram** is a sequence of n consecutive words. `ngram_range=(1, 2)` uses single words **and** pairs. Pairs keep a little word order ("not good" is different from "good") and capture phrases ("poor quality"), but the vocabulary grows a lot.
 ```python
 from sklearn.feature_extraction.text import CountVectorizer
@@ -283,7 +281,7 @@ topic: text
 sub: Preprocessing
 data: text
 tags: stemming, lemmatisation, lemmatization, stem, lemma, Porter stemmer, PorterStemmer, nltk, normalise words, computing computer compute, reduce words to root form, plurals and tenses
-exam: Explain the difference between stemming and lemmatisation
+ask: Explain the difference between stemming and lemmatisation
 plain: Both reduce different forms of a word to one term so the vocabulary is smaller and counts are pooled.
 - **Stemming** chops suffixes by rule: computing, computer, compute become `comput`. Fast, crude: the stem may not be a real word.
 - **Lemmatisation** uses a dictionary and grammar to give the real base form (**lemma**): "better" becomes "good", "was" becomes "be". Slower, more accurate.
@@ -311,8 +309,7 @@ nltk.download("wordnet")
 from nltk.stem import WordNetLemmatizer
 WordNetLemmatizer().lemmatize("meetings")      # 'meeting'
 ```
-note: scikit-learn has **no built-in stemmer**. In the exam, check which text libraries are installed; if NLTK is missing, **describe** the step in Markdown instead of coding it.
-md: Stemming strips word endings by rule (e.g. *delivered*, *delivery* become a single stem), which reduces the vocabulary. Lemmatisation returns the dictionary form of each word and is more accurate but slower. Both reduce sparsity.
+note: scikit-learn has **no built-in stemmer**. Check which text libraries are installed; if NLTK is missing, **describe** the step in a Markdown cell instead of coding it.
 see: text-preprocess-choose
 
 === text-tfidf | TF-IDF: weight words by how distinctive they are
@@ -321,7 +318,7 @@ sub: Weighting
 data: text
 level: Essential
 tags: tf-idf, tfidf, TfidfVectorizer, term weighting, inverse document frequency, idf, term frequency, important words, downweight common words, TfidfTransformer, weighted document term matrix
-exam: Create a TF-IDF weighted document-term matrix; Explain TF-IDF
+ask: Create a TF-IDF weighted document-term matrix; Explain TF-IDF
 plain: Raw counts reward words that are simply common. **TF-IDF** rewards words that are **frequent in this document but rare across the corpus**.
 - **TF** (term frequency): how many times the term appears in the document.
 - **IDF** (inverse document frequency): `log(n / df) + 1`, where `n` is the number of documents and `df` the number of documents containing the term. Words in nearly every document get a low weight.
@@ -338,7 +335,6 @@ row[row > 0].sort_values(ascending=False).round(3)
 ```
 note: `TfidfVectorizer` = `CountVectorizer` followed by `TfidfTransformer`. Same arguments, same `fit_transform` usage.
 note: scikit-learn smooths the idf slightly and **normalises each row to length 1**, so numbers differ a little from the by-hand formula ([[text-tfidf-hand]]).
-md: TF-IDF multiplies how often a term occurs in a document by how rare it is across all documents, so words that are frequent everywhere (and so say little) are down-weighted while distinctive words get larger weights.
 see: text-tfidf-hand, text-top-words-doc, text-similarity
 
 === text-tfidf-hand | TF-IDF by hand (the lecture example)
@@ -346,7 +342,7 @@ topic: text
 sub: Weighting
 data: none
 tags: tf-idf calculation, compute tfidf manually, log formula, weight of a term, cat dog example, idf by hand, natural log, np.log, calculate term weight
-exam: Calculate the TF-IDF weight of a term; Which term is more important?
+ask: Calculate the TF-IDF weight of a term; Which term is more important?
 plain: Weight = `tf × (log(n / df) + 1)`, with the **natural log** (`np.log`). Lecture example: a corpus of n = 1000 documents. "cat" appears 3 times in document D and in 50 documents overall; "dog" appears 4 times in D and in 250 documents overall.
 ```python
 import numpy as np
@@ -366,7 +362,7 @@ topic: text
 sub: Weighting
 data: text
 tags: top terms in a document, most important words in review, highest tfidf terms, largest values in a row, keywords of a document, which words describe this review
-exam: Show the three most important terms in review 10
+ask: Show the three most important terms in review 10
 plain: Take that document's row of the matrix, label it with the terms, and sort.
 ```python
 from sklearn.feature_extraction.text import TfidfVectorizer
@@ -387,7 +383,7 @@ sub: Weighting
 data: text
 level: Essential
 tags: top words per class, most common words for each sentiment, words associated with label, discriminating terms, compare vocabulary of two groups, groupby text, class profile, characteristic words
-exam: Find the most frequent terms in positive and in negative reviews
+ask: Find the most frequent terms in positive and in negative reviews
 plain: Build the matrix once, sum the columns **within each class**, and show the top terms of each.
 ```python
 from sklearn.feature_extraction.text import CountVectorizer
@@ -407,7 +403,6 @@ neg = dtm[(df["sentiment"] == "negative").values].mean()
 (pos - neg).sort_values().iloc[[0, 1, 2, -3, -2, -1]].round(3)
 ```
 note: The mask needs `.values` because `dtm` has a new 0..n index; a boolean Series with a different index would misalign.
-md: The most frequent positive terms are [great, excellent, brilliant]; the most frequent negative terms are [terrible, poor, broken]. These words clearly separate the classes, so a classifier should do well.
 see: text-classify, text-top-words-doc
 
 === text-doc-freq | Document frequency: in how many documents does a term appear
@@ -432,7 +427,7 @@ sub: Similarity
 data: text
 level: Essential
 tags: cosine similarity, cosine_similarity, similar documents, document similarity, most similar review, nearest document, angle between vectors, find similar text, compare two documents
-exam: Find the review most similar to review 0
+ask: Find the review most similar to review 0
 plain: **Cosine similarity** is the cosine of the angle between two documents' term vectors: **1** = identical direction (same words in the same proportion), **0** = no words in common. It ignores document length, which is why it suits text.
 ```python
 from sklearn.feature_extraction.text import CountVectorizer
@@ -487,7 +482,7 @@ sub: Classification
 data: text
 level: Essential
 tags: text classification, classify reviews, sentiment classification, predict sentiment, train and test text, fit_transform train transform test, document classification, KNN text, decision tree text, naive bayes, Lab 8, classify reviews as positive or negative, positive or negative, classify text, sentiment analysis, spam or not spam
-exam: Build a classifier to predict the sentiment of a review and evaluate it
+ask: Build a classifier to predict the sentiment of a review and evaluate it
 plain: Split the **documents** first. Learn the vocabulary from the **training** documents only, then apply the **same** vectoriser to the test documents with `transform`.
 ```python
 from sklearn.model_selection import train_test_split
@@ -517,7 +512,6 @@ print(classification_report(y_test, pred))
 note: There is no scaling step: TF-IDF rows are already length-normalised.
 mistake: `vec.fit_transform(docs_test)` -> **transform** only: refitting builds a different vocabulary, so the columns no longer match.
 mistake: Passing the whole DataFrame to the vectoriser -> pass the text column: `df["text"]`.
-md: I split the reviews 70/30 and converted them to TF-IDF vectors (English stop words removed) using a vocabulary learned from the training reviews only. A KNN classifier (k = 3) reaches **[96]%** test accuracy against a baseline of **[54]%**, and the confusion matrix shows only [6] of [150] test reviews misclassified (mostly negative reviews predicted as positive).
 see: text-classify-pipeline, text-classify-new, model-confusion, model-accuracy
 
 === text-classify-pipeline | Pipeline: vectoriser + classifier in one object
@@ -526,7 +520,7 @@ sub: Classification
 data: text
 level: Essential
 tags: text pipeline, Pipeline, make_pipeline, vectoriser classifier pipeline, CountVectorizer TfidfTransformer KNeighborsClassifier, fit and predict on raw text, cross validation on text, leakage free
-exam: Use a pipeline to evaluate the text classifier with cross-validation
+ask: Use a pipeline to evaluate the text classifier with cross-validation
 plain: A `Pipeline` chains the vectoriser and the classifier. `fit` learns vocabulary + model from the **raw training text**; `predict` takes **raw text** and does everything. In cross-validation the vocabulary is rebuilt inside every fold, so nothing leaks.
 ```python
 from sklearn.pipeline import Pipeline
@@ -554,7 +548,7 @@ topic: text
 sub: Classification
 data: text
 tags: predict new review, classify a new sentence, predict sentiment of text, new document, apply model to new text, transform new documents
-exam: Predict the sentiment of these two new reviews
+ask: Predict the sentiment of these two new reviews
 plain: A new document must go through the **same** vectoriser (`transform`, not `fit_transform`) and be given as a **list**.
 ```python
 from sklearn.feature_extraction.text import TfidfVectorizer
@@ -581,7 +575,7 @@ topic: text
 sub: Classification
 data: text
 tags: important words, feature importance text, decision tree on text, tree rules text, which terms matter, interpret text classifier, export_text words
-exam: Which terms are most important for predicting sentiment?
+ask: Which terms are most important for predicting sentiment?
 plain: A decision tree trained on the document-term matrix tells you which **terms** it used. The feature names are the vocabulary.
 ```python
 from sklearn.feature_extraction.text import CountVectorizer
@@ -604,7 +598,7 @@ sub: Preprocessing
 data: text
 level: Essential
 tags: choose preprocessing, compare preprocessing, effect of stop words on accuracy, effect of min_df, which options are best, text experiments, tune vectorizer, compare vectorisers, preprocessing choices, justify
-exam: Investigate how preprocessing choices affect classifier accuracy
+ask: Investigate how preprocessing choices affect classifier accuracy
 plain: Try each option, score with the **same** model and the **same** cross-validation, and put the results in a table. Keep the simplest setting that is clearly good.
 ```python
 from sklearn.pipeline import make_pipeline
@@ -660,7 +654,7 @@ topic: text
 sub: Document-term matrix
 data: text
 tags: sparse matrix, sparsity, mostly zeros, percentage of zeros, scipy sparse, memory, nnz, density, why so many zeros, reduce sparsity
-exam: What is sparsity and how can it be reduced?
+ask: What is sparsity and how can it be reduced?
 plain: In a document-term matrix most cells are 0 because each document uses a small part of the vocabulary. **Sparsity** = the share of zero cells. The matrix is stored in a **sparse format** (only non-zero values kept). Preprocessing (stop words, `min_df`, stemming) reduces the number of columns and so the sparsity.
 ```python
 from sklearn.feature_extraction.text import CountVectorizer
@@ -679,7 +673,7 @@ topic: text
 sub: Exploring text
 data: text
 tags: review length, number of words, number of characters, text length, word count per document, str.len, str.split, longest review, average length by class
-exam: Compare the length of positive and negative reviews
+ask: Compare the length of positive and negative reviews
 plain: Two quick numeric features from a text column.
 ```python
 df2 = df.copy()
@@ -697,7 +691,7 @@ sub: Writing it up
 data: none
 kind: guide
 tags: text problems, limitations of bag of words, word order lost, sarcasm, negation, spelling mistakes, synonyms, high dimensional, sparse, vocabulary growth, why text is hard, limitations
-exam: Discuss limitations of the document-term matrix approach
+ask: Discuss limitations of the document-term matrix approach
 plain: Good short points for a "discuss limitations" answer:
 - **Word order is lost** ("not good" looks like "good" and "not"); n-grams help a little.
 - **Negation and sarcasm** are missed.
@@ -705,28 +699,14 @@ plain: Good short points for a "discuss limitations" answer:
 - **High-dimensional and sparse:** thousands of columns, mostly zeros, which hurts distance-based methods like KNN.
 - **Vocabulary depends on the training set:** new words in new documents are ignored.
 - **Preprocessing choices** (stop words, stemming) change the result and need testing.
-md: The bag-of-words representation ignores word order, so negation ("not good") and context are lost, and the matrix is high-dimensional and sparse. Words not seen in training are ignored at prediction time. Results also depend on preprocessing choices such as the stop-word list and `min_df`.
 see: text-sparse, text-ngrams, text-preprocess-choose
-
-=== text-interpret | Writing about text results (templates)
-topic: text
-sub: Writing it up
-data: none
-level: Essential
-kind: guide
-tags: markdown text mining, explain text results, describe document term matrix, discuss vocabulary, interpret text classifier, what to write for text task
-exam: Briefly explain your approach and results
-plain: Say what you built, the size of the matrix, the preprocessing, the accuracy against a baseline and one limitation.
-md: **Approach.** I converted the [500] reviews into a document-term matrix with `TfidfVectorizer` (English stop words removed, `min_df` = [5]), giving [500] rows and [54] terms. The data were split 70/30 and a [KNN, k = 3] classifier was trained on the training part.
-md: **Result.** Test accuracy was **[96]%** against a baseline of **[54]%** for always predicting "positive". The most informative terms were [great, amazing, fantastic, terrible]. **Limitation:** bag of words ignores word order and negation, and only one split was used.
-see: text-classify, text-problems, tpl-markdown-answers
 
 === text-plot-top-words | Plot the most frequent words (bar chart)
 topic: text
 sub: Exploring text
 data: text
 tags: plot top words, bar chart of words, frequency plot, word frequencies chart, visualise vocabulary, most frequent terms bar
-exam: Plot the 10 most frequent terms
+ask: Plot the 10 most frequent terms
 plain: Sum the columns of the document-term matrix, sort, and draw a horizontal bar chart (long labels read better sideways).
 ```python
 from sklearn.feature_extraction.text import CountVectorizer

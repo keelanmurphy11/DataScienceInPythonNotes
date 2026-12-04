@@ -1,0 +1,89 @@
+=== recipe-group-plot | Group, cross-tabulate, derive and plot: three common patterns (templates)
+topic: group
+sub: Workflow
+data: cleandt
+level: Essential
+kind: recipe
+tags: exploration recipe, group and plot, feature exploration, explore relationship between two columns, total by category plot, top 10 then crosstab, derive new feature age, hist of age, relationship categorical, template
+ask: Plot how the total sale amount relates to region; Investigate the relationship between model and transmission; Derive a new feature and plot it
+plain: Three patterns that come up constantly, each as a fully labelled, runnable template (practice data in `df`).
+plain: **1. "Total of X by category"** is `groupby` + `sum` + bar chart. **2. "Relationship between two categories"** is top-N filter + `crosstab` with `normalize="index"` + stacked bars. **3. "Derive a new column and plot it"** is a new column + a histogram + a Markdown paragraph.
+```python
+# 1. total sale amount by region
+totals = df.groupby("region")["sale_amount"].sum().sort_values(ascending=False)
+totals.plot(kind="bar", figsize=(6, 4), rot=0, color="teal")
+plt.title("Total sale amount by region")
+plt.xlabel("Region")
+plt.ylabel("Total sale amount (EUR)")
+plt.show()
+print(totals)
+```
+```python
+# 2. relationship between model and transmission for the 10 most-sold models
+top10 = df["model"].value_counts().head(10).index
+sub = df[df["model"].isin(top10)]
+ct = pd.crosstab(sub["model"], sub["transmission"], normalize="index")
+ct.plot(kind="bar", stacked=True, figsize=(8, 4.5))
+plt.title("Transmission mix for the 10 most-sold models")
+plt.xlabel("Model")
+plt.ylabel("Share of sales")
+plt.legend(title="Transmission", loc="upper left", bbox_to_anchor=(1, 1))
+plt.tight_layout()
+plt.show()
+ct.round(2)
+```
+```python
+# 3. derive age at sale, plot it, summarise it
+df["age"] = df["date"].dt.year - df["year"]
+df["age"].plot(kind="hist", bins=15, figsize=(6, 4), color="green", rwidth=0.9)
+plt.title("Age of cars at time of sale")
+plt.xlabel("Age at sale (years)")
+plt.ylabel("Number of cars")
+plt.show()
+print((df["age"] < 0).sum(), "cars with negative age (should be 0)")
+df["age"].describe().round(1)
+```
+note: To describe a distribution in words, quote numbers from the output: the **median**, the share below a threshold (`(df["age"] <= 5).mean()`), the maximum.
+see: group-total-by-region, crosstab-percent, new-age-at-sale, plot-hist
+
+=== recipe-time-series | Time series workflow: filter, monthly counts per category, rolling average (templates)
+topic: time
+sub: Use cases
+data: cleandt
+level: Essential
+kind: recipe
+tags: time series recipe, time series workflow, filter then monthly counts, monthly number of sales per fuel type, rolling average template, single figure, three series, percentage retained, template
+ask: Filter to only include two regions; report the percentage of rows retained; monthly number of sales for each fuel type on a single figure; 3-month rolling average
+plain: Three steps as runnable templates (practice data in `df`, with `date` already a datetime). Use `"MS"` (month start) instead of `"ME"` if your pandas is older than 2.2 ([[start-version-notes]]).
+```python
+# 1. filter and report
+sub = df[df["region"].isin(["Leinster", "Munster"])]
+print(f"{len(sub) / len(df) * 100:.1f}% of rows retained ({len(sub)} of {len(df)})")
+print(sub["region"].value_counts())
+```
+```python
+# 2. monthly number of sales for each fuel type, all series on one figure
+monthly = (sub.groupby([pd.Grouper(key="date", freq="ME"), "fuel_type"])
+              .size().unstack("fuel_type", fill_value=0))
+monthly.plot(figsize=(8, 4.5), marker="o")
+plt.title("Monthly sales by fuel type")
+plt.xlabel("Month")
+plt.ylabel("Number of sales")
+plt.legend(title="Fuel type")
+plt.show()
+monthly.head()
+```
+```python
+# 3. 3-month rolling average of each series on one figure
+rolling = monthly.rolling(3).mean()
+rolling.plot(figsize=(8, 4.5), marker="o")
+plt.title("3-month rolling average of monthly sales")
+plt.xlabel("Month")
+plt.ylabel("Average number of sales")
+plt.legend(title="Fuel type")
+plt.show()
+rolling.head()
+```
+note: The first 2 rows of a 3-month rolling average are NaN because the window is not full yet; mention this if the plot starts later than the raw series.
+note: `unstack` turns the fuel types into columns, which is what makes `plot()` draw one line per fuel type.
+see: filter-isin, filter-retained, time-monthly-by-category, time-rolling, time-recipes-index

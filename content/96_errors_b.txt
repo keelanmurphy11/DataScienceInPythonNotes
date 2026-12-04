@@ -160,7 +160,7 @@ plain: The package is not installed in the environment your notebook uses. In a 
 ```python noexec
 %pip install scikit-learn
 ```
-note: In the exam, the course environment will already have what the labs used (pandas, matplotlib, scikit-learn). If a library the labs did not use is missing, avoid it rather than spend time installing.
+note: The course environment has what the labs used (pandas, matplotlib, scikit-learn). If another library is missing, avoid it rather than spend time installing.
 see: py-imports
 
 === err-filenotfound | FileNotFoundError: [Errno 2] No such file or directory

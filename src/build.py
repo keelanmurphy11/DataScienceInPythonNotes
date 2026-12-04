@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the DS in Python Notes site.
+"""Build the Data Science Notes site.
 
 content/*.txt  ->  parse entries  ->  run every code block against the practice data
 (so every output shown on the site is real)  ->  index.html (single file, no server needed).
@@ -21,25 +21,31 @@ from pygments.lexers import PythonLexer, TextLexer
 from pygments.formatters import HtmlFormatter
 
 # ---------------------------------------------------------------- topics
+SUB_ORDER = {
+    "time": ["Start here", "Dates basics", "Formats and parsing", "Date parts and arithmetic", "Time zones and calendars",
+             "Selecting by date", "Grouping by time", "Resampling", "Rolling and changes", "Reading time series",
+             "Analysis with dates", "Prediction with dates", "Plotting time series", "Use cases"],
+}
+
 TOPICS = [
-    ("start", "Start here", "The exam rules, a time plan, answer templates and the beginner basics everything else assumes."),
+    ("start", "Basics and quick lookup", "Habits that prevent most mistakes, the setup cell, version differences, a quick lookup by task and an index of every topic."),
     ("py", "Python basics", "Variables, strings, lists, dictionaries, loops, functions and files. Lecture 1."),
     ("load", "Load, save and file formats", "CSV and TSV, JSON, XML, pickle, downloading files. Lecture 3."),
     ("look", "Look at, select and filter data", "Inspect a DataFrame, pick columns and rows, filter, sort, add columns, summary statistics. Lectures 5 and 6."),
     ("prep", "Clean and prepare data", "Missing values, duplicates, data types, irregular categories, outliers, binning, scaling, encoding. Lecture 4."),
     ("group", "Count, group and combine", "value_counts, groupby, crosstab, pivot tables, merge and concat. Lectures 5 and 6."),
-    ("time", "Dates and time series", "Parse dates, resample, rolling averages, shifts and changes, several series. Lecture 11."),
+    ("time", "Dates and time series", "Date types and formats, parsing, the .dt accessor, durations, offsets, time zones, resample, rolling and cumulative values, gaps, seasonality and plotting. Lecture 11."),
     ("plot", "Plotting", "Choose the chart, draw it, label it, read it. Lecture 7."),
     ("model", "Modelling and evaluation", "Correlation, regression, KNN, decision trees, train/test, metrics, cross-validation. Lectures 8 and 9."),
     ("text", "Text mining", "Tokens, document-term matrix, TF-IDF, similarity, text classification. Lecture 10."),
     ("concepts", "Data science concepts", "Definitions and short-answer material. Lecture 2."),
     ("err", "Errors and warnings", "Look up an error message: what it means and how to fix it."),
-    ("exam", "Exam walkthroughs", "The sample exam solved step by step, plus mock tasks, with real output."),
+    ("worked", "Worked practice questions", "Practice questions with complete worked answers and real output, including two multi-task projects."),
 ]
 TOPIC_IDS = [t[0] for t in TOPICS]
 
 # ---------------------------------------------------------------- parsing
-KEYS = {"topic", "sub", "data", "tags", "exam", "err", "plain", "note", "mistake", "md", "see", "trouble", "level", "step", "kind", "chain"}
+KEYS = {"topic", "sub", "data", "tags", "ask", "err", "plain", "note", "mistake", "see", "trouble", "level", "step", "kind", "chain"}
 
 
 def parse_file(path):
@@ -435,9 +441,6 @@ def build_entry(e, report):
                 for fg in (r["figs"] if r else [])[:1]:
                     first_snip += f'<div class="fig"><img alt="" loading="lazy" src="{fg}"></div>'
     sections = []
-    if f.get("exam"):
-        phrases = [p.strip() for x in f["exam"] for p in x.split(";") if p.strip()]
-        sections.append('<div class="examq"><span class="lab">The exam might say</span>' + "".join(f"<q>{inline(p)}</q>" for p in phrases) + "</div>")
     if f.get("plain"):
         sections.append('<div class="plain"><span class="lab">In plain English</span>' + fmt("\n\n".join(f["plain"])) + "</div>")
     sections.append('<div class="code-area">' + "".join(body) + "</div>")
@@ -449,19 +452,17 @@ def build_entry(e, report):
             bad, _, good = mk.partition(" -> ")
             rows.append(f"<tr><td>{inline(bad.strip())}</td><td>{inline(good.strip())}</td></tr>")
         sections.append('<div class="mistakes"><span class="lab">Common mistakes</span><table><thead><tr><th>If you wrote or saw</th><th>Do this instead</th></tr></thead><tbody>' + "".join(rows) + "</tbody></table></div>")
-    if f.get("md"):
-        sections.append('<div class="mdtpl"><span class="lab">Say it in a Markdown cell</span><button class="copy" type="button" aria-label="Copy text">Copy</button>' + "".join(f"<blockquote>{inline(m)}</blockquote>" for m in f["md"]) + "</div>")
     see = [s.strip() for x in f.get("see", []) for s in x.split(",") if s.strip()]
     for s in see:
         LINKS_SEEN.append(s)
     tags = [t.strip() for x in f.get("tags", []) for t in x.split(",") if t.strip()]
-    exam = [p.strip() for x in f.get("exam", []) for p in x.split(";") if p.strip()]
+    asks = [p.strip() for x in f.get("ask", []) for p in x.split(";") if p.strip()]
     err = [p.strip() for x in f.get("err", []) for p in x.split(";") if p.strip()]
     plain_txt = strip_md(" ".join(f.get("plain", [])))
     extra = strip_md(" ".join(f.get("note", []) + [m.replace(" -> ", " ") for m in f.get("mistake", [])] + [it[1] for it in e["items"] if it[0] == "step"]))
     return {
         "id": e["id"], "t": e["title"], "tp": topic, "sub": one("sub"),
-        "tags": tags, "ex": exam, "er": err, "pl": plain_txt, "xt": extra,
+        "tags": tags, "ex": asks, "er": err, "pl": plain_txt, "xt": extra,
         "fn": extract_funcs(codes), "tr": one("trouble") == "yes", "lv": one("level"),
         "see": see, "html": "".join(sections), "snip": first_snip, "nc": n_code,
         "kind": one("kind", "entry"),
@@ -590,13 +591,19 @@ def main():
         b["html"] = re.sub(r"@@([a-z0-9-]+)@@", lambda m: html.escape(title_of.get(m.group(1), m.group(1))), b["html"])
     # order: by topic order, then file order (already)
     order = {t: i for i, t in enumerate(TOPIC_IDS)}
-    built.sort(key=lambda b: order[b["tp"]])
+    sub_rank = {}
+    for b in built:   # sub-sections keep the order of SUB_ORDER, otherwise the order they first appear in
+        lst = SUB_ORDER.get(b["tp"], [])
+        seen = sub_rank.setdefault(b["tp"], {s: i for i, s in enumerate(lst)})
+        if b["sub"] not in seen:
+            seen[b["sub"]] = len(seen)
+    built.sort(key=lambda b: (order[b["tp"]], sub_rank[b["tp"]][b["sub"]]))
     counts = {t[0]: sum(1 for b in built if b["tp"] == t[0]) for t in TOPICS}
     home = {}
     hp = CONTENT / "_home.json"
     if hp.exists():
         home = json.loads(hp.read_text())
-        for w in home.get("wording", []):
+        for w in home.get("jobs", []):
             if w[1] not in idset:
                 report.append(f"BROKEN HOME LINK -> {w[1]}")
         for w in home.get("newbie", []):
@@ -619,8 +626,8 @@ def main():
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Search-first open-book notes for Data Science in Python: pandas, plotting, time series, modelling, text mining and error messages, with real examples and output.">
-<title>DS in Python Notes</title>
+<meta name="description" content="Search-first notes for data science in Python: pandas, plotting, time series, modelling, text mining and error messages, with real examples and output.">
+<title>Data Science Notes</title>
 <style>
 {css}
 </style>
@@ -635,7 +642,7 @@ def main():
 </html>
 """
     (ROOT / "index.html").write_text(full, encoding="utf-8")
-    frag = f"""<title>DS in Python Notes</title>
+    frag = f"""<title>Data Science Notes</title>
 <style>
 {css}
 </style>

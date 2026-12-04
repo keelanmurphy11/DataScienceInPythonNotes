@@ -3,30 +3,25 @@ from playwright.sync_api import sync_playwright
 
 # (query, [acceptable ids]) -- a hit if ANY acceptable id is in the top 3
 Q = [
-# ---- exam wording
+# ---- question wording
 ("Report the percentage of rows with missing values", ["missing-pct-rows"]),
 ("percentage of rows with missing values and remove them", ["missing-pct-rows", "missing-drop"]),
 ("Examine the extent to which there are features with irregular cardinality", ["card-what", "card-find"]),
 ("report the number of unique values before and after cleaning", ["card-before-after"]),
 ("Derive a new feature giving the age of each car at the time of sale", ["new-age-at-sale"]),
 ("Plot how the total sale amount relates to the region", ["group-total-by-region", "plot-bar"]),
-("Investigate the relationship between the model and the transmission", ["crosstab-percent", "crosstab-basic", "crosstab-plot", "exam-recipe-task2"]),
-("Restrict your analysis to the 10 most frequently sold models", ["freq-topn", "exam-recipe-task2"]),
+("Investigate the relationship between the model and the transmission", ["crosstab-percent", "crosstab-basic", "crosstab-plot"]),
+("Restrict your analysis to the 10 most frequently sold models", ["freq-topn"]),
 ("Filter the dataset to only include cars sold in either Leinster or Munster", ["filter-isin"]),
 ("report the percentage of rows retained in the filtered dataset", ["filter-retained"]),
 ("monthly number of sales for each fuel type", ["time-monthly-by-category"]),
 ("Visualise all three time series on a single figure", ["time-plot-multi"]),
 ("calculate a 3-month rolling average for each fuel type", ["time-rolling", "time-rolling-plot"]),
 ("briefly discuss the patterns in the time series", ["time-describe"]),
-("Briefly discuss the trends in a Markdown cell", ["tpl-markdown-answers"]),
 ("Download and load the dataset tab-separated", ["load-tsv", "load-url"]),
 ("load csv from a url", ["load-url"]),
-("Create a plot illustrating the age of the cars", ["plot-hist", "exam-recipe-task2"]),
+("Create a plot illustrating the age of the cars", ["plot-hist"]),
 ("which month had the most sales", ["time-peak", "walk-s2-e9"]),
-("sample exam", ["exam-sample-overview"]),
-("what do I do in the exam", ["exam-day-plan"]),
-("exam time plan", ["exam-day-plan"]),
-("what should I write in markdown", ["tpl-markdown-answers"]),
 # ---- plain language: missing
 ("remove missing values", ["missing-drop"]),
 ("drop rows with NaN", ["missing-drop"]),
@@ -149,7 +144,6 @@ Q = [
 ("two y axes", ["plot-secondary-axis"]),
 ("heatmap", ["plot-heatmap"]),
 ("save figure to file", ["plot-savefig"]),
-("how to describe a plot", ["plot-interpret"]),
 ("legend outside the plot", ["plot-fixes", "plot-labels"]),
 # ---- modelling
 ("correlation between two columns", ["model-corr"]),
@@ -172,7 +166,7 @@ Q = [
 ("imbalanced classes", ["model-imbalance"]),
 ("which model should I use", ["model-which", "model-overview"]),
 ("what are X and y", ["model-xy"]),
-("interpret the coefficient", ["model-interpret", "model-linear"]),
+("interpret the coefficient", ["model-linear"]),
 # ---- text
 ("document term matrix", ["text-what-is-dtm", "text-dtm-view"]),
 ("CountVectorizer", ["text-countvectorizer"]),
@@ -281,9 +275,9 @@ Q = [
 ("normalise data", ["scale-minmax", "scale-standard"]),
 # ---- practice sets
 ("practice set 1 exercise 3", ["walk-s1-e3"]),
-("mock A task 3", ["walk-mock-a-task3"]),
-("mock B task 1", ["walk-mock-b-task1"]),
-("set 4 time series exercise", ["walk-s4-e1", "walk-s4-e2", "walk-s4-e3"]),
+("project A task 3", ["walk-proj-a-task3"]),
+("project B task 1", ["walk-proj-b-task1"]),
+("set 4 time series exercise", ["walk-s4-e1", "walk-s4-e2", "walk-s4-e3", "walk-s4-e4", "walk-s4-e5", "walk-s4-setup"]),
 ]
 
 if __name__ == "__main__":

@@ -1,5 +1,5 @@
 === walk-s1-setup | Set 1 set-up cell: imports and the data folder (Data preparation)
-topic: exam
+topic: worked
 sub: Practice Set 1: Data preparation
 data: none
 chain: set1
@@ -13,7 +13,7 @@ DATA = "../data"
 see: clean-pipeline
 
 === walk-s1-e1 | Set 1, Exercise 1: Load cars_practice.tsv into df (it is tab-separated; parse the date column as dates)
-topic: exam
+topic: worked
 sub: Practice Set 1: Data preparation
 data: none
 chain: set1
@@ -30,7 +30,7 @@ df.head()
 see: clean-pipeline
 
 === walk-s1-e2 | Set 1, Exercise 2: Count the missing values in each column
-topic: exam
+topic: worked
 sub: Practice Set 1: Data preparation
 data: none
 chain: set1
@@ -49,7 +49,7 @@ print(f"{len(df)} rows remain (dropped {n_before - len(df)})")
 see: clean-pipeline
 
 === walk-s1-e3 | Set 1, Exercise 3: Look at df.dtypes again. year, mileage and sale_amount should be whole numbers but are not
-topic: exam
+topic: worked
 sub: Practice Set 1: Data preparation
 data: none
 chain: set1
@@ -68,7 +68,7 @@ print(df[["year", "mileage", "sale_amount"]].dtypes)
 see: clean-pipeline
 
 === walk-s1-e4 | Set 1, Exercise 4: For each categorical column (make, model, transmission, fuel_type, region) print the number of...
-topic: exam
+topic: worked
 sub: Practice Set 1: Data preparation
 data: none
 chain: set1
@@ -88,7 +88,7 @@ for c in cat_cols:
 see: clean-pipeline
 
 === walk-s1-e5 | Set 1, Exercise 5: Clean transmission, fuel_type and region: strip spaces, lowercase, then map every variant to its...
-topic: exam
+topic: worked
 sub: Practice Set 1: Data preparation
 data: none
 chain: set1
@@ -121,7 +121,7 @@ for c, m in maps.items():
 see: clean-pipeline
 
 === walk-s1-e6 | Set 1, Exercise 6: Clean make and model the same way. Confirm with value_counts() that the counts look sensible...
-topic: exam
+topic: worked
 sub: Practice Set 1: Data preparation
 data: none
 chain: set1
@@ -152,7 +152,7 @@ df["model"].value_counts()
 see: clean-pipeline
 
 === walk-s1-e7 | Set 1, Exercise 7: Duplicates. Build the small frame below, then (a) flag exact duplicates, (b) drop them, and (c)...
-topic: exam
+topic: worked
 sub: Practice Set 1: Data preparation
 data: none
 chain: set1
@@ -180,7 +180,7 @@ print(small.drop_duplicates(subset=["country", "region"]))  # (c) near duplicate
 see: clean-pipeline
 
 === walk-s1-e8 | Set 1, Exercise 8: Filling instead of dropping. Reload the raw file into raw
-topic: exam
+topic: worked
 sub: Practice Set 1: Data preparation
 data: none
 chain: set1
@@ -204,7 +204,7 @@ comparison
 see: clean-pipeline
 
 === walk-s1-e9 | Set 1, Exercise 9: Stretch. Write a function clean_categorical(series, mapping) that strips, lowercases and maps a...
-topic: exam
+topic: worked
 sub: Practice Set 1: Data preparation
 data: none
 chain: set1
@@ -229,7 +229,7 @@ clean_categorical(raw["fuel_type"], maps["fuel_type"]).value_counts()
 see: clean-pipeline
 
 === walk-s1-e10 | Set 1, Exercise 10: Export the cleaned df to cars_my_clean.tsv (tab-separated, no index column)
-topic: exam
+topic: worked
 sub: Practice Set 1: Data preparation
 data: none
 chain: set1
@@ -244,7 +244,7 @@ print(open("cars_my_clean.tsv").read()[:300])
 see: clean-pipeline
 
 === walk-s2-setup | Set 2 set-up cell: imports and the data folder (Feature exploration)
-topic: exam
+topic: worked
 sub: Practice Set 2: Feature exploration
 data: none
 chain: set2
@@ -260,7 +260,7 @@ df.head()
 see: group-mean-by
 
 === walk-s2-e1 | Set 2, Exercise 1: Produce one table with the number of sales, the total sale amount and the average sale amount for...
-topic: exam
+topic: worked
 sub: Practice Set 2: Feature exploration
 data: none
 chain: set2
@@ -275,7 +275,7 @@ by_region.sort_values("sum", ascending=False)
 see: group-mean-by
 
 === walk-s2-e2 | Set 2, Exercise 2: Which fuel type has the highest average sale amount?
-topic: exam
+topic: worked
 sub: Practice Set 2: Feature exploration
 data: none
 chain: set2
@@ -291,7 +291,7 @@ print("Highest average price:", avg.idxmax())
 see: group-mean-by
 
 === walk-s2-e3 | Set 2, Exercise 3: List the 10 most-sold models with their counts, and work out what share of all sales they make up
-topic: exam
+topic: worked
 sub: Practice Set 2: Feature exploration
 data: none
 chain: set2
@@ -307,7 +307,7 @@ print(f"Top 10 models = {top10.sum() / len(df) * 100:.1f}% of all sales")
 see: group-mean-by
 
 === walk-s2-e4 | Set 2, Exercise 4: Cross-tabulate model against transmission for the 10 most-sold models (sample Task 2b)
-topic: exam
+topic: worked
 sub: Practice Set 2: Feature exploration
 data: none
 chain: set2
@@ -327,7 +327,7 @@ print("Most often automatic:", props["Automatic"].idxmax())
 see: group-mean-by
 
 === walk-s2-e5 | Set 2, Exercise 5: Derive age, the age of each car in years at the time of sale (sample Task 2c)
-topic: exam
+topic: worked
 sub: Practice Set 2: Feature exploration
 data: none
 chain: set2
@@ -343,7 +343,7 @@ df.groupby("age")["sale_amount"].mean().round(0)
 see: group-mean-by
 
 === walk-s2-e6 | Set 2, Exercise 6: Bin age into the bands 0-2, 3-5, 6-10 and 11+ with pd.cut
-topic: exam
+topic: worked
 sub: Practice Set 2: Feature exploration
 data: none
 chain: set2
@@ -360,7 +360,7 @@ pd.crosstab(df["age_band"], df["fuel_type"])
 see: group-mean-by
 
 === walk-s2-e7 | Set 2, Exercise 7: How many automatic cars under 5 years old with under 40,000 km were sold, and what was their...
-topic: exam
+topic: worked
 sub: Practice Set 2: Feature exploration
 data: none
 chain: set2
@@ -376,7 +376,7 @@ print(f"{mask.sum()} cars, average price {df.loc[mask, 'sale_amount'].mean():,.0
 see: group-mean-by
 
 === walk-s2-e8 | Set 2, Exercise 8: List the top 5 makes by average sale amount, counting only makes with at least 50 sales
-topic: exam
+topic: worked
 sub: Practice Set 2: Feature exploration
 data: none
 chain: set2
@@ -392,7 +392,7 @@ g.sort_values("mean", ascending=False).head(5).round(0)
 see: group-mean-by
 
 === walk-s2-e9 | Set 2, Exercise 9: Stretch. Which month had the most sales?
-topic: exam
+topic: worked
 sub: Practice Set 2: Feature exploration
 data: none
 chain: set2
@@ -408,7 +408,7 @@ print("Busiest month number:", months.idxmax())
 see: group-mean-by
 
 === walk-s3-setup | Set 3 set-up cell: imports and the data folder (Plotting)
-topic: exam
+topic: worked
 sub: Practice Set 3: Plotting
 data: none
 chain: set3
@@ -427,7 +427,7 @@ df.head()
 see: plot-choose
 
 === walk-s3-e1 | Set 3, Exercise 1: Sample Task 2a. Plot how the total sale amount relates to region: a bar chart, sorted largest...
-topic: exam
+topic: worked
 sub: Practice Set 3: Plotting
 data: none
 chain: set3
@@ -446,7 +446,7 @@ plt.show()
 see: plot-choose
 
 === walk-s3-e2 | Set 3, Exercise 2: Redraw exercise 1 as a horizontal bar chart
-topic: exam
+topic: worked
 sub: Practice Set 3: Plotting
 data: none
 chain: set3
@@ -477,7 +477,7 @@ plt.show()
 see: plot-choose
 
 === walk-s3-e3 | Set 3, Exercise 3: Sample Task 2b. Stacked bar chart of transmission for each of the 10 most-sold models
-topic: exam
+topic: worked
 sub: Practice Set 3: Plotting
 data: none
 chain: set3
@@ -512,7 +512,7 @@ plt.show()
 see: plot-choose
 
 === walk-s3-e4 | Set 3, Exercise 4: A grouped (not stacked) bar chart of the number of sales for each fuel type in each region
-topic: exam
+topic: worked
 sub: Practice Set 3: Plotting
 data: none
 chain: set3
@@ -532,7 +532,7 @@ plt.show()
 see: plot-choose
 
 === walk-s3-e5 | Set 3, Exercise 5: Sample Task 2c. Histogram of car age at sale with 15 bins
-topic: exam
+topic: worked
 sub: Practice Set 3: Plotting
 data: none
 chain: set3
@@ -552,7 +552,7 @@ for bins in (15, 5, 40):
 see: plot-choose
 
 === walk-s3-e6 | Set 3, Exercise 6: Scatter plot of mileage (x) against sale_amount (y)
-topic: exam
+topic: worked
 sub: Practice Set 3: Plotting
 data: none
 chain: set3
@@ -573,7 +573,7 @@ print(df[["mileage", "sale_amount"]].corr().round(3))
 see: plot-choose
 
 === walk-s3-e7 | Set 3, Exercise 7: Pie chart of the share of sales by fuel type, with percentages
-topic: exam
+topic: worked
 sub: Practice Set 3: Plotting
 data: none
 chain: set3
@@ -591,7 +591,7 @@ plt.show()
 see: plot-choose
 
 === walk-s3-e8 | Set 3, Exercise 8: Write the three-sentence Markdown interpretation of the age histogram from exercise 5: what it...
-topic: exam
+topic: worked
 sub: Practice Set 3: Plotting
 data: none
 chain: set3
@@ -599,11 +599,10 @@ kind: walkthrough
 tags: practice set 3, set 3, session 3, plotting, walkthrough, model answer, solution, practice exercise, exercise 8
 plain: **Question (Practice Set 3, Exercise 8).** Write the three-sentence Markdown interpretation of the age histogram from exercise 5: what it shows (with a number), the notable detail, and a cautious reason or limitation. Use `df["age"].describe()` to get your numbers.
 - This uses the variables from the earlier exercises of Set 3, so run those cells first.
-md: The cars sold are mostly young: the median age at sale is 3 years and about 71% are 5 years old or younger. The distribution is right-skewed, with a long thin tail of older cars up to 18 years, but only about 8% are 10 years or older. This may reflect dealer stock being dominated by recent trade-ins, but the data holds no stock or trade-in information, so we cannot tell whether old cars are rare in the market or just less often sold through these dealerships.
 see: plot-choose
 
 === walk-s3-e9 | Set 3, Exercise 9: Stretch. Save the age histogram as age.png at 300 dpi
-topic: exam
+topic: worked
 sub: Practice Set 3: Plotting
 data: none
 chain: set3
@@ -622,7 +621,7 @@ plt.show()
 see: plot-choose
 
 === walk-s4-setup | Set 4 set-up cell: imports and the data folder (Time series analysis)
-topic: exam
+topic: worked
 sub: Practice Set 4: Time series analysis
 data: none
 chain: set4
@@ -640,7 +639,7 @@ df.dtypes
 see: time-resample
 
 === walk-s4-e1 | Set 4, Exercise 1: Report the first and last sale dates and how many calendar months the data covers
-topic: exam
+topic: worked
 sub: Practice Set 4: Time series analysis
 data: none
 chain: set4
@@ -656,7 +655,7 @@ print("Months covered:", df["date"].dt.to_period("M").nunique())
 see: time-resample
 
 === walk-s4-e2 | Set 4, Exercise 2: Sample Task 3a. Keep only cars sold in Leinster or Munster
-topic: exam
+topic: worked
 sub: Practice Set 4: Time series analysis
 data: none
 chain: set4
@@ -672,7 +671,7 @@ print(sub["region"].value_counts())
 see: time-resample
 
 === walk-s4-e3 | Set 4, Exercise 3: Sample Task 3b (data). Build monthly: a DataFrame with one row per month and one column per fuel...
-topic: exam
+topic: worked
 sub: Practice Set 4: Time series analysis
 data: none
 chain: set4
@@ -695,7 +694,7 @@ monthly
 see: time-resample
 
 === walk-s4-e4 | Set 4, Exercise 4: Sample Task 3b (plot). Plot the three monthly series on one figure, fully labelled
-topic: exam
+topic: worked
 sub: Practice Set 4: Time series analysis
 data: none
 chain: set4
@@ -715,7 +714,7 @@ plt.show()
 see: time-resample
 
 === walk-s4-e5 | Set 4, Exercise 5: Sample Task 3c. Compute the 3-month rolling average of each series and plot all three together
-topic: exam
+topic: worked
 sub: Practice Set 4: Time series analysis
 data: none
 chain: set4
@@ -745,7 +744,7 @@ plt.show()
 see: time-resample
 
 === walk-s4-e6 | Set 4, Exercise 6: Write the Markdown discussion for exercises 4 and 5: the trend, any seasonality, and anything...
-topic: exam
+topic: worked
 sub: Practice Set 4: Time series analysis
 data: none
 chain: set4
@@ -753,11 +752,10 @@ kind: walkthrough
 tags: practice set 4, set 4, session 4, time series analysis, walkthrough, model answer, solution, practice exercise, exercise 6
 plain: **Question (Practice Set 4, Exercise 6).** Write the Markdown discussion for exercises 4 and 5: the trend, any seasonality, and anything unusual. Use numbers from your own `monthly` table.
 - This uses the variables from the earlier exercises of Set 4, so run those cells first.
-md: Total monthly sales are strongly seasonal, with peaks in January (434 sales) and July (388) and a trough around April to June and again in December (161). The fuel mix shifts across the year: diesel falls from 179 sales in January to 46 in December, while hybrid sales rise from 59 to a peak of 73 in August and overtake diesel from September, and petrol stays the largest category but follows the same seasonal peaks. The January and July peaks could reflect new-plate registration periods, which is a hypothesis the data cannot confirm. The 3-month rolling average softens these spikes and makes the diesel decline and hybrid rise easier to see, but it also hides that the July peak is a one-month event.
 see: time-resample
 
 === walk-s4-e7 | Set 4, Exercise 7: Resample the total monthly sale amount (all regions, not counts) and plot it as a bar chart
-topic: exam
+topic: worked
 sub: Practice Set 4: Time series analysis
 data: none
 chain: set4
@@ -780,7 +778,7 @@ print(amount.resample("QE").sum())
 see: time-resample
 
 === walk-s4-e8 | Set 4, Exercise 8: Lab 9 style. Load stock_alpha.csv and stock_beta.csv (dates are day/month/year, date as index)
-topic: exam
+topic: worked
 sub: Practice Set 4: Time series analysis
 data: none
 chain: set4
@@ -810,7 +808,7 @@ plt.show()
 see: time-resample
 
 === walk-s4-e9 | Set 4, Exercise 9: Stretch. Use .diff() on the hybrid column of monthly to find the month with the largest...
-topic: exam
+topic: worked
 sub: Practice Set 4: Time series analysis
 data: none
 chain: set4
@@ -825,33 +823,33 @@ print("Largest rise:", change.idxmax().strftime("%B"), "(+%d sales)" % change.ma
 ```
 see: time-resample
 
-=== walk-mock-a-setup | Mock A set-up cell: imports
-topic: exam
-sub: Practice Set 5: Mock exam A: the sample exam
+=== walk-proj-a-setup | Project A set-up cell: imports
+topic: worked
+sub: Practice Set 5: Worked project A: car sales
 data: none
 chain: set5
 kind: walkthrough
-tags: mock A, mock exam A, practice set 5, walkthrough, imports, set up, first cell
-plain: Run this first: the imports used by every task of **Mock exam A**.
+tags: project A, worked project A, practice set 5, walkthrough, imports, set up, first cell
+plain: Run this first: the imports used by every task of **Worked project A**.
 ```python
 import pandas as pd
 import matplotlib.pyplot as plt
 %matplotlib inline
 ```
-see: exam-day-plan
+see: start-quick-lookup
 
-=== walk-mock-a-task1 | Mock A, Task 1: Data Preparation (full solution)
-topic: exam
-sub: Practice Set 5: Mock exam A: the sample exam
+=== walk-proj-a-task1 | Project A, Task 1: Data Preparation (full solution)
+topic: worked
+sub: Practice Set 5: Worked project A: car sales
 data: none
 chain: set5
 kind: walkthrough
-tags: mock A, mock exam A, task 1, practice set 5, walkthrough, full solution, model answer, sample exam, real exam paper, cars.tsv
+tags: project A, worked project A, task 1, practice set 5, walkthrough, full solution, model answer, car sales project, cars.tsv
 plain: **Task 1: Data Preparation.** The question, then a complete worked solution you can adapt.
 a) Download and load the car sales dataset (tab-separated) from `http://mlg.ucd.ie/modules/python/sample/cars.tsv`. b) Report the percentage of rows with missing values and remove these rows from the dataset. c) Examine the extent to which there are features with irregular cardinality in the data. Apply appropriate preprocessing steps to address this issue. For each affected feature, report the number of unique values before and after cleaning.
 step: Task 1a to 1c (load, missing values, cardinality). Write your answer under the heading above and add a short Markdown explanation.
 ```python
-# 1a. Load (the synthetic stand-in; for the real exam use the URL)
+# 1a. Load (the local copy; use the URL to load from the web)
 df = pd.read_csv("../data/cars_practice.tsv", sep="\t", parse_dates=["date"])
 print(df.shape)
 
@@ -889,16 +887,15 @@ for col, m in maps.items():
 summary = pd.DataFrame({"unique before": before, "unique after": df[cat_cols].nunique()})
 summary
 ```
-md: About 6.5% of rows had at least one missing value and were dropped. The numeric columns `year`, `mileage` and `sale_amount` had loaded with missing values, so I converted them back to integers after the drop. Five categorical columns had irregular cardinality (extra labels caused by case, trailing spaces and misspellings). I stripped whitespace, lower-cased, mapped each variant to a single spelling, and the table shows the unique counts before and after. I checked the cleaned lists of distinct values by eye.
-see: exam-day-plan
+see: start-quick-lookup
 
-=== walk-mock-a-task2 | Mock A, Task 2: Feature Exploration (full solution)
-topic: exam
-sub: Practice Set 5: Mock exam A: the sample exam
+=== walk-proj-a-task2 | Project A, Task 2: Feature Exploration (full solution)
+topic: worked
+sub: Practice Set 5: Worked project A: car sales
 data: none
 chain: set5
 kind: walkthrough
-tags: mock A, mock exam A, task 2, practice set 5, walkthrough, full solution, model answer, sample exam, real exam paper, cars.tsv
+tags: project A, worked project A, task 2, practice set 5, walkthrough, full solution, model answer, car sales project, cars.tsv
 plain: **Task 2: Feature Exploration.** The question, then a complete worked solution you can adapt.
 a) Produce a plot showing how the total sale amount for cars sold in the full dataset relates to the region in which the sale took place. b) Investigate the relationship between the model and the transmission of the cars in the full dataset. Restrict your analysis to the 10 most frequently sold models. c) Derive a new feature giving the age of each car (in years) at the time of sale. Create a plot illustrating the age of the cars in the dataset. Briefly discuss the trends in a Markdown cell.
 step: Task 2a, 2b, 2c.
@@ -932,16 +929,15 @@ plt.ylabel("Number of cars")
 plt.show()
 print(df["age"].describe().round(1))
 ```
-md: (2a) Leinster accounts for roughly half of the total sale amount, then Munster, Connacht and Ulster, which mostly follows how many cars each region sells. (2b) I restricted to the 10 most-sold models and plotted the share of each transmission within each model, so models of different sizes compare fairly: some models are almost always manual, others are mostly automatic. (2c) Age is `year of sale - year of manufacture`. The median car is 3 years old and about 71% are 5 or younger, with a thin right tail up to 18 years, so the dealerships mostly sell recent cars. The data cannot say whether old cars are rare in the market or just rarely sold through these dealers.
-see: exam-day-plan
+see: start-quick-lookup
 
-=== walk-mock-a-task3 | Mock A, Task 3: Time Series Analysis (full solution)
-topic: exam
-sub: Practice Set 5: Mock exam A: the sample exam
+=== walk-proj-a-task3 | Project A, Task 3: Time Series Analysis (full solution)
+topic: worked
+sub: Practice Set 5: Worked project A: car sales
 data: none
 chain: set5
 kind: walkthrough
-tags: mock A, mock exam A, task 3, practice set 5, walkthrough, full solution, model answer, sample exam, real exam paper, cars.tsv
+tags: project A, worked project A, task 3, practice set 5, walkthrough, full solution, model answer, car sales project, cars.tsv
 plain: **Task 3: Time Series Analysis.** The question, then a complete worked solution you can adapt.
 a) Filter the dataset to only include cars sold in either the Leinster or Munster region. Report the percentage of rows retained in the filtered dataset and the number of sales from each of the two regions. b) Using the filtered data from Task 3a, create time series showing the monthly number of sales for each fuel type. Visualise all three time series on a single figure. c) Using the time series from Task 3b, calculate a 3-month rolling average for each fuel type. Plot all three rolling averages together on a single figure and briefly discuss the patterns in the time series in a Markdown cell.
 step: Task 3a, 3b, 3c.
@@ -970,11 +966,10 @@ plt.ylabel("Average number of sales")
 plt.legend(title="Fuel type")
 plt.show()
 ```
-md: (3a) I took the percentage relative to the cleaned dataset from Task 1 (stated assumption); Leinster accounts for roughly two thirds of the retained rows and Munster the rest. (3b, 3c) Sales are strongly seasonal, with peaks in January and July and the lowest months in spring and December. Diesel falls through the year, hybrid rises and overtakes diesel in the autumn, and petrol stays the largest category. The rolling average smooths the two spikes and makes the diesel decline and hybrid growth easier to see, but its first two values are missing because the window is not full. The January and July peaks might be linked to registration periods, but this dataset cannot show that.
-see: exam-day-plan
+see: start-quick-lookup
 
 === walk-s6-setup | Set 6 set-up cell: imports and the data folder (Regression and classification)
-topic: exam
+topic: worked
 sub: Practice Set 6: Regression and classification
 data: none
 chain: set6
@@ -1001,7 +996,7 @@ df.head()
 see: model-overview
 
 === walk-s6-e1 | Set 6, Exercise 1: Fit a simple linear regression of sale_amount on mileage
-topic: exam
+topic: worked
 sub: Practice Set 6: Regression and classification
 data: none
 chain: set6
@@ -1022,7 +1017,7 @@ print("R squared:", model.score(X, y))
 see: model-overview
 
 === walk-s6-e2 | Set 6, Exercise 2: Multiple regression with age and mileage
-topic: exam
+topic: worked
 sub: Practice Set 6: Regression and classification
 data: none
 chain: set6
@@ -1046,7 +1041,7 @@ print(dict(zip(X.columns, ms.coef_.round(0))))
 see: model-overview
 
 === walk-s6-e3 | Set 6, Exercise 3: Split the data 70/30 with random_state=0, fit on the training part only, and report R squared and...
-topic: exam
+topic: worked
 sub: Practice Set 6: Regression and classification
 data: none
 chain: set6
@@ -1066,7 +1061,7 @@ print("test MAE:", round(mean_absolute_error(y_test, pred)), "EUR")
 see: model-overview
 
 === walk-s6-e4 | Set 6, Exercise 4: Add the categorical columns transmission, fuel_type and region using pd.get_dummies(...,...
-topic: exam
+topic: worked
 sub: Practice Set 6: Regression and classification
 data: none
 chain: set6
@@ -1089,7 +1084,7 @@ print(dict(zip(D.columns, m.coef_.round(0))))
 see: model-overview
 
 === walk-s6-e5 | Set 6, Exercise 5: We will predict fuel_type from age, mileage and sale_amount
-topic: exam
+topic: worked
 sub: Practice Set 6: Regression and classification
 data: none
 chain: set6
@@ -1109,7 +1104,7 @@ print("baseline (always guess the majority class):", round((y_test == y.value_co
 see: model-overview
 
 === walk-s6-e6 | Set 6, Exercise 6: Train a KNN classifier with k = 5. Compare accuracy when the features are scaled and when they are...
-topic: exam
+topic: worked
 sub: Practice Set 6: Regression and classification
 data: none
 chain: set6
@@ -1131,7 +1126,7 @@ print("scaled accuracy:  ", round(accuracy_score(y_test, knn_scaled.predict(scal
 see: model-overview
 
 === walk-s6-e7 | Set 6, Exercise 7: For the scaled k = 5 model, print the confusion matrix (rows = actual, columns = predicted, labels...
-topic: exam
+topic: worked
 sub: Practice Set 6: Regression and classification
 data: none
 chain: set6
@@ -1151,7 +1146,7 @@ print(classification_report(y_test, pred))
 see: model-overview
 
 === walk-s6-e8 | Set 6, Exercise 8: Choose k by 5-fold cross-validation for k = 1, 3, 5, 9, 15, 21, 31, 51, using a Pipeline so the...
-topic: exam
+topic: worked
 sub: Practice Set 6: Regression and classification
 data: none
 chain: set6
@@ -1180,7 +1175,7 @@ print("best k:", ks[scores.index(max(scores))], "accuracy:", round(max(scores), 
 see: model-overview
 
 === walk-s6-e9 | Set 6, Exercise 9: Fit a decision tree with max_depth of 1, 3, 5, 8 and 12 on the original (unscaled) split
-topic: exam
+topic: worked
 sub: Practice Set 6: Regression and classification
 data: none
 chain: set6
@@ -1201,20 +1196,8 @@ print(dict(zip(features, best.feature_importances_.round(2))))
 ```
 see: model-overview
 
-=== walk-s6-e10 | Set 6, Exercise 10: Write the short Markdown conclusion you would put in an exam notebook: which model you would use,...
-topic: exam
-sub: Practice Set 6: Regression and classification
-data: none
-chain: set6
-kind: walkthrough
-tags: practice set 6, set 6, session 6, regression and classification, walkthrough, model answer, solution, practice exercise, exercise 10
-plain: **Question (Practice Set 6, Exercise 10).** Write the short Markdown conclusion you would put in an exam notebook: which model you would use, how good it is **compared with the baseline**, and one limitation.
-- This uses the variables from the earlier exercises of Set 6, so run those cells first.
-md: I would use KNN with k around 21 on scaled features, which gets about 54.7% accuracy in 5-fold cross-validation, compared with 47.6% for always guessing Petrol. A decision tree of depth 3 reaches about 52%, and deeper trees overfit (training accuracy 77% but test accuracy 46% at depth 12). The improvement over the baseline is modest because age, mileage and price carry little information about fuel type, and Hybrid is the hardest class to identify, so I would not trust these predictions for individual cars; a stronger model would need other features such as model or engine size.
-see: model-overview
-
 === walk-s7-setup | Set 7 set-up cell: imports and the data folder (Text mining)
-topic: exam
+topic: worked
 sub: Practice Set 7: Text mining
 data: none
 chain: set7
@@ -1239,7 +1222,7 @@ reviews.head()
 see: text-overview
 
 === walk-s7-e1 | Set 7, Exercise 1: By hand. For the three documents below, build the count matrix, print the terms and the matrix,...
-topic: exam
+topic: worked
 sub: Practice Set 7: Text mining
 data: none
 chain: set7
@@ -1264,7 +1247,7 @@ print(cosine_similarity(A).round(3))
 see: text-overview
 
 === walk-s7-e2 | Set 7, Exercise 2: Vectorise the 500 reviews with CountVectorizer()
-topic: exam
+topic: worked
 sub: Practice Set 7: Text mining
 data: none
 chain: set7
@@ -1285,7 +1268,7 @@ print("with stop words removed:", X_sw.shape)
 see: text-overview
 
 === walk-s7-e3 | Set 7, Exercise 3: Find the 10 most frequent terms (stop words removed) across all reviews
-topic: exam
+topic: worked
 sub: Practice Set 7: Text mining
 data: none
 chain: set7
@@ -1302,7 +1285,7 @@ print(totals.sort_values(ascending=False).head(10))
 see: text-overview
 
 === walk-s7-e4 | Set 7, Exercise 4: Vocabulary size and filtering. Compare the vocabulary size (stop words removed) for min_df = 1, 5,...
-topic: exam
+topic: worked
 sub: Practice Set 7: Text mining
 data: none
 chain: set7
@@ -1321,7 +1304,7 @@ for md in [1, 5, 20, 50]:
 see: text-overview
 
 === walk-s7-e5 | Set 7, Exercise 5: Switch to TF-IDF with TfidfVectorizer(stop_words="english")
-topic: exam
+topic: worked
 sub: Practice Set 7: Text mining
 data: none
 chain: set7
@@ -1343,7 +1326,7 @@ print(idf.head(3).round(2).to_dict(), idf.tail(3).round(2).to_dict())
 see: text-overview
 
 === walk-s7-e6 | Set 7, Exercise 6: Similarity search. Given the query "the delivery was slow and the product was broken", find the 3...
-topic: exam
+topic: worked
 sub: Practice Set 7: Text mining
 data: none
 chain: set7
@@ -1362,7 +1345,7 @@ for i in top:
 see: text-overview
 
 === walk-s7-e7 | Set 7, Exercise 7: Text classification pipeline (the lecture pattern)
-topic: exam
+topic: worked
 sub: Practice Set 7: Text mining
 data: none
 chain: set7
@@ -1388,7 +1371,7 @@ print(pipe.predict(["this was great, fast delivery", "the app is broken and supp
 see: text-overview
 
 === walk-s7-e8 | Set 7, Exercise 8: Compare unigrams with unigrams+bigrams using 5-fold cross-validation on the pipeline...
-topic: exam
+topic: worked
 sub: Practice Set 7: Text mining
 data: none
 chain: set7
@@ -1406,26 +1389,14 @@ for name, vec in [("unigrams", CountVectorizer(stop_words="english")),
 ```
 see: text-overview
 
-=== walk-s7-e9 | Set 7, Exercise 9: Write the exam-style conclusion for the classifier in exercise 7: the preprocessing you chose, the...
-topic: exam
-sub: Practice Set 7: Text mining
-data: none
-chain: set7
-kind: walkthrough
-tags: practice set 7, set 7, session 7, text mining, walkthrough, model answer, solution, practice exercise, exercise 9
-plain: **Question (Practice Set 7, Exercise 9).** Write the exam-style conclusion for the classifier in exercise 7: the preprocessing you chose, the accuracy against the baseline, and a limitation.
-- This uses the variables from the earlier exercises of Set 7, so run those cells first.
-md: I removed English stop words, converted the reviews to counts and re-weighted them with TF-IDF before a 5-nearest-neighbour classifier. On the held-out 30% the accuracy was 98%, compared with a baseline of 53% for always predicting the majority class (positive), and only 3 of 150 reviews were misclassified. The reviews are short and built from a small vocabulary of strongly positive or negative words, so this accuracy would be lower on real, longer reviews with sarcasm or negation, which a bag-of-words model cannot represent.
-see: text-overview
-
-=== walk-mock-b-setup | Mock B set-up cell: imports
-topic: exam
-sub: Practice Set 8: Mock exam B: food delivery orders
+=== walk-proj-b-setup | Project B set-up cell: imports
+topic: worked
+sub: Practice Set 8: Worked project B: food delivery orders
 data: none
 chain: set8
 kind: walkthrough
-tags: mock B, mock exam B, practice set 8, walkthrough, imports, set up, first cell
-plain: Run this first: the imports used by every task of **Mock exam B**.
+tags: project B, worked project B, practice set 8, walkthrough, imports, set up, first cell
+plain: Run this first: the imports used by every task of **Worked project B**.
 ```python
 import pandas as pd
 import matplotlib.pyplot as plt
@@ -1436,15 +1407,15 @@ from sklearn.neighbors import KNeighborsClassifier
 from sklearn.pipeline import Pipeline
 from sklearn.metrics import accuracy_score, confusion_matrix, classification_report
 ```
-see: exam-day-plan
+see: start-quick-lookup
 
-=== walk-mock-b-task1 | Mock B, Task 1: Data Preparation (full solution)
-topic: exam
-sub: Practice Set 8: Mock exam B: food delivery orders
+=== walk-proj-b-task1 | Project B, Task 1: Data Preparation (full solution)
+topic: worked
+sub: Practice Set 8: Worked project B: food delivery orders
 data: none
 chain: set8
 kind: walkthrough
-tags: mock B, mock exam B, task 1, practice set 8, walkthrough, full solution, model answer, food delivery orders, orders dataset
+tags: project B, worked project B, task 1, practice set 8, walkthrough, full solution, model answer, food delivery orders, orders dataset
 plain: **Task 1: Data Preparation.** The question, then a complete worked solution you can adapt.
 a) Load the dataset. Some missing values are not stored as empty cells. Identify how missing values are encoded, report the percentage of rows with at least one missing value, and remove those rows. b) Check whether any orders appear more than once. Report how many duplicate rows there are and remove them. c) Examine the extent to which there are features with irregular cardinality. Apply appropriate preprocessing and, for each affected feature, report the number of unique values before and after cleaning. d) Make sure `order_date` is a date and `order_value` is numeric.
 step: Task 1: load, missing values, duplicates, cardinality, types. (Hint: look at the raw values in order_value and payment_method before you decide how missing values are encoded.)
@@ -1493,16 +1464,15 @@ print(orders.dtypes[["order_date", "order_value"]])      # datetime64 and float6
 # Check: the cleaned label agrees with the delivery time (late means over 36 minutes)
 print("late label consistent with delivery_minutes > 36:", ((orders["late"] == "Yes") == (orders["delivery_minutes"] > 36)).all())
 ```
-md: Missing values were stored in four ways: empty cells (`distance_km`) and `N/A` (`cuisine`), which pandas reads as missing by default, and the tokens `??` in `order_value` and `unknown` in `payment_method`, which I declared with `na_values`. I removed 40 exact duplicate orders first, then found that 6.9% of the remaining rows had a missing value and dropped them. The four categorical columns had irregular cardinality from case, trailing spaces, misspellings and variants (city 17 to 5, cuisine 26 to 8, payment method 10 to 3, late 8 to 2), which I fixed by normalising the text and mapping variants to one label. As a check, the cleaned `late` label matches `delivery_minutes > 36` for every row.
-see: exam-day-plan
+see: start-quick-lookup
 
-=== walk-mock-b-task2 | Mock B, Task 2: Feature Exploration (full solution)
-topic: exam
-sub: Practice Set 8: Mock exam B: food delivery orders
+=== walk-proj-b-task2 | Project B, Task 2: Feature Exploration (full solution)
+topic: worked
+sub: Practice Set 8: Worked project B: food delivery orders
 data: none
 chain: set8
 kind: walkthrough
-tags: mock B, mock exam B, task 2, practice set 8, walkthrough, full solution, model answer, food delivery orders, orders dataset
+tags: project B, worked project B, task 2, practice set 8, walkthrough, full solution, model answer, food delivery orders, orders dataset
 plain: **Task 2: Feature Exploration.** The question, then a complete worked solution you can adapt.
 a) Produce a plot showing how the average delivery time relates to the city. b) Investigate the relationship between delivery distance and delivery time with a suitable plot, and report the correlation. c) Investigate how the proportion of late deliveries changes through the day. Create a plot and briefly discuss the trends in a Markdown cell.
 step: Task 2a, 2b, 2c.
@@ -1534,16 +1504,15 @@ plt.ylabel("Late deliveries (%)")
 plt.show()
 print(late_rate.round(1))
 ```
-md: (2a) Dublin has the slowest deliveries, about 32 minutes on average, against 28 to 30 minutes for the other four cities. (2b) Delivery time increases strongly with distance (correlation 0.74), so distance is the main driver of how long a delivery takes. (2c) The late rate is about 12% to 19% for most of the day but jumps to about 37% to 41% between 18:00 and 20:00, dropping again by 21:00. The two busiest hours, 18:00 and 19:00 (329 and 366 orders), fall inside this peak, so restaurants and drivers are probably at capacity, but the data has no staffing information to confirm that.
-see: exam-day-plan
+see: start-quick-lookup
 
-=== walk-mock-b-task3 | Mock B, Task 3: Classification (full solution)
-topic: exam
-sub: Practice Set 8: Mock exam B: food delivery orders
+=== walk-proj-b-task3 | Project B, Task 3: Classification (full solution)
+topic: worked
+sub: Practice Set 8: Worked project B: food delivery orders
 data: none
 chain: set8
 kind: walkthrough
-tags: mock B, mock exam B, task 3, practice set 8, walkthrough, full solution, model answer, food delivery orders, orders dataset
+tags: project B, worked project B, task 3, practice set 8, walkthrough, full solution, model answer, food delivery orders, orders dataset
 plain: **Task 3: Classification.** The question, then a complete worked solution you can adapt.
 a) Use `items`, `order_value`, `distance_km` and `hour` as features to predict whether a delivery is `late`. Explain why `delivery_minutes` must **not** be used. Split the data 70/30 and report the baseline accuracy. b) Build a K-nearest-neighbour classifier. Use cross-validation on the training data to choose a value of k, and justify any preprocessing. c) Evaluate your chosen model on the test set with accuracy and a confusion matrix, and discuss in a Markdown cell how good the model is and what its limitations are.
 step: Task 3a: features, why not delivery_minutes, the split and the baseline.
@@ -1590,11 +1559,10 @@ print(pd.DataFrame(confusion_matrix(y_test, pred, labels=["No", "Yes"]),
                    index=["actual No", "actual Yes"], columns=["pred No", "pred Yes"]))
 print(classification_report(y_test, pred))
 ```
-md: I used the four order features and standardised them inside a pipeline, because KNN uses distances and the features have very different scales. Cross-validation on the training data gave about 86% accuracy, best at k = 11, and neighbouring values of k gave very similar scores. On the test set the model is 85% accurate against a baseline of 75% for always predicting `No`, so it adds real information. However it only finds 65% of the late deliveries (recall 0.65 for `Yes`), missing 60 of 173, so it would under-warn customers. `delivery_minutes` was excluded because it defines the label (including it raises cross-validated accuracy to about 96%, which would be meaningless). Limitations: the classes are imbalanced, there are no traffic or weather features, and the test set is a single split.
-see: exam-day-plan
+see: start-quick-lookup
 
 === walk-s9-setup | Set 9 set-up cell: imports and the data folder (Data formats and concepts)
-topic: exam
+topic: worked
 sub: Practice Set 9: Data formats and concepts
 data: none
 chain: set9
@@ -1611,7 +1579,7 @@ import pandas as pd
 see: load-formats-compare
 
 === walk-s9-e1 | Set 9, Exercise 1: JSON. Parse the string below with json.loads
-topic: exam
+topic: worked
 sub: Practice Set 9: Data formats and concepts
 data: none
 chain: set9
@@ -1637,7 +1605,7 @@ df_books
 see: load-formats-compare
 
 === walk-s9-e2 | Set 9, Exercise 2: Write the first book back out as a JSON string with json.dumps (indented), then read the same...
-topic: exam
+topic: worked
 sub: Practice Set 9: Data formats and concepts
 data: none
 chain: set9
@@ -1652,7 +1620,7 @@ pd.read_json(io.StringIO(books_json))
 see: load-formats-compare
 
 === walk-s9-e3 | Set 9, Exercise 3: XML. Parse the string below with ElementTree
-topic: exam
+topic: worked
 sub: Practice Set 9: Data formats and concepts
 data: none
 chain: set9
@@ -1675,7 +1643,7 @@ print("after 2005:", sum(int(b.get("year")) > 2005 for b in root.findall("book")
 see: load-formats-compare
 
 === walk-s9-e4 | Set 9, Exercise 4: CSV. Write the three books to an in-memory CSV with the csv module (header row first) and read...
-topic: exam
+topic: worked
 sub: Practice Set 9: Data formats and concepts
 data: none
 chain: set9
@@ -1703,7 +1671,7 @@ print(pd.read_csv(io.StringIO(csv_text)).dtypes)
 see: load-formats-compare
 
 === walk-s9-e5 | Set 9, Exercise 5: Use pd.read_csv on the string below to handle a file that uses semicolons, has no header, and uses...
-topic: exam
+topic: worked
 sub: Practice Set 9: Data formats and concepts
 data: none
 chain: set9
@@ -1720,7 +1688,7 @@ pd.read_csv(io.StringIO(text), sep=";", header=None, names=["name", "age", "city
 see: load-formats-compare
 
 === walk-s9-e6 | Set 9, Exercise 6: Concepts. In two or three sentences each: (a) name the four stages of the data science workflow...
-topic: exam
+topic: worked
 sub: Practice Set 9: Data formats and concepts
 data: none
 chain: set9
@@ -1728,17 +1696,15 @@ kind: walkthrough
 tags: practice set 9, set 9, session 9, data formats and concepts, walkthrough, model answer, solution, practice exercise, exercise 6
 plain: **Question (Practice Set 9, Exercise 6).** **Concepts.** In two or three sentences each: (a) name the four stages of the data science workflow used in the course and say what happens in each; (b) say how structured, semi-structured and unstructured data differ and give a format for each.
 - This uses the variables from the earlier exercises of Set 9, so run those cells first.
-md: (a) **Data collection** retrieves raw data from one or more sources (files, web pages, APIs). **Data preparation** cleans, transforms and combines it into a form that can be analysed. **Analysis and modelling** applies algorithms and models to find patterns or make predictions. **Interpretation** explains the results, communicates the insights and supports decisions. (b) Structured data has a consistent tabular format (CSV). Semi-structured data has flexible, nested fields that can vary between records (JSON, XML). Unstructured data is free-form content such as text, images or audio.
 see: load-formats-compare
 
 === walk-s9-e7 | Set 9, Exercise 7: When would you collect data with a web API rather than scrape an HTML page?
-topic: exam
+topic: worked
 sub: Practice Set 9: Data formats and concepts
 data: none
 chain: set9
 kind: walkthrough
 tags: practice set 9, set 9, session 9, data formats and concepts, walkthrough, model answer, solution, practice exercise, exercise 7
-plain: **Question (Practice Set 9, Exercise 7).** When would you collect data with a web API rather than scrape an HTML page? (This is background only: it is not examined.)
+plain: **Question (Practice Set 9, Exercise 7).** When would you collect data with a web API rather than scrape an HTML page? (Background only.)
 - This uses the variables from the earlier exercises of Set 9, so run those cells first.
-md: An API is the official, more reliable route: you send a request and get back a defined structure, usually JSON or XML, that you can parse directly. Scraping extracts data from HTML pages whose structure is inconsistent and can change without notice, so it is more fragile and is a fallback when no API exists.
 see: load-formats-compare

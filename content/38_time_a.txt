@@ -1,0 +1,646 @@
+=== time-types | Date and time types: date, datetime, Timestamp, Timedelta, Period, datetime64
+topic: time
+sub: Dates basics
+data: none
+level: Essential
+kind: guide
+tags: date types, datetime vs timestamp, what is a timestamp, timedelta, period, datetime64, DatetimeIndex, NaT, dtype of date column, python datetime vs pandas, date object, which date type, pd.Timestamp, pd.Period, pd.Timedelta, time types overview, difference between timestamp and datetime, timestamp vs datetime, datetime or timestamp, python datetime vs pandas timestamp
+plain: Dates come in a few different **types**. Knowing which one you hold explains most date errors.
+- **`datetime.date` / `datetime.datetime`:** plain Python. Fine for one value, not used for whole columns.
+- **`pd.Timestamp`:** one point in time in pandas (what you get when you pick one value out of a date column).
+- **`datetime64` column (dtype):** a whole column of timestamps. This is what `pd.to_datetime` makes. Only this type has the **`.dt`** accessor and works with `resample`.
+- **`pd.Timedelta`:** a **duration** (3 days, 2 hours). Subtracting two timestamps gives one.
+- **`pd.Period`:** a whole **span** (the month of March 2025). Used for monthly or quarterly labels.
+- **`NaT`:** "not a time", the date version of `NaN` (a missing date).
+- **`DatetimeIndex`:** an index made of timestamps (what `pd.date_range` and `set_index("date")` give you).
+step: 1. One value: Python date, Python datetime and a pandas Timestamp
+```python
+import datetime as dt
+d = dt.date(2025, 3, 4)
+t = dt.datetime(2025, 3, 4, 14, 30)
+ts = pd.Timestamp("2025-03-04 14:30")
+for x in (d, t, ts):
+    print(type(x).__name__.ljust(10), x)
+```
+step: 2. A whole column: dtype `datetime64`, with a missing date shown as `NaT`
+```python
+s = pd.to_datetime(pd.Series(["2025-03-04", "2025-03-05", None]))
+print(s.dtype)
+s
+```
+step: 3. A duration and a span
+```python
+gap = pd.Timestamp("2025-03-10") - pd.Timestamp("2025-03-04")
+print(type(gap).__name__, "|", gap, "|", gap.days, "days")
+p = pd.Period("2025-03", freq="M")
+print(p, "| next:", p + 1, "| starts", p.start_time.date(), "| ends", p.end_time.date())
+```
+step: 4. A DatetimeIndex
+```python
+pd.date_range("2025-01-01", periods=3, freq="D")
+```
+mistake: `df["date"].dt.year` when the column dtype is `object` or `str` -> convert first with `pd.to_datetime` ([[err-dt-accessor]]).
+mistake: Mixing `datetime.datetime.now()` with a pandas column -> use `pd.Timestamp.now()` or `pd.Timestamp.today()`; they compare cleanly with a datetime64 column.
+note: In pandas 3 a converted column usually shows `datetime64[us]` (microseconds); older pandas shows `datetime64[ns]`. Everything in these notes works for both.
+note: Check the type of any column with `df["date"].dtype`.
+see: time-parse, time-dt-all, time-timedelta, time-period-dtype, time-recipes-index
+
+=== time-format-codes | Date format codes (%Y %m %d %H %M %b %B %A): the full table with examples
+topic: time
+sub: Formats and parsing
+data: none
+level: Essential
+trouble: yes
+kind: guide
+tags: format codes, strftime codes, strptime codes, %Y %m %d, %H:%M:%S, %b %B, %A %a, %y, %j, %U, date format string, format="%d/%m/%Y", date pattern, date layout, how to write a date format, month name format, 12 hour clock, AM PM
+err: ValueError: time data does not match format
+plain: A **format code** tells pandas where each part of a date sits in the text. The same codes are used to **read** dates (`to_datetime(..., format=...)`) and to **write** them (`dt.strftime(...)`). The table below shows what each code gives for the timestamp `2025-03-04 14:05:09`.
+```python
+ts = pd.Timestamp("2025-03-04 14:05:09")
+rows = [("%Y", "4-digit year"), ("%y", "2-digit year"), ("%m", "month number (01-12)"), ("%B", "month name"),
+        ("%b", "short month name"), ("%d", "day of the month (01-31)"), ("%A", "weekday name"), ("%a", "short weekday name"),
+        ("%H", "hour, 24-hour clock"), ("%I", "hour, 12-hour clock"), ("%p", "AM or PM"), ("%M", "minute"),
+        ("%S", "second"), ("%f", "microseconds"), ("%j", "day of the year (001-366)"),
+        ("%U", "week of the year, weeks start Sunday"), ("%W", "week of the year, weeks start Monday"),
+        ("%u", "weekday number, Monday = 1"), ("%%", "a literal % sign")]
+pd.DataFrame({"code": [c for c, _ in rows], "means": [m for _, m in rows], "gives": [ts.strftime(c) for c, _ in rows]})
+```
+step: Common layouts and the format that matches each (all of these parse to 4 March 2025)
+```python
+layouts = [("04/03/2025", "%d/%m/%Y"), ("03/04/2025", "%m/%d/%Y"), ("4 Mar 2025", "%d %b %Y"),
+           ("March 4, 2025", "%B %d, %Y"), ("2025-03-04 14:30", "%Y-%m-%d %H:%M"), ("04-03-25", "%d-%m-%y"),
+           ("20250304", "%Y%m%d"), ("Tue 04 Mar 2025", "%a %d %b %Y"), ("2:30 PM 04/03/2025", "%I:%M %p %d/%m/%Y")]
+for text, fmt in layouts:
+    print(f"{text:20} {fmt:22} -> {pd.to_datetime(text, format=fmt)}")
+```
+step: The separators and spaces in the format must match the text exactly
+```python raises
+pd.to_datetime("04/03/2025", format="%d-%m-%Y")
+```
+mistake: `%M` for the month -> `%M` is **minutes**. Month is `%m`. Year `%Y` (4 digits) is not `%y` (2 digits).
+mistake: `%d/%m/%Y` on text like `2025-03-04` -> copy the layout of the real text, including `-`, `/`, spaces and `T`.
+mistake: `pd.to_datetime(s, date_format="...")` -> in `to_datetime` the argument is `format=`. (`date_format=` belongs to `read_csv`.)
+note: Month **number** `%m`, month **name** `%B`, short name `%b`. Weekday name `%A`, short `%a`.
+note: Python writes `%-d` (no leading zero) on Mac and Linux only; on Windows use `%#d`. Avoid it: strip zeros another way if you need to.
+see: time-parse, time-strftime, time-parse-formats, err-time-mismatch
+
+=== time-parse-formats | Parse messy dates: mixed formats, errors="coerce", dayfirst, two-digit years
+topic: time
+sub: Formats and parsing
+data: orders
+level: Essential
+trouble: yes
+kind: recipe
+tags: messy dates, mixed date formats, format mixed, errors coerce, NaT, dayfirst, ambiguous dates, 03/04/2025, two digit year, date and time in separate columns, find unparseable dates, bad dates, date parsing fails, parse day month year, dd/mm/yyyy, find which dates failed, combine date and time columns
+err: ValueError: time data doesn't match format; ValueError: unconverted data remains
+plain: Real files mix layouts, contain `n/a`, or write `03/04/2025` (3 April or March 4?). These are the tools for each case. The orders file below has dates written **day/month/year**.
+step: 1. Look at the text first. Day-first text confuses pandas' guess
+```python raises
+print(df["order_date"].head(3).tolist())
+pd.to_datetime(df["order_date"])
+```
+step: 2. Say the layout (best) or at least `dayfirst=True`
+```python
+d1 = pd.to_datetime(df["order_date"], format="%d/%m/%Y")
+d2 = pd.to_datetime(df["order_date"], dayfirst=True)
+print(d1.min().date(), "to", d1.max().date(), "| same result:", d1.equals(d2))
+```
+step: 3. The same text can mean two dates, so choose on purpose
+```python
+amb = "03/04/2025"
+print(pd.to_datetime(amb, dayfirst=True).date(), "<- dayfirst=True (3 April)")
+print(pd.to_datetime(amb, dayfirst=False).date(), "<- dayfirst=False (4 March)")
+```
+step: 4. Several layouts in one column: `format="mixed"` parses each value separately; `errors="coerce"` turns the hopeless ones into NaT
+```python
+messy = pd.Series(["04/03/2025", "4 March 2025", "March 5, 2025", "n/a", "06.03.2025"])
+pd.to_datetime(messy, format="mixed", dayfirst=True, errors="coerce")
+```
+step: 5. Careful: `dayfirst=True` also swaps year-first text (2025-03-04 is read as 3 April). Give year-first text its own format
+```python
+iso = pd.Series(["2025-03-04"])
+print(pd.to_datetime(iso, dayfirst=True)[0].date(), "<- wrong: swapped to 3 April")
+print(pd.to_datetime(iso)[0].date(), "<- right: 4 March")
+print(pd.to_datetime(pd.Series(["2025-03-04", "2025/03/06"]), format="ISO8601").tolist())
+```
+step: 6. Find which strings failed (so you can fix them instead of hiding them)
+```python
+parsed = pd.to_datetime(messy, format="%d/%m/%Y", errors="coerce")
+bad = messy[parsed.isna() & messy.notna()]
+print(len(bad), "strings do not match %d/%m/%Y:")
+print(bad.tolist())
+```
+step: 7. Date and time stored in two columns: join the text, then parse once
+```python
+parts = pd.DataFrame({"day": ["04/03/2025", "05/03/2025"], "time": ["14:30", "09:05"]})
+pd.to_datetime(parts["day"] + " " + parts["time"], format="%d/%m/%Y %H:%M")
+```
+step: 8. Two-digit years: 00 to 68 become 2000 to 2068, and 69 to 99 become 1969 to 1999
+```python
+pd.to_datetime(pd.Series(["01/02/68", "01/02/69"]), format="%d/%m/%y")
+```
+mistake: `pd.to_datetime(s)` on `31/01/2025`-style text with no hint -> add `format="%d/%m/%Y"` (or `dayfirst=True`).
+mistake: `errors="coerce"` and never looking at the NaT it creates -> count them: `parsed.isna().sum()`, and compare with the missing count **before** parsing, as in step 6.
+mistake: `dayfirst=True` on a column of `2025-03-04`-style text -> day and month get swapped. Use `format="%Y-%m-%d"` (or `format="ISO8601"`) for year-first text and `dayfirst` only for day-first text.
+mistake: `unconverted data remains` -> the text has extra characters (a time, a `Z`) that the format does not mention. Add them to the format.
+note: `errors="coerce"` hides problems; `errors="raise"` (the default) shows them. Use `coerce` only after you know why values fail.
+note: If the column is already `datetime64`, parsing again is harmless but unnecessary.
+see: time-parse, time-format-codes, err-time-mismatch, err-datetime-1970
+
+=== time-epoch | Unix timestamps (seconds since 1970) to dates and back
+topic: time
+sub: Formats and parsing
+data: none
+level: Essential
+kind: recipe
+tags: unix timestamp, epoch, seconds since 1970, milliseconds, unit="s", unit="ms", timestamp to date, date to timestamp, to_datetime unit, epoch time, convert numbers to dates, datetime to integer, timestamp()
+plain: Many files and APIs store a date as a **number**: the seconds (or milliseconds) since 1 January 1970 UTC. `to_datetime` with `unit=` converts them. Without `unit=`, pandas assumes nanoseconds, which gives dates in 1970.
+step: 1. Numbers to dates (seconds, then milliseconds)
+```python
+secs = pd.Series([1741046400, 1741132800, 1741219200])
+print(pd.to_datetime(secs, unit="s").tolist())
+print(pd.to_datetime(secs * 1000, unit="ms").tolist())
+```
+step: 2. Dates back to seconds (subtract the epoch, divide by one second)
+```python
+dates = pd.to_datetime(secs, unit="s")
+print(((dates - pd.Timestamp("1970-01-01")) // pd.Timedelta(seconds=1)).tolist())
+print(pd.Timestamp("2025-03-04").timestamp())          # one value, as a float
+```
+step: Forgetting `unit=` gives dates in 1970
+```python
+pd.to_datetime(secs).head(2)
+```
+mistake: `df["when"].astype("int64")` to get seconds -> the unit depends on the pandas version (microseconds in pandas 3, nanoseconds before). Use the subtraction method in step 2.
+note: Values near `1.7e9` are seconds, near `1.7e12` are milliseconds. The size tells you which `unit=` to use.
+see: time-parse, time-types, err-datetime-1970
+
+=== time-from-columns | Build a date from year, month and day columns (or year only, or ISO week)
+topic: time
+sub: Formats and parsing
+data: none
+level: Essential
+trouble: yes
+kind: recipe
+tags: combine year month day, year column to date, to_datetime year month day columns, create date from columns, year to datetime, separate year month columns, ISO week to date, Period from year and month, year only date, build a date
+plain: When the year, month and day sit in **separate columns**, pass those columns to `to_datetime` as a small table. The column names must be `year`, `month`, `day` (hour, minute, second also work).
+step: 1. Year, month, day columns
+```python
+parts = pd.DataFrame({"year": [2025, 2025, 2026], "month": [1, 2, 3], "day": [15, 28, 1]})
+parts["date"] = pd.to_datetime(parts[["year", "month", "day"]])
+parts
+```
+step: 2. Only year and month: use 1 for the day
+```python
+ym = pd.DataFrame({"year": [2025, 2025], "month": [3, 11]})
+pd.to_datetime(ym.assign(day=1))
+```
+step: 3. Only a year column: give the format `%Y` (a bare `to_datetime` on 2022 reads it as 2022 nanoseconds after 1970)
+```python
+yrs = pd.Series([2019, 2022])
+print(pd.to_datetime(yrs, format="%Y").tolist())
+print(pd.to_datetime(yrs).tolist(), "<- wrong, no format")
+```
+step: 4. Build text then parse (useful when month is stored as `3` not `03`)
+```python
+txt = ym["year"].astype(str) + "-" + ym["month"].astype(str).str.zfill(2)
+print(txt.tolist())
+pd.to_datetime(txt, format="%Y-%m")
+```
+step: 5. A monthly Period straight from the two columns, and an ISO week to a date
+```python
+print(pd.to_datetime(ym.assign(day=1)).dt.to_period("M").tolist(), "<- monthly Periods from the two columns")
+print(pd.to_datetime("2025-W10-1", format="%G-W%V-%u").date(), "<- Monday of ISO week 10, 2025")
+```
+mistake: `pd.to_datetime(df["year"])` -> you get 1970. Use `format="%Y"`, or `df["date"].dt.year` if you already have the full date.
+mistake: `pd.to_datetime(df[["year", "month"]])` -> a day is required; add `.assign(day=1)`.
+mistake: Column names `Year`, `Month` (capitals) -> rename them to lower case `year`, `month`, `day` first.
+see: time-parse, err-datetime-1970, time-period-dtype
+
+=== time-dt-all | Everything the .dt accessor gives you, in one table (year, week, quarter, flags...)
+topic: time
+sub: Date parts and arithmetic
+data: none
+level: Essential
+kind: reference
+tags: dt accessor, dt.year, dt.month, dt.day, dt.hour, dt.dayofweek, dt.weekday, dt.dayofyear, dt.quarter, dt.week, isocalendar, days_in_month, is_month_end, is_leap_year, month_name, day_name, date parts, extract from date, weekday number, week number, quarter of the year, end of month flag, all dt attributes, which day of the week, is the date the end of the month, how many days in the month, number of days in a month, is month end, last day of month flag
+plain: Once a column is `datetime64`, **`.dt`** gives every part of the date. These need **no brackets**: `dt.year`. The ones that are actions need brackets: `dt.month_name()`.
+```python
+s = pd.Series(pd.to_datetime(["2024-02-29 08:15:30", "2025-03-31 17:45:00", "2025-12-31 23:59:59", "2026-01-01 00:00:00"]))
+nums = pd.DataFrame({"year": s.dt.year, "month": s.dt.month, "day": s.dt.day, "hour": s.dt.hour, "minute": s.dt.minute,
+                     "second": s.dt.second, "dayofweek": s.dt.dayofweek, "dayofyear": s.dt.dayofyear,
+                     "quarter": s.dt.quarter, "week": s.dt.isocalendar().week, "days_in_month": s.dt.days_in_month})
+nums.T                  # turned on its side so every attribute is visible: one column per timestamp
+```
+step: Names and yes/no flags
+```python
+flags = pd.DataFrame({"month_name": s.dt.month_name(), "day_name": s.dt.day_name(),
+                      "is_month_end": s.dt.is_month_end, "is_quarter_end": s.dt.is_quarter_end,
+                      "is_year_end": s.dt.is_year_end, "is_leap_year": s.dt.is_leap_year})
+flags.T
+```
+step: The date and the time as separate pieces
+```python
+print(s.dt.date.tolist()[:2])
+print(s.dt.time.tolist()[:2])
+```
+mistake: `df["date"].year` -> `.dt` is required for a column: `df["date"].dt.year`. (A single `Timestamp` has no `.dt`: use `ts.year`.)
+mistake: `df["date"].dt.month()` -> `month` is an attribute, no brackets. `month_name()` and `day_name()` do need them ([[methods-vs-attributes]]).
+mistake: assuming `dayofweek` starts on Sunday -> **Monday is 0**, Sunday is 6. `dt.weekday` is identical.
+mistake: `dt.week` -> removed in recent pandas. Use `dt.isocalendar().week`.
+note: `dt.date` gives Python `date` objects (type `object`), which is slower and **loses datetime features**; for grouping prefer `dt.normalize()` or `dt.to_period("D")`.
+see: time-dt-parts, time-strftime, time-floor-round, err-dt-accessor, methods-vs-attributes
+
+=== time-strftime | Dates as text: strftime, month names, labels, filenames (and sorting them)
+topic: time
+sub: Date parts and arithmetic
+data: cleandt
+level: Essential
+kind: recipe
+tags: strftime, date to string, format a date, year-month label, month name, date label for plot, filename with date, dt.strftime, date as text, f-string date, sort month names, month order, january february order, calendar.month_name, convert date to string
+plain: `dt.strftime(code)` turns dates into **text** in any layout (for labels, keys and filenames). The result is text, so it can no longer be used for date arithmetic.
+step: 1. A "year-month" key that sorts correctly (year first)
+```python
+df["ym"] = df["date"].dt.strftime("%Y-%m")
+print(df["ym"].head(3).tolist())
+df.groupby("ym")["sale_amount"].sum().head(4)
+```
+step: 2. Pretty labels. `"%b %Y"` looks nice but sorts alphabetically (Apr, Aug, Dec...), so sort on a real date, not on the label
+```python
+label = df["date"].dt.strftime("%b %Y")
+print(label.drop_duplicates().head(4).tolist())
+print(sorted(label.unique())[:4], "<- alphabetical, not calendar order")
+```
+step: 3. Month names in calendar order
+```python
+import calendar
+order = list(calendar.month_name)[1:]
+by_month = df.groupby(df["date"].dt.month_name())["sale_amount"].sum()
+by_month.reindex(order).round(0).head(4)
+```
+step: 4. One date inside text, a filename, a title
+```python
+ts = df["date"].iloc[0]
+print(f"report_{ts:%Y_%m_%d}.csv")
+print(ts.strftime("Sales on %A %d %B %Y"))
+```
+mistake: Grouping on `"%b %Y"` labels then plotting -> the months appear in alphabetical order. Group on the real date (`resample`, `to_period`) and format the labels afterwards.
+mistake: Calling `.strftime` on text -> convert to datetime first. `.dt.strftime` needs `datetime64`.
+mistake: Doing maths on the strftime result -> it is text now. Keep a datetime column and make labels only when displaying.
+see: time-format-codes, time-dt-all, time-period-dtype, group-mean-by
+
+=== time-floor-round | Strip the time or snap to the hour, day, week or month (normalize, floor, round)
+topic: time
+sub: Date parts and arithmetic
+data: none
+level: Essential
+kind: recipe
+tags: normalize, floor, ceil, round, truncate time, remove time from datetime, start of the month, start of the week, end of the month, round to the nearest hour, round to 15 minutes, dt.floor, dt.normalize, first day of month, midnight, to_period start_time, snap to period
+plain: Timestamps with a time of day make bad group keys (every second is different). **Round them down** to the unit you care about.
+step: 1. Remove the time of day (midnight), floor to the hour, round to 15 minutes
+```python
+t = pd.Series(pd.to_datetime(["2025-03-04 14:37:52", "2025-03-04 23:59:59", "2025-03-05 00:00:01"]))
+print(t.dt.normalize().tolist())
+print(t.dt.floor("h").tolist())
+print(t.dt.round("15min").tolist())
+print(t.dt.ceil("h").tolist())
+```
+step: 2. The first day of the month, the Monday of the week, the last day of the month
+```python
+d = pd.Series(pd.to_datetime(["2025-03-04", "2025-03-19", "2025-04-30"]))
+pd.DataFrame({"date": d,
+              "month start": d.dt.to_period("M").dt.start_time,
+              "week start (Mon)": d.dt.to_period("W").dt.start_time,
+              "month end": d.dt.to_period("M").dt.end_time.dt.normalize()})
+```
+mistake: `dt.floor("H")` -> modern pandas wants a lower-case `"h"` (hours), `"min"` (minutes), `"D"` (days).
+mistake: `dt.floor("M")` or `"W"` -> `floor` only works for **fixed-size** units (hour, day...). For months and weeks use `to_period("M").dt.start_time`.
+mistake: Grouping by the full timestamp -> floor or `normalize` first, or use `resample`.
+note: `normalize()` keeps the type as datetime (midnight). `dt.date` turns it into plain Python dates, which cannot be resampled.
+see: time-dt-all, time-resample, time-period-dtype
+
+=== time-timedelta | Durations: days between dates, hours, age in years, add or subtract time (Timedelta)
+topic: time
+sub: Date parts and arithmetic
+data: none
+level: Essential
+trouble: yes
+kind: recipe
+tags: timedelta, difference between two dates, days between, hours between, duration, time elapsed, age in years, calculate age, date of birth, add days to a date, subtract days, days since, dt.days, total_seconds, total_years, pd.Timedelta, to_timedelta, delivery time, how long did it take
+err: AttributeError: 'TimedeltaProperties' object has no attribute 'total_years'
+plain: Subtracting two dates gives a **Timedelta** (a duration). Turn it into the unit you want with `.dt.days`, `.dt.total_seconds()` or by dividing by another Timedelta.
+step: 1. A duration column
+```python
+jobs = pd.DataFrame({"ordered": pd.to_datetime(["2025-03-01 09:00", "2025-03-02 18:30", "2025-03-05 12:00"]),
+                     "delivered": pd.to_datetime(["2025-03-01 09:45", "2025-03-04 10:00", "2025-03-05 12:20"])})
+jobs["took"] = jobs["delivered"] - jobs["ordered"]
+jobs
+```
+step: 2. The same duration in different units
+```python
+out = pd.DataFrame({"days (whole)": jobs["took"].dt.days,
+                    "hours": jobs["took"].dt.total_seconds() / 3600,
+                    "minutes": jobs["took"] / pd.Timedelta(minutes=1),
+                    "days (decimal)": jobs["took"] / pd.Timedelta(days=1)})
+out.round(2)
+```
+step: 3. Compare, average and total durations
+```python
+print((jobs["took"] > pd.Timedelta(hours=1)).tolist(), "<- took longer than an hour")
+print("mean:", jobs["took"].mean(), "| longest:", jobs["took"].max())
+```
+step: 4. Make a Timedelta and add it to dates
+```python
+print(pd.Timedelta("2 days 3 hours"), "|", pd.Timedelta(days=2, hours=3), "|", pd.to_timedelta(90, unit="min"))
+print((jobs["ordered"] + pd.Timedelta(days=7)).dt.date.tolist())
+```
+step: 5. Age in whole years from a date of birth (there is no `total_years`)
+```python
+people = pd.DataFrame({"born": pd.to_datetime(["2003-05-20", "1999-12-31", "2004-03-04"])})
+today = pd.Timestamp("2025-03-04")            # in real use: pd.Timestamp.today().normalize()
+years = today.year - people["born"].dt.year
+had_birthday = (people["born"].dt.month < today.month) | ((people["born"].dt.month == today.month) & (people["born"].dt.day <= today.day))
+people["age"] = years - (~had_birthday).astype(int)
+people["approx (days / 365.25)"] = ((today - people["born"]).dt.days / 365.25).round(2)
+people
+```
+step: A year-difference for two **years** (not dates) is just subtraction
+```python
+print(2025 - 2019, "years between 2019 and 2025")
+```
+step: `total_years` does not exist
+```python raises
+jobs["took"].dt.total_years()
+```
+mistake: `jobs["took"].dt.total_years()` -> no such method. Divide days by 365.25, or use the exact birthday method in step 5.
+mistake: `(a - b).days` on a column -> a column needs `.dt`: `(a - b).dt.days`. A single Timedelta uses `.days`.
+mistake: Subtracting text columns -> convert both to datetime first ([[time-parse]]).
+note: "Age at sale" of a car is just `df["date"].dt.year - df["year"]` (a datetime column minus a plain integer year): see [[new-age-at-sale]].
+note: `.dt.days` is the **whole-days part** only (1 day 23 hours gives 1). Use `/ pd.Timedelta(days=1)` for a decimal.
+see: time-between-dates, new-age-at-sale, time-offsets, time-types
+
+=== time-offsets | Add months, years or business days: DateOffset, MonthEnd, BDay
+topic: time
+sub: Date parts and arithmetic
+data: none
+level: Essential
+kind: recipe
+tags: add months to a date, add a month, add years, DateOffset, MonthEnd, MonthBegin, BDay, business day offset, end of month, last day of the month, roll forward, one year later, next month, timedelta months not allowed, pd.offsets, quarter end, subtract months
+plain: A `Timedelta` is an exact number of days or hours, so it cannot mean "one month" (months differ in length). For **calendar** steps use `pd.DateOffset` and `pd.offsets`.
+step: 1. Add months and years (a month that is too short is clipped to its last day)
+```python
+d = pd.Timestamp("2025-01-31")
+print(d + pd.DateOffset(months=1), "<- Jan 31 plus 1 month")
+print(d + pd.DateOffset(years=1), "<- plus 1 year")
+print(d - pd.DateOffset(days=10), "<- minus 10 days")
+```
+step: 2. Month end and month start offsets
+```python
+x = pd.Timestamp("2025-01-15")
+print(x + pd.offsets.MonthEnd(), "<- rolls forward to the end of this month")
+print(pd.Timestamp("2025-01-31") + pd.offsets.MonthEnd(), "<- already a month end, so the NEXT one")
+print(pd.Timestamp("2025-01-31") + pd.offsets.MonthEnd(0), "<- 0 means stay if already a month end")
+print(x + pd.offsets.MonthBegin(), "<- next month start")
+```
+step: 3. Business days (skip Saturday and Sunday)
+```python
+fri = pd.Timestamp("2025-03-07")
+print(fri.day_name(), "->", (fri + pd.offsets.BDay(1)).day_name(), (fri + pd.offsets.BDay(1)).date())
+print((fri + pd.offsets.BDay(5)).date(), "<- five business days later")
+```
+step: 4. A whole column at once
+```python
+s = pd.Series(pd.to_datetime(["2025-01-31", "2025-02-14", "2025-03-30"]))
+print((s + pd.DateOffset(months=3)).dt.date.tolist())
+print((s + pd.offsets.MonthEnd(0)).dt.date.tolist())
+```
+step: `Timedelta` cannot do months
+```python raises
+pd.Timedelta(months=1)
+```
+mistake: `pd.Timedelta(months=1)` or `years=1` -> use `pd.DateOffset(months=1)`.
+mistake: `+ pd.offsets.MonthEnd()` on a date that is already a month end -> it jumps to the **next** month end; use `MonthEnd(0)` to stay put.
+note: `pd.DateOffset(months=1)` on 31 January gives 28 February (or 29 in a leap year), not "31 February".
+see: time-timedelta, time-business-days, time-floor-round, time-date-range
+
+=== time-date-range | Create a sequence of dates: date_range, bdate_range, freq, periods
+topic: time
+sub: Date parts and arithmetic
+data: none
+level: Essential
+kind: recipe
+tags: date_range, create dates, sequence of dates, every day between two dates, month starts, every week, bdate_range, business days range, calendar table, date dimension, all days in 2025, periods, freq, generate dates, hourly timestamps, list of dates
+plain: `pd.date_range(start, end, freq=...)` makes a regular run of dates. Give `end` **or** `periods` (how many). The frequency codes: `D` day, `W` week, `MS` month start, `ME` month end (pandas 2.2+), `QS` quarter start, `YS` year start, `h` hour, `min` minute, `B` business day.
+step: 1. Between two dates, by number of periods, and every second week
+```python
+print(pd.date_range("2025-03-01", "2025-03-05").strftime("%d %b").tolist())
+print(pd.date_range("2025-03-01", periods=4, freq="W").strftime("%d %b").tolist())
+print(pd.date_range("2025-03-01", periods=3, freq="2W").strftime("%d %b").tolist())
+```
+step: 2. Month starts, quarter starts, hours, and business days only
+```python
+print(pd.date_range("2025-01-01", "2025-06-30", freq="MS").strftime("%b").tolist())
+print(pd.date_range("2025-01-01", periods=4, freq="QS").strftime("%b %Y").tolist())
+print(pd.date_range("2025-03-04 09:00", periods=3, freq="h").strftime("%H:%M").tolist())
+print(pd.bdate_range("2025-03-06", "2025-03-11").strftime("%a %d").tolist())
+```
+step: 3. A calendar table (one row per day, with helper columns) to join to your data
+```python
+cal = pd.DataFrame({"date": pd.date_range("2025-03-01", "2025-03-10")})
+cal["weekday"] = cal["date"].dt.day_name()
+cal["weekend"] = cal["date"].dt.dayofweek >= 5
+cal["week"] = cal["date"].dt.isocalendar().week
+cal
+```
+step: 4. Every day in the range of your data (to spot or fill missing days)
+```python
+dates = pd.to_datetime(["2025-03-01", "2025-03-02", "2025-03-05"])
+full = pd.date_range(dates.min(), dates.max(), freq="D")
+print(full.difference(dates).strftime("%d %b").tolist(), "<- days with no data")
+```
+mistake: `freq="M"` -> `ValueError` in pandas 3; use `"ME"` (month end) or `"MS"` (month start) ([[err-future-m]]).
+mistake: `date_range("2025-01-01", "2025-12-31", periods=10, freq="D")` -> give only **two** of start, end, periods, freq.
+mistake: `freq="H"` -> modern pandas wants lower-case `"h"`.
+note: `date_range` includes **both** ends. `periods=` counts the dates produced.
+see: time-freq-aliases, ts-missing-dates, time-find-gaps, time-offsets
+
+=== time-timezone | Time zones: tz_localize, tz_convert, UTC, daylight saving
+topic: time
+sub: Time zones and calendars
+data: none
+level: Essential
+kind: recipe
+tags: time zone, timezone, tz_localize, tz_convert, UTC, Europe/Dublin, daylight saving, DST, naive vs aware, tz-naive and tz-aware, convert to local time, remove timezone, pytz, zoneinfo, Cannot compare tz-naive and tz-aware, ambiguous time, nonexistent time
+err: TypeError: Cannot compare tz-naive and tz-aware timestamps; TypeError: Cannot localize tz-aware; AmbiguousTimeError; NonExistentTimeError
+plain: A date **without** a time zone is **naive**. One **with** a zone is **aware**. You cannot compare or subtract naive with aware. Use **`tz_localize`** to attach a zone to naive times ("these times were Dublin times") and **`tz_convert`** to switch an aware time to another zone.
+step: 1. Attach a zone, then convert it
+```python
+t = pd.Timestamp("2025-06-01 12:00")
+dub = t.tz_localize("Europe/Dublin")
+print(dub, "<- Dublin, summer time (UTC+1)")
+print(dub.tz_convert("UTC"), "<- the same moment in UTC")
+print(dub.tz_convert("America/New_York"), "<- and in New York")
+```
+step: 2. A whole column: localize, convert, and drop the zone again
+```python
+s = pd.Series(pd.to_datetime(["2025-01-15 09:00", "2025-07-15 09:00"]))
+local = s.dt.tz_localize("Europe/Dublin")
+print(local.dt.tz_convert("UTC").tolist())
+print(local.dt.tz_localize(None).tolist(), "<- zone removed, local clock time kept")
+```
+step: 3. Clock changes: some local times do not exist, some happen twice
+```python
+gap = pd.Series(pd.to_datetime(["2025-03-30 00:30", "2025-03-30 01:30", "2025-03-30 02:30"]))
+print(gap.dt.tz_localize("Europe/Dublin", nonexistent="shift_forward").dt.strftime("%H:%M %Z").tolist())
+```
+step: Naive and aware cannot be compared
+```python raises
+pd.Timestamp("2025-06-01 12:00") > pd.Timestamp("2025-06-01", tz="UTC")
+```
+mistake: `tz_localize` on a time that **already has** a zone -> use `tz_convert` to change zone. `tz_localize(None)` removes it.
+mistake: `tz_convert` on a naive column -> localize first.
+mistake: Reading a UTC timestamp as local time -> if the file says `Z` or `+00:00` it is UTC: `pd.to_datetime(s, utc=True)` then `tz_convert("Europe/Dublin")`.
+mistake: Taking `dt.hour` of UTC times to find "busy hours for customers" -> convert to the customers' zone first.
+note: Store and compare in **UTC**; convert to local time only to show people.
+note: Not every problem needs zones. If every time is the same local clock, stay naive.
+see: time-parse, time-dt-all, time-types
+
+=== time-business-days | Weekdays, weekends and business days: dayofweek, busday_count, holidays
+topic: time
+sub: Time zones and calendars
+data: none
+level: Essential
+kind: recipe
+tags: weekend, weekday, business days, working days, dayofweek, is weekend, busday_count, np.busday_count, bdate_range, holidays, CustomBusinessDay, days excluding weekends, count working days between dates, flag weekends, saturday sunday
+plain: **Monday is 0 and Sunday is 6** in `dt.dayofweek`, so weekend is `>= 5`. For counting working days use NumPy's `busday_count`.
+step: 1. Flag weekends
+```python
+d = pd.Series(pd.to_datetime(["2025-03-07", "2025-03-08", "2025-03-09", "2025-03-10"]))
+pd.DataFrame({"date": d, "day": d.dt.day_name(), "weekend": d.dt.dayofweek >= 5})
+```
+step: 2. Working days between two dates (end excluded), with and without a holiday
+```python
+print(np.busday_count("2025-03-03", "2025-03-10"), "<- Mon 3 to Fri 7")
+print(np.busday_count("2025-03-03", "2025-03-10", holidays=["2025-03-05"]), "<- with a holiday on the 5th")
+```
+step: 3. Working days between two **columns**
+```python
+trips = pd.DataFrame({"start": pd.to_datetime(["2025-03-03", "2025-03-07"]), "end": pd.to_datetime(["2025-03-10", "2025-03-12"])})
+trips["working_days"] = np.busday_count(trips["start"].values.astype("datetime64[D]"), trips["end"].values.astype("datetime64[D]"))
+trips
+```
+step: 4. A list of working days, and "5 working days later"
+```python
+print(pd.bdate_range("2025-03-06", "2025-03-11").strftime("%a %d").tolist())
+print((pd.Timestamp("2025-03-07") + pd.offsets.BDay(5)).date())
+```
+mistake: `dayofweek > 5` for weekend -> Saturday is 5, so use `>= 5`.
+mistake: `busday_count(col1, col2)` with pandas columns directly -> convert with `.values.astype("datetime64[D]")`.
+mistake: Expecting `busday_count` to include the end date -> the end is **excluded**.
+note: Public holidays are not built in. Pass your own list with `holidays=[...]`.
+see: time-offsets, time-dt-all, time-weekday, time-date-range
+
+=== time-last-n-days | Relative filters: last 30 days, this month, previous month, year to date
+topic: time
+sub: Selecting by date
+data: cleandt
+level: Essential
+kind: recipe
+tags: last 30 days, last week, past month, this month, previous month, year to date, relative to latest date, most recent rows, since a date, before a date, after a date, filter dates relative to today, rolling window of dates, latest date in the data, recent sales, compare this month with last month, this month versus last month, current month and previous month
+plain: "The last 30 days" means 30 days back from a **reference date**: the latest date in your data (for a fixed file) or `pd.Timestamp.today()` (for live data). Compare the date column with a `Timestamp`.
+step: 1. Reference date, then the last 30 days
+```python
+latest = df["date"].max()
+print("latest date in the data:", latest.date())
+last30 = df[df["date"] > latest - pd.Timedelta(days=30)]
+print(len(last30), "rows from", last30["date"].min().date(), "to", last30["date"].max().date())
+```
+step: 2. This month and the previous month (compare month Periods)
+```python
+this_month = df[df["date"].dt.to_period("M") == latest.to_period("M")]
+prev_month = df[df["date"].dt.to_period("M") == latest.to_period("M") - 1]
+print(len(this_month), "rows this month,", len(prev_month), "rows last month")
+```
+step: 3. Year to date, and a fixed range with `between`
+```python
+ytd = df[df["date"] >= pd.Timestamp(latest.year, 1, 1)]
+march = df[df["date"].between("2025-03-01", "2025-03-31")]
+print(len(ytd), "year to date |", len(march), "in March |", march["sale_amount"].sum(), "euro in March")
+```
+step: 4. The 5 most recent rows
+```python
+df.nlargest(5, "date")[["date", "make", "sale_amount"]]
+```
+mistake: Comparing the column with text like `"March"` -> use `between("2025-03-01", "2025-03-31")` or `dt.month == 3`.
+mistake: `df[df["date"] == "2025-03-05"]` on a column with times -> that matches only midnight. Use `df["date"].dt.normalize() == "2025-03-05"` or `between`.
+mistake: `between("2025-03-01", "2025-03-31")` on a column that has times of day -> the end `"2025-03-31"` means **midnight** at the start of that day, so later sales on the 31st are lost. Use `>= start` and `< "2025-04-01"`.
+note: With live data use `pd.Timestamp.today().normalize()` instead of `df["date"].max()`.
+see: time-select-dates, filter-between, time-before-after, time-timedelta
+
+=== time-before-after | Compare before and after a date (a cutoff, an event, a season)
+topic: time
+sub: Selecting by date
+data: cleandt
+level: Essential
+kind: recipe
+tags: before and after, compare before after a date, cutoff date, event date, split at a date, seasons from dates, quarters labels, pd.cut dates, np.where date, impact of a change, average before and after, per day rate, period comparison
+plain: To compare two periods, make a **label column** from a cutoff date, then group by it. Compare **rates** (per day) when the periods are different lengths.
+step: 1. Label each row before or after the cutoff, then compare
+```python
+cutoff = pd.Timestamp("2025-07-01")
+df["period"] = np.where(df["date"] < cutoff, "before", "after")
+df.groupby("period")["sale_amount"].agg(["count", "mean", "sum"]).round(0)
+```
+step: 2. Fair comparison: sales **per day** in each period
+```python
+days = df.groupby("period")["date"].agg(lambda s: (s.max() - s.min()).days + 1)
+(df.groupby("period").size() / days).round(1)
+```
+step: 3. More than two periods: `pd.cut` with dates as the edges (here quarters)
+```python
+edges = pd.to_datetime(["2025-01-01", "2025-04-01", "2025-07-01", "2025-10-01", "2026-01-01"])
+df["quarter"] = pd.cut(df["date"], bins=edges, labels=["Q1", "Q2", "Q3", "Q4"], right=False)
+df.groupby("quarter", observed=True)["sale_amount"].agg(["count", "mean"]).round(0)
+```
+mistake: Comparing **totals** for periods of different length -> compare per-day or per-month averages.
+mistake: `pd.cut(df["date"], bins=["2025-01-01", ...])` with text edges -> convert the edges with `pd.to_datetime` first.
+mistake: `right=True` (default) puts the first day of the next period into the previous one, and the very first day of all falls outside every bin (it becomes `NaN`) -> use `right=False` for calendar periods.
+note: For quarters you do not need `pd.cut`: `df["date"].dt.to_period("Q")` is shorter ([[time-period-dtype]]).
+see: time-last-n-days, time-groupby-periods, group-mean-by, time-period-dtype
+
+=== time-period-dtype | Period dtype: months and quarters as labels (to_period, quarters, fiscal years)
+topic: time
+sub: Date parts and arithmetic
+data: cleandt
+level: Essential
+kind: recipe
+tags: to_period, Period, PeriodIndex, period dtype, year month period, quarter label, 2025Q1, fiscal year, fiscal quarter, Q-MAR, month label, start_time, end_time, to_timestamp, period arithmetic, group by month period, monthly key
+plain: A **Period** is a span (a month, a quarter). `dt.to_period("M")` makes a clean **month key** that groups, sorts and plots correctly, with no time of day and no fake "31st".
+step: 1. Month, quarter and week periods from a date column
+```python
+df["month"] = df["date"].dt.to_period("M")
+df["qtr"] = df["date"].dt.to_period("Q")
+print(df["month"].dtype)
+df[["date", "month", "qtr"]].head(3)
+```
+step: 2. Group by period and compare periods
+```python
+df.groupby("qtr")["sale_amount"].agg(["count", "sum"]).round(0)
+```
+step: 3. Period arithmetic, labels and back to timestamps
+```python
+p = df["month"].iloc[0]
+print(p, "| next:", p + 1, "| 3 months on:", p + 3)
+print(df["qtr"].astype(str).unique().tolist())
+print(df["month"].dt.to_timestamp().head(2).tolist())
+```
+step: 4. A fiscal year ending in March (April to June is Q1 of the **next** year's fiscal year)
+```python
+print(pd.Period("2025-05-10", freq="Q-MAR"), "<- fiscal quarter, year ends March")
+print(pd.Period("2025-02-10", freq="Q-MAR"))
+```
+mistake: Putting a Period column into a **scatter** or line plot with matplotlib directly -> convert with `.dt.to_timestamp()`.
+mistake: Mixing Periods and Timestamps in a comparison -> convert one of them (`to_period` / `to_timestamp`).
+mistake: `to_period("M")` on a column that is still text -> convert to datetime first.
+note: `resample("MS")` and `to_period("M")` groupby give the same totals. The first labels by a date, the second by a Period.
+see: time-groupby-periods, time-resample, time-strftime, time-types

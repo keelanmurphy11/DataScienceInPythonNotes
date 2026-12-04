@@ -96,7 +96,7 @@ sub: The basics
 data: none
 level: Essential
 tags: f-string, format numbers, print variable in text, decimal places, thousands separator, percentage format, .2f, string formatting, print with values, format string, round in print, align text
-exam: Print the result in a sentence
+ask: Print the result in a sentence
 plain: Put `f` before the quotes and put variables inside `{ }`. After a colon you can format: `:.2f` two decimals, `:,` thousands comma, `:.1%` percent (multiplies by 100), `:>8` right-align in 8 characters.
 ```python
 name, total, share = "Dublin", 1234567.891, 0.4567
@@ -119,7 +119,7 @@ topic: py
 sub: Collections
 data: none
 level: Essential
-tags: lists, list, index, slice, append, sort, reverse, len, min max sum, nested list, negative index, first element last element, list functions, extend, remove, pop
+tags: lists, list, index, slice, append, sort, reverse, len, min max sum, nested list, negative index, first element last element, list functions, extend, remove, pop, difference between list and tuple, list vs tuple, tuple versus list
 plain: A list is an ordered, changeable collection in `[ ]`. Index from 0; `-1` is the last item; `x[i:j]` is items i up to **but not including** j.
 ```python
 temps = [18.5, 21.0, 19.3, 22.1, 20.8]
@@ -149,7 +149,7 @@ see: py-sorting, py-loops, py-comprehensions
 topic: py
 sub: Collections
 data: none
-tags: tuple, immutable, unpack, parentheses, gps coordinates, tuple assignment, return multiple values, shape tuple, cannot modify
+tags: tuple, immutable, unpack, parentheses, gps coordinates, tuple assignment, return multiple values, shape tuple, cannot modify, difference between list and tuple, list vs tuple, tuple versus list, when to use a tuple
 plain: A tuple `(a, b)` is like a list that **cannot be changed** after creation. They are used for fixed groups of values and pandas returns them (`df.shape`). **Unpacking** assigns the pieces to names.
 ```python
 gps = (53.349, -6.260)
@@ -171,7 +171,7 @@ sub: Collections
 data: none
 level: Essential
 tags: set, unique values, remove duplicates from list, union, intersection, difference, membership, set operations, in operator, deduplicate, set difference
-exam: Which values appear in both lists?
+ask: Which values appear in both lists?
 plain: A set holds **unique** values with **no order** (so no indexing). `set(list)` removes duplicates. Combine with `union` (either), `intersection` (both) and `difference` (in x but not y).
 ```python
 grades = ["A", "B", "A", "C", "A", "B"]
@@ -190,7 +190,7 @@ data: none
 level: Essential
 trouble: yes
 tags: dictionary, dict, key value, keys values items, get, add to dictionary, loop over dictionary, nested dictionary, mapping, lookup table, counting with a dictionary, KeyError dictionary, replace mapping
-exam: Store the mapping from wrong spellings to correct ones in a dictionary
+ask: Store the mapping from wrong spellings to correct ones in a dictionary
 plain: A dictionary maps **keys** to **values**: `{"Ireland": "Dublin"}`. Look up with `d[key]`. Add or change with `d[key] = value`. It is the structure behind every cleaning **mapping** (`{"hybird": "hybrid"}`) and behind JSON.
 ```python
 capitals = {"Ireland": "Dublin", "France": "Paris"}
@@ -246,7 +246,7 @@ sub: Control flow
 data: none
 level: Essential
 tags: for loop, while loop, range, enumerate, zip, loop over list, loop over columns, loop with index, break, continue, repeat, iterate, accumulate total
-exam: Loop over every column and print its data type
+ask: Loop over every column and print its data type
 plain: A `for` loop runs an **indented block** once per item. `range(n)` gives 0 to n-1. `enumerate` gives (index, item). `zip` walks two lists together. A `while` loop repeats as long as a condition is true.
 ```python
 names = ["Kate", "Mark", "Jane"]
@@ -323,7 +323,7 @@ data: none
 level: Essential
 trouble: yes
 tags: function, def, return, parameters, arguments, default argument, write a function, call a function, docstring, keyword argument, return multiple values, function that raises error
-exam: Write a function that cleans a categorical column; Define a function
+ask: Write a function that cleans a categorical column; Define a function
 plain: `def name(parameters):` followed by an **indented** body. `return` sends a value back. Call it with brackets. A function that prints but does not `return` gives back `None`.
 ```python
 def add_tax(price, rate=0.23):
@@ -379,7 +379,7 @@ topic: py
 sub: Functions
 data: none
 tags: try except, exception handling, raise, ValueError, raise ValueError, catch error, error handling, custom error, finally, avoid crash, validate input
-exam: Raise a ValueError if the column contains a value that is not in the mapping
+ask: Raise a ValueError if the column contains a value that is not in the mapping
 plain: `try:` runs code that might fail. If an error of the named type happens, the `except` block runs instead of crashing. **`raise ValueError("message")`** deliberately stops with your own error, which is how a cleaning function reports unexpected values.
 ```python
 try:
@@ -524,7 +524,7 @@ sub: Jupyter and setup
 data: none
 level: Essential
 tags: jupyter, notebook, cell, run cell, shift enter, kernel, restart kernel, run all, markdown cell, code cell, ipynb, save notebook, notebook not running, order of cells, variable not defined
-exam: Submit the notebook (.ipynb) within the time limit
+ask: Submit the notebook (.ipynb) within the time limit
 plain: A notebook is a list of **cells**. Code cells run Python; Markdown cells hold your written answers.
 - **Run a cell:** Shift+Enter (runs it and moves to the next).
 - **New cell below:** `B` (command mode, press Esc first). **Change to Markdown:** `M`. **Back to code:** `Y`. **Delete cell:** `D D`.
@@ -532,10 +532,10 @@ plain: A notebook is a list of **cells**. Code cells run Python; Markdown cells 
 - Cells share memory. If you run a later cell first, or edit an earlier one without rerunning, you get `NameError` or stale results.
 - The number `[3]` beside a cell shows the order it was run in.
 - The last expression in a cell is displayed automatically; use `print()` for anything else.
-note: **Save often** (Ctrl+S) and keep only **one** notebook for the exam. Download the `.ipynb` from the File menu if the exam says to submit it.
+note: **Save often** (Ctrl+S). Download the `.ipynb` from the File menu to share or submit it.
 note: A cell stuck on `[*]` is still running. Kernel > Interrupt stops it.
 mistake: A cell shows old output after you changed the code -> you did not run it again.
-see: py-markdown, exam-day-plan, err-nameerror
+see: py-markdown, err-nameerror
 
 === py-markdown | Markdown syntax for the explanation cells
 topic: py
@@ -543,7 +543,7 @@ sub: Jupyter and setup
 data: none
 level: Essential
 tags: markdown, markdown cell, heading, bold, italics, bullet list, numbered list, code in markdown, table in markdown, write explanation, format text in notebook, equation
-exam: Use Markdown cells to briefly explain your work
+ask: Use Markdown cells to briefly explain your work
 plain: Change a cell to Markdown (`M`), type, and run it (Shift+Enter) to render it.
 ```text
 # Heading 1      ## Heading 2      ### Heading 3
@@ -555,15 +555,14 @@ plain: Change a cell to Markdown (`M`), type, and run it (Shift+Enter) to render
 | 1     | 2     |
 ```
 note: Headings need a **space** after the `#`. Leave a **blank line** before a list.
-note: Keep answers short: the exam asks you to **briefly** explain. 2 to 4 sentences with the key number is enough: [[tpl-markdown-answers]].
-see: tpl-markdown-answers, exam-day-plan
+see: py-jupyter
 
 === py-help | How to look up what a function does (help, ?, Shift+Tab)
 topic: py
 sub: Jupyter and setup
 data: none
 tags: help, documentation, docstring, question mark, shift tab, dir, how to use a function, what arguments does it take, read the docs, find a method, tab completion
-plain: The exam is **open book**, so documentation is allowed and fast.
+plain: Documentation is fast once you know where to look.
 - In Jupyter put the cursor inside the brackets and press **Shift+Tab** to see the docstring.
 - `pd.read_csv?` shows the full help in a pane. `help(pd.read_csv)` prints it.
 - Type `df.` then **Tab** to list every method and attribute.

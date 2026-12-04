@@ -17,7 +17,7 @@ battery.Q = [
 ("how many different regions are there", ["look-unique", "card-find", "freq-table"]),
 ("average sale amount for each region", ["group-mean-by"]),
 ("which region sold the most", ["group-total-by-region", "sort-idxmax", "freq-table"]),
-("total sales per month", ["time-monthly-count", "time-resample"]),
+("total sales per month", ["time-monthly-count", "time-resample", "time-groupby-periods", "time-resample-aggs"]),
 ("sales by fuel type each month", ["time-monthly-by-category"]),
 ("smooth a noisy line", ["time-rolling"]),
 ("plot two lines together", ["plot-multi-lines", "time-plot-multi"]),
@@ -67,14 +67,7 @@ battery.Q = [
 ("describe the data science process", ["def-workflow"]),
 ("nominal ordinal interval ratio", ["def-feature-types"]),
 ("what is an outlier valid vs invalid", ["def-outliers", "out-handle"]),
-("what goes in the last 20 minutes", ["exam-day-plan"]),
-("how long should i spend on each task", ["exam-day-plan"]),
-("can i use chatgpt in the exam", ["exam-day-plan", "start-study-plan"]),
-("is the exam open book", ["exam-day-plan"]),
 ("what version of pandas", ["start-version-notes"]),
-("how should i revise", ["start-study-plan"]),
-("i am stuck", ["start-stuck-ladder"]),
-("what topics are on the exam", ["start-coverage-map"]),
 ("how do i search", ["start-search-tips"]),
 ]
 battery.__dict__["Q"] = battery.Q

@@ -1,34 +1,34 @@
-# DS in Python Notes
+# Data Science Notes
 
-A **search-first** set of open-book notes for COMP30760 Data Science in Python.
+A **search-first** set of notes for Data Science in Python: the pandas, plotting, modelling, text-mining and date/time syntax you need to solve a question, with plain-English explanations, runnable code and the real output.
 
 **Live site:** https://keelanmurphy11.github.io/DataScienceInPythonNotes/ (GitHub Pages, branch `main`, folder `/ (root)`)
 
-Unofficial student notes written from the lecture slides and lab notebooks. If anything here disagrees with the course material or the exam instructions, the course material wins.
+Unofficial student notes written from the lecture slides and lab notebooks. If anything here disagrees with the course material, the course material wins.
 
 ## How to use it
 
-Press `/`, then type what you want to do ("remove duplicates"), the exam wording ("percentage of rows with missing values"), a function name (`groupby`) or paste the last line of an error message (`KeyError`). Spelling mistakes are fine. Every result shows a snippet of the code and its real output. Each page has: the exam wording it answers, a plain-English explanation, code you can copy with its real output and plots, common mistakes, a ready-made Markdown sentence for the answer, and links to related pages.
+Press `/`, then type what you want to do ("remove duplicates", "days between two dates"), a function name (`groupby`) or paste the last line of an error message (`KeyError`). Spelling mistakes are fine. Every result shows a snippet of the code and its real output. Each page has: a plain-English explanation, code you can copy with its real output and plots, common mistakes, and links to related pages.
 
-Start with **Exam plan** and **The 8 habits** on the home page.
+Start with **The 8 habits** and **Quick lookup** on the home page. The **Common jobs** panel lists the usual tasks and where the code is.
 
-## What is inside (415 entries)
+## What is inside (447 entries)
 
 | Topic | What it covers |
 | --- | --- |
-| Start here | exam-day plan, notebook skeleton, Markdown answer templates, exam wording to recipe map, habits, "I am stuck" ladder, study plan |
-| Clean and prepare data | missing values, duplicates, data types, cardinality, outliers, scaling, encoding |
-| Look at, select and filter | head/shape, loc/iloc, filters, sorting, new columns |
-| Count, group and combine | value_counts, groupby, named aggregation, crosstab, pivot, merge |
-| Dates and time series | to_datetime, resample, rolling, shift, describing patterns |
-| Plotting | which chart, labels, bar/hist/scatter/box/line, subplots, how to describe a plot |
-| Modelling | correlation, linear regression, KNN, trees, split, accuracy, confusion matrix, CV, overfitting |
-| Text mining | CountVectorizer, TF-IDF, stop words, n-grams, similarity, text classification |
-| Load and save data | CSV/TSV/URL, JSON, XML, pickle, file handling, encodings |
+| Basics and quick lookup | habits, the setup cell, version differences, search tips, "I want to..." quick lookup, topic index |
 | Python basics | lists, dicts, loops, functions, f-strings, errors |
-| Concepts | the definitions and "discuss" topics from the lectures |
-| Errors | about 50 error messages with the cause and the fix |
-| Exam | the sample exam part by part, and worked walkthroughs of 9 practice sets and 2 mock exams |
+| Load, save and file formats | CSV/TSV/URL, JSON, XML, pickle, file handling, encodings |
+| Look at, select and filter | head/shape, loc/iloc, filters, sorting, new columns |
+| Clean and prepare data | missing values, duplicates, data types, cardinality, outliers, scaling, encoding |
+| Count, group and combine | value_counts, groupby, named aggregation, crosstab, pivot, merge |
+| Dates and time series (66) | date types, format codes, messy and mixed formats, Unix time, `.dt` parts, strftime, Timedelta and age, DateOffset, `date_range`, time zones, business days, relative filters (last 30 days, year to date), group by month/weekday/hour, seasonal profile, hour-by-weekday heatmap, resample (aggregations, week anchors, upsampling), gaps and checks, running totals, rolling windows, lags and time-based train/test splits, spikes, growth and CAGR, trend/seasonality, autocorrelation, date features for models, simple forecasts, readable date axes, marked events, use cases (monthly report, late deliveries, stock risk) and an index that maps each date task to its entry |
+| Plotting | which chart, labels, bar/hist/scatter/box/line, subplots, annotations |
+| Modelling and evaluation | correlation, linear regression, KNN, trees, split, accuracy, confusion matrix, CV, overfitting |
+| Text mining | CountVectorizer, TF-IDF, stop words, n-grams, similarity, text classification |
+| Data science concepts | definitions and discussion topics from the lectures |
+| Errors and warnings | about 50 error messages with the cause and the fix |
+| Worked practice questions | full worked solutions to 9 practice sets and 2 larger worked projects |
 
 Every code example is **run when the site is built**, so the outputs and plots you see are real (pandas 3, scikit-learn 1.9). See *Version differences* in the site for older pandas.
 
@@ -36,34 +36,33 @@ Every code example is **run when the site is built**, so the outputs and plots y
 
 ```bash
 pip install -r requirements.txt
-python src/build.py          # runs every example, writes index.html (about 15 s with the cache, a few minutes without)
+python src/build.py          # runs every example, writes index.html (about 15-25 s with the cache, a few minutes without)
 python src/build.py --fast   # reuse cached outputs
 ```
 
 * `content/*.txt` holds the entries. One entry looks like:
 
-```
+````
 === group-mean-by | Mean of a column for each group
 topic: group
 sub: Group
 data: clean              # which practice data the code runs on (raw, clean, cleandt, text, orders, stocks, none)
 level: Essential
 tags: average per group, group by and mean   # search phrases: add the ways YOU would search
-exam: Plot how the total sale amount relates to region   # exam wordings this answers
+ask: Which region has the highest average sale?   # a question this answers (searchable, not displayed)
 err: KeyError                                   # error messages this answers
 plain: Plain-English explanation.
 ```python
 df.groupby("region")["sale_amount"].mean()
 ```
 note: Something good to know.
-md: A sentence to paste into a Markdown cell.
+mistake: df.groupby("region").mean -> df.groupby("region").mean()
 see: group-agg-named, crosstab-basic
-```
+````
 
 * `src/addtags.py` appends extra search phrases to existing entries (edit the `TAGS` dict, run it, rebuild).
 * `src/gen_walkthrough.py` regenerates `content/97_walk.txt` from `practice/solutions/*.ipynb`.
-* `src/build.py` also holds the synonym list used by search (`SYN`).
-* `tests/battery*.py` run a few hundred example searches in a headless browser and report where the right page ranks (`python tests/battery.py $PWD/index.html`).
-* `archive/old-site/` is the previous single-page Markdown version.
+* `src/build.py` also holds the synonym list used by search (`SYN`) and the order of the sub-sections on a topic page (`SUB_ORDER`).
+* `tests/battery*.py` and `tests/battery_time.py` run a few hundred example searches in a headless browser and report where the right page ranks (`python tests/battery.py $PWD/index.html`). `tests/visual.py` takes screenshots on desktop, mobile and dark mode.
 
 The build reports any code example that fails and any broken cross-link (both should be 0).

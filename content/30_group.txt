@@ -20,7 +20,7 @@ sub: groupby
 data: clean
 level: Essential
 tags: groupby, group by, average per group, mean per category, total per category, sum by category, count by group, average sale amount by region, aggregate by category, summarise by group, per group, for each category, group by and mean, group by mean, mean per group, groupby mean, mean of each category, group by and sum, group by and count, sum per group
-exam: Calculate the average sale amount for each fuel type; Find the total sales per region
+ask: Calculate the average sale amount for each fuel type; Find the total sales per region
 plain: `groupby("category")` splits the table into one piece per category. Pick the **number column** you care about in square brackets, then say what to compute: `mean()`, `sum()`, `count()`, `min()`, `max()`, `median()`. Read it from left to right: "group by region, take sale_amount, average it".
 ```python
 df.groupby("region")["sale_amount"].mean()
@@ -47,7 +47,7 @@ data: clean
 level: Essential
 trouble: yes
 tags: agg, named aggregation, multiple statistics, count mean sum per group, summary table by group, groupby agg tuples, num_sales, several aggregations, custom column names
-exam: For each model, report the number of sales, the average sale amount and the total
+ask: For each model, report the number of sales, the average sale amount and the total
 plain: `agg` with **named aggregation** builds a summary table. Each argument is `new_name=("column", "function")`. The function can be text (`"count"`, `"mean"`, `"sum"`, `"min"`, `"max"`, `"median"`, `"std"`) or a function.
 ```python
 summary = df.groupby("model").agg(
@@ -78,7 +78,7 @@ sub: groupby
 data: clean
 level: Essential
 tags: total by region, sum per region, sale amount by region, plot total per category, relates to region, bar chart of totals, total sales per region, group by and sum, groupby sum, total per group, sum per category, total for each category
-exam: Produce a plot showing how the total sale amount for cars sold in the full dataset relates to the region in which the sale took place
+ask: Produce a plot showing how the total sale amount for cars sold in the full dataset relates to the region in which the sale took place
 plain: Three steps. Group and sum. Sort so the biggest bar comes first. Draw a bar chart with a title and axis labels (with units).
 ```python
 region_total = df.groupby("region")["sale_amount"].sum().sort_values(ascending=False)
@@ -87,7 +87,6 @@ ax = region_total.plot(kind="bar", title="Total sale amount by region",
                        xlabel="Region", ylabel="Total sale amount (euro)", rot=0)
 ```
 note: Totals mix **how many** cars were sold with **how much** each cost. If the question might be about price, also show the **average**: `groupby("region")["sale_amount"].mean()`.
-md: **[Leinster]** has the largest total (**€[x]**, **[y]%** of all sales), followed by [Munster]. [Ulster] is lowest. The totals largely follow the **number** of sales per region, so the ranking may reflect market size rather than higher prices.
 see: group-mean-by, plot-bar, freq-table
 
 === group-reset-index | After groupby the group names are the index, not a column
@@ -125,7 +124,7 @@ topic: group
 sub: groupby
 data: clean
 tags: groupby two columns, group by multiple columns, two keys, multi-index, combination of categories, average by region and fuel type, unstack
-exam: Average sale amount for each combination of region and fuel type
+ask: Average sale amount for each combination of region and fuel type
 plain: Give `groupby` a **list** of columns. The result has two index levels. `unstack()` moves the inner level across the top, making a grid that is easier to read.
 ```python
 g = df.groupby(["region", "fuel_type"])["sale_amount"].mean().round(0)
@@ -143,7 +142,7 @@ topic: group
 sub: groupby
 data: clean
 tags: percentage of total, share of total, proportion of sales, percent contribution, fraction of whole, what percent each region, normalize, percent of sales per region
-exam: What proportion of the total sale amount comes from each region?
+ask: What proportion of the total sale amount comes from each region?
 plain: Divide each category's total by the grand total. Multiply by 100 for percent.
 ```python
 totals = df.groupby("region")["sale_amount"].sum()
@@ -171,7 +170,7 @@ topic: group
 sub: groupby
 data: clean
 tags: top n per group, best in each category, largest within group, top 3 models per region, groupby head, nlargest per group
-exam: Find the 3 best-selling models in each region
+ask: Find the 3 best-selling models in each region
 plain: Count first, then sort and take the first rows of each group.
 ```python
 counts = df.groupby(["region", "model"]).size().reset_index(name="n")
@@ -198,7 +197,7 @@ sub: Two categories
 data: clean
 level: Essential
 tags: crosstab, cross tabulation, contingency table, two categorical columns, relationship between two categories, count combinations, model by transmission, counts for each pair, how two categories relate
-exam: Investigate the relationship between the model and the transmission of the cars
+ask: Investigate the relationship between the model and the transmission of the cars
 plain: `pd.crosstab(rows, columns)` makes a grid. Each cell is the number of rows that have **that row value and that column value together**. It is the standard way to see how two categorical features relate.
 ```python
 top10 = df["model"].value_counts().head(10).index
@@ -219,7 +218,7 @@ data: clean
 level: Essential
 trouble: yes
 tags: crosstab normalize, proportion within each category, row percentages, share of each transmission within model, normalize index, proportions sum to 1, percentage within group, compare patterns
-exam: What proportion of each model is manual, automatic or semi-automatic?
+ask: What proportion of each model is manual, automatic or semi-automatic?
 plain: `normalize="index"` divides each **row** by its own total, so every row adds up to 1 (or 100%). Now you can compare models fairly, however many were sold.
 ```python
 top10 = df["model"].value_counts().head(10).index
@@ -240,7 +239,6 @@ g.head(4).round(3)
 note: `normalize="index"` = within each **row**. `normalize="columns"` = within each column. `normalize="all"` = share of the grand total.
 mistake: Reading raw counts as "this model is mostly manual" -> use percentages when group sizes differ.
 mistake: `df.groupby(...).mean()` on text -> `crosstab` or `size()` are the tools for counting categories.
-md: **[Tiguan]** is almost always automatic (**[x]%**) while **[Fiesta]** is mostly manual (**[y]%**). Transmission type clearly depends on the model.
 see: crosstab-basic, crosstab-plot, group-transform
 
 === crosstab-plot | Plot a crosstab: stacked or side-by-side bars
@@ -248,7 +246,7 @@ topic: group
 sub: Two categories
 data: clean
 tags: plot crosstab, stacked bar chart, grouped bar chart, side by side bars, bar chart of two categories, visualise relationship between categories, stacked percent
-exam: Plot the relationship between model and transmission
+ask: Plot the relationship between model and transmission
 plain: A crosstab is already in the right shape for `.plot(kind="bar")`: each **column** becomes a series of bars. `stacked=True` piles them up; leave it out for side by side.
 ```python
 top10 = df["model"].value_counts().head(10).index
@@ -266,7 +264,7 @@ topic: group
 sub: Two categories
 data: clean
 tags: pivot_table, pivot, grid of averages, rows and columns aggregate, index columns values aggfunc, spreadsheet pivot
-exam: Show the average sale amount for each region and fuel type
+ask: Show the average sale amount for each region and fuel type
 plain: `pivot_table` is `groupby` + `unstack` in one step. You say what goes down the side (`index`), across the top (`columns`), what to measure (`values`) and how to combine (`aggfunc`).
 ```python
 df.pivot_table(index="region", columns="fuel_type", values="sale_amount", aggfunc="mean").round(0)
@@ -286,7 +284,7 @@ level: Essential
 trouble: yes
 tags: average by age, trend by age, sale amount by age of car, groupby age mean, relationship between age and price, depreciation, sorted by age order, groupby numeric column
 err: TypeError: could not convert string to float; TypeError: agg function failed
-exam: Investigate how the sale amount changes with the age of the car
+ask: Investigate how the sale amount changes with the age of the car
 plain: Group by the **age** and average the price. Select the price column **before** `mean()`; otherwise pandas tries to average the text columns too and fails. **Do not sort by value** afterwards: leaving the rows in age order is what shows the trend.
 ```python
 df["age"] = df["date"].dt.year - df["year"]
@@ -305,7 +303,6 @@ note: Very old ages have few cars, so their averages are noisy. Check the counts
 note: Add `numeric_only=True` to average only the number columns of the whole table: `df.groupby("age").mean(numeric_only=True)`.
 mistake: `df.groupby("age").mean()` -> `df.groupby("age")["sale_amount"].mean()`
 mistake: `.sort_values()` on the by-age result -> `sort_index()` keeps the natural age order.
-md: Average price falls steadily with age, from about **€[x]** for new cars to **€[y]** at [10] years, a drop of roughly **[z]%**. The averages for the oldest ages rest on few sales, so the right-hand end is less reliable.
 see: plot-line, plot-scatter, model-linear
 
 === merge-basic | Join two tables on a shared column (merge)
@@ -366,7 +363,7 @@ sub: Statistics
 data: clean
 level: Essential
 tags: mean, median, mode, min, max, std, sum, count, quantile, percentile, summary statistics, descriptive statistics, average of a column, standard deviation, variance
-exam: Report the mean and median sale amount
+ask: Report the mean and median sale amount
 plain: Each is a method on a column. On the whole table add `numeric_only=True` so text columns are skipped.
 ```python
 s = df["sale_amount"]
@@ -390,7 +387,7 @@ sub: Statistics
 data: clean
 level: Essential
 tags: describe, summary statistics explained, count mean std min 25% 50% 75% max, what does describe show, quartiles, interpret describe, five number summary, describe include all
-exam: Summarise the numeric features
+ask: Summarise the numeric features
 plain: `describe()` summarises every numeric column.
 - **count**: how many non-missing values
 - **mean**: the average
@@ -439,7 +436,7 @@ topic: look
 sub: Statistics
 data: clean
 tags: characterise features, numeric features, categorical features, range, distribution, cardinality, frequency, describe numeric and categorical, data profiling, feature summary
-exam: Characterise the features in the dataset
+ask: Characterise the features in the dataset
 plain: Different feature types are summarised differently.
 - **Numeric** (mileage, sale_amount): range (`min`, `max`), centre (`mean`, `median`), spread (`std`), distribution (histogram).
 - **Categorical** (make, region): the **frequency** of each value (`value_counts`) and the **cardinality** (`nunique`).

@@ -24,7 +24,7 @@ sub: Basics
 data: none
 level: Essential
 tags: which chart, choose chart type, what plot to use, chart for categories, chart for time, chart for distribution, chart for relationship, visualisation choice, best plot for
-exam: Produce a plot showing ...; Create a plot illustrating ...
+ask: Produce a plot showing ...; Create a plot illustrating ...
 plain: Pick the chart from **what the data is**.
 - **How a number changes over time** (monthly sales): **line** chart.
 - **Compare a number across categories** (total per region): **bar** chart (sorted, biggest first). Many categories or long names: **horizontal bar** (`barh`).
@@ -34,7 +34,7 @@ plain: Pick the chart from **what the data is**.
 - **Share of a whole**: bar chart of percentages (a pie only for 2 to 4 slices).
 - **Several time series**: one line per series on the same axes, with a legend.
 note: Every plot needs a **title**, **axis labels with units**, and a **legend** (with a title) if there is more than one series. See [[plot-labels]].
-note: Then add 2 to 3 sentences saying what the plot shows, with a number. See [[plot-interpret]].
+note: Then add 2 to 3 sentences saying what the plot shows, with a number (the largest, the smallest, the change).
 see: plot-line, plot-bar, plot-hist, plot-scatter, plot-box
 
 === plot-labels | Title, axis labels, legend, readable ticks (the checklist)
@@ -43,8 +43,8 @@ sub: Basics
 data: clean
 level: Essential
 tags: title, axis labels, xlabel, ylabel, legend title, rotate labels, figsize, tick labels overlap, make plot readable, label axes, plot checklist, plt.title, set_title, tight_layout
-exam: Produce a plot (with appropriate labelling)
-plain: Marks are lost for unlabelled plots. Pass labels straight into `.plot()`, or set them on the axes it returns.
+ask: Produce a plot (with appropriate labelling)
+plain: Unlabelled plots are hard to read. Pass labels straight into `.plot()`, or set them on the axes it returns.
 ```python
 counts = df["fuel_type"].value_counts()
 ax = counts.plot(kind="bar", figsize=(6, 3.5), rot=0,
@@ -70,7 +70,7 @@ sub: Pandas plots
 data: cleandt
 level: Essential
 tags: line chart, line plot, plot over time, trend over time, plot time series, kind line, monthly line chart, plot series
-exam: Plot the monthly number of sales
+ask: Plot the monthly number of sales
 plain: Prepare a Series (or DataFrame) with the dates as the index, then `.plot()`. A line is the default kind. `marker="o"` adds a dot at each point.
 ```python
 monthly = df.resample("ME", on="date").size()
@@ -85,7 +85,7 @@ sub: Pandas plots
 data: clean
 level: Essential
 tags: bar chart, bar plot, plot value_counts, compare categories, total per region plot, count plot, kind bar, vertical bars, sorted bars
-exam: Produce a plot showing the number of sales per region
+ask: Produce a plot showing the number of sales per region
 plain: One bar per category. Prepare the numbers first (`value_counts()` or `groupby().sum()`), sort so the biggest comes first, and plot.
 ```python
 counts = df["region"].value_counts()
@@ -121,7 +121,7 @@ topic: plot
 sub: Pandas plots
 data: clean
 tags: grouped bar chart, stacked bar chart, side by side bars, two categories plot, bar chart per group, stacked=True, unstack plot
-exam: Show the number of sales for each fuel type within each region
+ask: Show the number of sales for each fuel type within each region
 plain: `unstack()` (or `crosstab`) a two-category count into a grid, then plot it. Each **column** of the grid becomes a set of bars.
 ```python
 grid = pd.crosstab(df["region"], df["fuel_type"])
@@ -144,7 +144,7 @@ sub: Pandas plots
 data: cleandt
 level: Essential
 tags: histogram, distribution, hist, bins, spread of values, shape of data, frequency of values, distribution of age, distribution of mileage, skewed distribution, how are values spread
-exam: Create a plot illustrating the age of the cars in the dataset
+ask: Create a plot illustrating the age of the cars in the dataset
 plain: A histogram cuts the number line into **bins** and draws a bar for how many values fall in each. It shows the shape: where most values sit, how spread out they are, and whether there is a long tail. `bins=` sets how many bars.
 ```python
 df["age"] = df["date"].dt.year - df["year"]
@@ -153,7 +153,6 @@ ax = df["age"].plot(kind="hist", bins=18, edgecolor="white", title="Age of cars 
 ```
 note: Too few bins hides the shape and too many makes it noisy. Try 10 to 30.
 note: For a whole-number variable with few values (age 0 to 18) a **bar chart of counts** is equally good: `df["age"].value_counts().sort_index().plot(kind="bar")`.
-md: Most cars are young: the median age is **[3]** years and **[x]%** are 5 years or younger. The distribution is **right-skewed** with a long tail of older cars up to **[18]** years, so the mean ([4.3]) is above the median.
 see: plot-box, stats-mean-vs-median, new-age-at-sale
 
 === plot-box | Box plot (spread, quartiles, outliers; compare groups)
@@ -181,7 +180,7 @@ sub: Pandas plots
 data: clean
 level: Essential
 tags: scatter plot, scatterplot, two numeric variables, relationship between two numbers, mileage vs price, correlation plot, kind scatter, x vs y, alpha transparency
-exam: Plot the relationship between mileage and sale amount
+ask: Plot the relationship between mileage and sale amount
 plain: Each row is one dot, placed by two numbers. A cloud sloping down means a negative relationship; sloping up positive; a shapeless blob means none. With thousands of points use `alpha` (transparency) so overlaps show, and a small `s` (size).
 ```python
 ax = df.plot(kind="scatter", x="mileage", y="sale_amount", alpha=0.3, s=10,
@@ -236,7 +235,7 @@ topic: plot
 sub: Pandas plots
 data: cleandt
 tags: multiple lines, plot two series, several series same axes, ax=ax, plot on top of each other, same figure, overlay plots, two lines, compare series
-exam: Visualise all series on a single figure
+ask: Visualise all series on a single figure
 plain: Two ways to put several lines on the same axes. If they are the columns of one DataFrame, one `.plot()` does it. If they are separate Series, plot the first, then pass its axes to the others with `ax=ax`.
 ```python
 monthly = df.resample("ME", on="date").size()
@@ -352,26 +351,6 @@ import os
 os.path.exists("regions.png")
 ```
 see: plot-setup
-
-=== plot-interpret | Writing about a plot: what to say (with templates)
-topic: plot
-sub: Reading plots
-data: none
-level: Essential
-kind: guide
-tags: interpret plot, discuss plot, describe chart, explain graph, what does the plot show, markdown after plot, trends in the plot, briefly discuss, write about a chart, comment on the plot
-exam: Briefly discuss the trends in a Markdown cell; Comment on what the plot shows
-plain: Three short parts, with numbers taken from your own plot or table.
-- **What it shows** (the headline pattern, with a figure).
-- **Notable details** (peak, lowest, outlier, gap, skew, groups that differ).
-- **Meaning and limits** ("this suggests...", "the data cannot show why...").
-md: **Histogram:** Most [cars are young: the median age is 3 years]. The distribution is right-skewed with a tail to [18] years, so the mean is above the median.
-md: **Bar chart:** [Leinster] has the highest total ([€x million, y% of sales]) and [Ulster] the lowest. The ranking mirrors the number of sales, so it reflects volume rather than price.
-md: **Scatter plot:** Sale amount [falls] as mileage rises (correlation [-0.5]), but the cloud is wide, so mileage explains only part of the price. A few [very high mileage] cars sit far from the rest.
-md: **Line chart:** Sales [decline] from [x] in [month] to [y] in [month], with a [peak] in [month]. Only [one] year of data is available, so seasonality cannot be confirmed.
-note: Avoid "this proves". Prefer "suggests", "is consistent with", "may reflect".
-note: Mention which dataset you used ("cleaned full dataset") and anything you excluded.
-see: time-describe, tpl-markdown-answers
 
 === plot-fixes | My plot looks wrong: common problems and fixes
 topic: plot

@@ -1,0 +1,368 @@
+=== time-resample-aggs | Resample with several statistics at once: agg, named columns, OHLC, first and last
+topic: time
+sub: Resampling
+data: cleandt
+level: Essential
+kind: recipe
+tags: resample agg, resample multiple statistics, monthly count sum mean, named aggregation resample, ohlc, open high low close, first last, resample apply, resample size vs count, resample median, resample nunique, monthly summary table, resample describe, resample multiple columns
+ask: Create a monthly summary table with the number of sales, total and average sale amount
+plain: After `resample(...)` you can apply **one function** (`.sum()`) or **several at once** with `.agg(...)`. Named aggregation gives readable column names. This builds a whole monthly report in one cell.
+step: 1. Several statistics of one column
+```python
+ts = df.set_index("date").sort_index()
+ts["sale_amount"].resample("ME").agg(["count", "sum", "mean", "min", "max"]).round(0).head(4)
+```
+step: 2. Named aggregation: choose the output column names and mix columns
+```python
+monthly = ts.resample("ME").agg(sales=("sale_amount", "size"),
+                                total_eur=("sale_amount", "sum"),
+                                avg_eur=("sale_amount", "mean"),
+                                avg_mileage=("mileage", "mean"),
+                                makes=("make", "nunique"))
+monthly.round(0).head(4)
+```
+step: 3. First, last and a custom function per month
+```python
+ts["sale_amount"].resample("ME").agg(["first", "last", lambda s: s.max() - s.min()]).head(3)
+```
+step: 4. Open, high, low, close per week (the standard finance summary)
+```python
+stock = pd.read_csv("stock_alpha.csv")          # the share-price file from the practice data
+stock["date"] = pd.to_datetime(stock["date"], format="%d/%m/%Y")
+price = stock.set_index("date")["close"]
+price.resample("W").ohlc().head(3).round(2)
+```
+step: 5. `size` against `count` per bucket (they differ when a column has missing values)
+```python
+tmp = ts["mileage"].copy()
+tmp.iloc[:5] = np.nan
+r = tmp.resample("ME")
+print(pd.DataFrame({"size": r.size(), "count": r.count()}).head(2))
+```
+mistake: `resample("ME").agg("sale_amount": "sum")` -> a dictionary is `{"sale_amount": "sum"}` or use named aggregation `total=("sale_amount", "sum")`.
+mistake: Aggregating a **text** column with `mean` -> pick numeric columns, or use `nunique`, `first`, `size` for text.
+mistake: Reading a month with no rows as 0 mean -> `mean` of nothing is `NaN`, but `sum` of nothing is **0** and `size` is 0. Handle empty months on purpose ([[ts-missing-dates]]).
+see: time-resample, time-resample-options, group-agg-named, time-monthly-count
+
+=== time-resample-options | Resample details: month start vs end, week anchors, labels, closed, origin
+topic: time
+sub: Resampling
+data: none
+level: Essential
+kind: reference
+tags: resample week start, W-MON, W-SUN, anchored frequency, label left right, closed left right, month start vs month end, resample bin edges, 2D 3D frequency, 15min, 4h, bins of days, resample origin, which bucket does a date fall in, resample quarter fiscal, QE-MAR, YE-MAR
+plain: `resample` has a few options that decide **which bucket a date falls in** and **how the bucket is labelled**. Learn these four and nothing about resample will surprise you.
+step: 1. The default week ends on **Sunday** and is labelled by that Sunday. `W-MON` ends on Monday (so its first bucket holds only Monday)
+```python
+s = pd.Series(1, index=pd.date_range("2025-03-03", periods=16, freq="D"))     # Monday 3 March onwards
+print("W      ", {f"{d:%a %d %b}": v for d, v in s.resample("W").sum().items()})
+print("W-MON  ", {f"{d:%a %d %b}": v for d, v in s.resample("W-MON").sum().items()})
+```
+step: 2. Weeks that **start on Monday**, labelled by that Monday (usually what you want in a report)
+```python
+wk = s.resample("W-MON", label="left", closed="left").sum()
+print({f"{d:%a %d %b}": v for d, v in wk.items()})
+```
+step: 3. `label` and `closed`: month end against month start (`ME` labels with the last day, `MS` with the first)
+```python
+m = pd.Series(1, index=pd.date_range("2025-01-15", "2025-04-15", freq="D"))
+print("ME:", [d.strftime("%d %b") for d in m.resample("ME").sum().index])
+print("MS:", [d.strftime("%d %b") for d in m.resample("MS").sum().index])
+```
+step: 4. Multiples and clock frequencies: every 2 weeks, every 15 minutes, every 4 hours
+```python
+t = pd.Series(1, index=pd.date_range("2025-03-04 08:00", periods=48, freq="10min"))
+print({f"{d:%H:%M}": v for d, v in t.resample("15min").sum().head(3).items()}, "<- 15-minute buckets")
+print({f"{d:%H:%M}": v for d, v in t.resample("4h").sum().items()}, "<- 4-hour buckets")
+print(s.resample("2W").sum().tolist())
+```
+step: 5. Fiscal quarters for a year that ends in March (`QE-MAR`; `YE-MAR` for whole fiscal years)
+```python
+q = pd.Series(1, index=pd.date_range("2025-01-01", "2025-12-31", freq="D"))
+print(q.resample("QE-MAR").sum().rename(lambda d: d.strftime("%b %Y")).to_dict())
+```
+mistake: Using `"W"` when the week should start on Monday -> pass `"W-MON", label="left", closed="left"` (step 2), or group on `dt.to_period("W")`.
+mistake: Mixing `ME` labels with `MS` labels when joining two tables -> both tables must use the same one.
+mistake: `resample("15 minutes")` -> the code is `"15min"`.
+note: `resample("MS")` and `resample("ME")` give the **same totals** in different labels.
+note: Codes in pandas 3: `h` hours, `min` minutes, `s` seconds, `D` days, `ME`/`MS` months, `QE`/`QS` quarters, `YE`/`YS` years.
+see: time-freq-aliases, time-resample, err-future-m, time-date-range
+
+=== time-upsample | Upsampling: from monthly to daily, fill or interpolate (asfreq, ffill, interpolate)
+topic: time
+sub: Resampling
+data: none
+level: Essential
+kind: recipe
+tags: upsample, monthly to daily, asfreq, ffill, bfill, interpolate, fill missing dates, resample ffill, linear interpolation, fill gaps in time series, daily from weekly, carry forward, step function, nearest
+plain: **Downsampling** (daily to monthly) summarises. **Upsampling** (monthly to daily) creates **new, empty rows** and you must say what goes in them. Choose a rule that makes sense for the data: **carry forward** for a price that stays until changed, **interpolate** for a smooth measurement, **zero** for counts.
+step: 1. Monthly values, then daily rows created (empty at first)
+```python
+m = pd.Series([100.0, 130.0, 110.0], index=pd.to_datetime(["2025-01-01", "2025-02-01", "2025-03-01"]))
+daily = m.resample("D").asfreq()
+print(daily.head(3).tolist())
+print(len(m), "monthly values ->", len(daily), "daily rows")
+```
+step: 2. Fill rules side by side (the days around 1 February, where the second value sits)
+```python
+out = pd.DataFrame({"asfreq": m.resample("D").asfreq(),                    # empty
+                    "ffill": m.resample("D").ffill(),                      # carry forward
+                    "linear": m.resample("D").interpolate("linear").round(1),   # straight line
+                    "nearest": m.resample("D").nearest()})
+out.loc["2025-01-29":"2025-02-03"]
+```
+step: 3. Missing days inside a daily series: build the full range, reindex, then fill
+```python
+d = pd.Series([5.0, 7.0, 4.0], index=pd.to_datetime(["2025-03-01", "2025-03-02", "2025-03-05"]))
+full = d.reindex(pd.date_range("2025-03-01", "2025-03-05"))
+print(full.isna().sum(), "missing days")
+print(full.fillna(0).tolist(), "<- zero for counts")
+print(full.interpolate().round(2).tolist(), "<- straight line for measurements")
+```
+step: 4. `asfreq` on a regular series (no summarising; picks the value at each new time)
+```python
+w = pd.Series(range(5), index=pd.date_range("2025-03-03", periods=5, freq="D"))
+print(w.asfreq("2D").tolist())
+```
+mistake: Filling **counts** by interpolation -> a day with no sales had 0 sales, not 2.5. Use `fillna(0)` for counts.
+mistake: Filling a price with 0 -> carry the last price forward (`ffill`).
+mistake: Forgetting that upsampling **invents** data -> say which fill rule you used.
+mistake: `.resample("D")` followed by nothing -> add `.ffill()`, `.asfreq()` or `.interpolate()`.
+note: `interpolate(method="time")` weights by the actual gap in days when dates are irregular.
+see: ts-missing-dates, missing-ffill, time-resample, time-find-gaps
+
+=== time-find-gaps | Check a date column first: sorted? duplicates? gaps? first and last date
+topic: time
+sub: Reading time series
+data: cleandt
+level: Essential
+trouble: yes
+kind: recipe
+tags: check dates, date quality, sorted dates, duplicate dates, gaps in dates, missing days, largest gap, interval between rows, is the index monotonic, regular frequency, is_monotonic_increasing, duplicated index, time series checks, infer_freq, first and last date, date range of data
+plain: Before any resample, rolling window or plot, spend one minute checking the dates. Most "strange" time-series results come from dates that are **unsorted, repeated, or have holes**.
+step: 1. A checklist you can run on any date column
+```python
+dates = pd.Series(pd.to_datetime(["2025-03-01", "2025-03-02", "2025-03-02", "2025-03-06", "2025-03-04", "2025-03-09"]))
+print("first:", dates.min().date(), "| last:", dates.max().date(), "| span:", (dates.max() - dates.min()).days, "days")
+print("sorted?", dates.is_monotonic_increasing)
+print("duplicate dates:", dates.duplicated().sum())
+print("missing (NaT):", dates.isna().sum())
+```
+step: 2. Sort, drop repeats, and measure the gaps between consecutive dates
+```python
+clean = dates.drop_duplicates().sort_values().reset_index(drop=True)
+gap = clean.diff().dt.days
+print(gap.tolist())
+print("largest gap:", int(gap.max()), "days, ending", clean[gap.idxmax()].date())
+```
+step: 3. List the calendar days that have no data
+```python
+full = pd.date_range(clean.min(), clean.max(), freq="D")
+print(full.difference(clean).strftime("%d %b").tolist())
+```
+step: 4. The same checks on a real date index (the car sales data; after `set_index`)
+```python
+ts = df.set_index("date").sort_index()
+print(ts.index.is_monotonic_increasing, "| duplicate dates:", ts.index.duplicated().sum(), "(many sales per day is normal)")
+days_present = ts.index.normalize().nunique()
+span = (ts.index.max() - ts.index.min()).days + 1
+print(days_present, "of", span, "calendar days have at least one sale")
+```
+step: 5. Does pandas see a regular frequency?
+```python
+print(pd.infer_freq(pd.date_range("2025-01-31", periods=5, freq="ME")))
+print(pd.infer_freq(pd.DatetimeIndex(["2025-03-01", "2025-03-02", "2025-03-05"])))
+```
+mistake: Rolling or shifting on data that is **not sorted** -> `df.sort_values("date")` or `sort_index()` first; otherwise "the previous row" is not "the previous day".
+mistake: Treating repeated dates as errors -> several sales on one day is normal for transaction data. Aggregate (resample) before analysing.
+mistake: `rolling(7)` on data with missing days and thinking it means "7 days" -> it means 7 rows. Reindex to every day first, or use `rolling("7D")` ([[time-rolling-options]]).
+note: `infer_freq` returns `None` when the gaps are irregular. That is your cue to resample or reindex.
+see: ts-missing-dates, time-upsample, time-rolling-options, time-set-index
+
+=== time-cumulative | Running totals: cumsum, expanding, year to date, cumulative share
+topic: time
+sub: Rolling and changes
+data: cleandt
+level: Essential
+kind: recipe
+tags: cumulative sum, running total, cumsum, year to date, ytd, expanding mean, cumulative percentage, cummax, running maximum, cumulative count, total so far, progress to target, cumulative sales, pareto over time, expanding, cumprod
+ask: Plot the cumulative number of sales over the year
+plain: A **running total** adds each period to everything before it. `cumsum()` does it in one call. The related tools: `expanding()` (a running mean or max), `cummax()` (the best so far), `cumprod()` (compound growth).
+step: 1. Monthly sales, running total, and share of the year's total
+```python
+monthly = df.resample("ME", on="date")["sale_amount"].sum()
+out = pd.DataFrame({"month": monthly, "running_total": monthly.cumsum(),
+                    "% of year so far": (monthly.cumsum() / monthly.sum() * 100).round(1)})
+out.head(4)
+```
+step: 2. Plot the running total
+```python
+ax = (monthly.cumsum() / 1e6).plot(figsize=(7, 3.5), marker="o", title="Cumulative sales through 2025",
+                                    xlabel="Month", ylabel="Cumulative sales (EUR million)")
+```
+step: 3. Running total that **restarts** each year or group (cumsum inside a groupby)
+```python
+daily = df.groupby("date")["sale_amount"].sum().to_frame("sales")
+daily["year"] = daily.index.year
+daily["ytd"] = daily.groupby("year")["sales"].cumsum()
+daily.tail(3)
+```
+step: 4. Expanding mean (average **so far**), running maximum (best so far) and running count
+```python
+m = monthly.to_frame("sales")
+m["avg_so_far"] = m["sales"].expanding().mean().round(0)
+m["best_so_far"] = m["sales"].cummax()
+m["months_counted"] = m["sales"].expanding().count()
+m.head(4)
+```
+step: 5. Cumulative growth from percentage changes: multiply the growth factors (`cumprod`)
+```python
+returns = pd.Series([0.02, -0.01, 0.03])
+print(((1 + returns).cumprod() - 1).round(4).tolist(), "<- total growth after each step")
+```
+step: 6. Cumulative count of sales per category
+```python
+c = df.groupby([df["date"].dt.to_period("M"), "fuel_type"]).size().unstack(fill_value=0).cumsum()
+c.tail(2)
+```
+mistake: `df["sales"].cumsum()` on data that is not sorted by date -> sort first.
+mistake: A running total across **groups** (one cumsum over the whole table) -> `df.groupby("region")["sales"].cumsum()` restarts for each group.
+mistake: Calling `cumsum` on a **percentage** or an **average** column -> cumulative sums make sense for amounts and counts only.
+mistake: Missing values inside the column -> `cumsum` skips them (they stay NaN in the output); fill them first if you need a total.
+see: stats-percent-cumulative, time-resample, time-growth, plot-line
+
+=== time-rolling-options | Rolling windows in detail: min_periods, center, time windows, sum/std/max, ewm, per group
+topic: time
+sub: Rolling and changes
+data: cleandt
+level: Essential
+kind: reference
+tags: rolling window options, min_periods, center true, rolling 7D, rolling time window, rolling sum, rolling std, rolling max, rolling median, rolling apply, exponentially weighted, ewm, ewm span, rolling per group, trailing average, centered moving average, 7 day moving average, rolling count, rolling correlation, window types
+plain: `rolling(window)` makes a **window object**; you finish it with the statistic (`mean`, `sum`, `std`, `min`, `max`, `median`, `count`, `apply`). The options below decide **how big** the window is and **where** the result is placed.
+step: 1. Window size in **rows** against in **time** (they differ when there are gaps)
+```python
+daily = df.groupby("date")["sale_amount"].size().rename("sales")
+by_rows = daily.rolling(7).mean()
+by_time = daily.rolling("7D").mean()
+cmp = pd.DataFrame({"7 rows": by_rows, "7 days": by_time}).dropna()
+differ = cmp[(cmp["7 rows"] - cmp["7 days"]).abs() > 0.01]
+print("days with sales:", len(daily), "of", (daily.index.max() - daily.index.min()).days + 1, "calendar days")
+print(len(differ), "of", len(cmp), "days where the two windows give different answers (the first few):")
+differ.head(3).round(2)
+```
+step: 2. `min_periods` (start the output earlier) and `center` (put the average in the middle)
+```python
+monthly = df.resample("ME", on="date").size()
+print(pd.DataFrame({"default": monthly.rolling(3).mean(),
+                    "min_periods=1": monthly.rolling(3, min_periods=1).mean(),
+                    "center=True": monthly.rolling(3, center=True).mean()}).head(4).round(1))
+```
+step: 3. Other statistics: rolling sum, maximum, standard deviation, median
+```python
+r = monthly.rolling(3)
+print(pd.DataFrame({"sum": r.sum(), "max": r.max(), "std": r.std().round(1), "median": r.median()}).dropna().head(3))
+```
+step: 4. Exponentially weighted mean: recent values count more (`span` roughly the window)
+```python
+ew = monthly.ewm(span=3, adjust=False).mean()
+print(pd.DataFrame({"raw": monthly, "rolling(3)": monthly.rolling(3).mean(), "ewm(span=3)": ew}).head(5).round(1))
+```
+step: 5. Rolling inside each category (compute within each group, then put back as a column)
+```python
+by_fuel = df.groupby([pd.Grouper(key="date", freq="ME"), "fuel_type"]).size().unstack(fill_value=0)
+print(by_fuel.rolling(3).mean().dropna().head(2).round(1))                # all columns at once
+long = by_fuel.stack().rename("sales").reset_index()
+long["roll3"] = long.groupby("fuel_type")["sales"].transform(lambda s: s.rolling(3).mean())
+long.tail(3).round({"roll3": 1})
+```
+step: 6. A custom function over the window (range = max minus min)
+```python
+monthly.rolling(3).apply(lambda w: w.max() - w.min()).dropna().head(3)
+```
+mistake: `rolling(7)` meaning "7 days" on data with missing days -> that is 7 **rows**. Use `rolling("7D")` with a date index, or reindex to daily first.
+mistake: `center=True` to *predict* the future -> a centred window uses future values; use the default (trailing) window for anything that must be known at the time.
+mistake: `rolling(3).mean` without brackets -> `.mean()`.
+mistake: Rolling over a whole DataFrame that still has text or date columns -> select the numeric columns first.
+note: First `window - 1` values are `NaN` unless you set `min_periods`.
+note: `ewm(span=N)` is smoother at the edges than `rolling(N)`, and has no `NaN` at the start.
+see: time-rolling, time-rolling-plot, time-spikes, time-lag-features
+
+=== time-lag-features | Lag features and rolling features for prediction (shift, no leakage)
+topic: time
+sub: Prediction with dates
+data: cleandt
+level: Essential
+kind: recipe
+tags: lag features, shift, previous value as feature, lagged variable, rolling feature, predict next month, autoregressive, features from the past, data leakage time series, shift(1) rolling, target next period, supervised time series, create lag column, yesterday's value
+plain: To **predict a value from the past**, each row needs columns that hold earlier values (**lags**) and past averages. `shift(k)` brings the value from `k` rows earlier into the current row. Always **shift before you roll**, so a row never includes its own value (that would be leakage).
+step: 1. Lags of monthly sales
+```python
+m = df.resample("ME", on="date").size().rename("sales").to_frame()
+m["lag1"] = m["sales"].shift(1)
+m["lag2"] = m["sales"].shift(2)
+m["lag12"] = m["sales"].shift(12)
+m.head(4)
+```
+step: 2. A past-only average: shift first, then roll (so the row's own value is **not** in its feature)
+```python
+m["past3_mean"] = m["sales"].shift(1).rolling(3).mean()
+m[["sales", "lag1", "past3_mean"]].head(5).round(1)
+```
+step: 3. Drop the rows that cannot have all the features, then separate features and target
+```python
+feat = m[["lag1", "lag2", "past3_mean"]].dropna()
+y = m.loc[feat.index, "sales"]
+print(feat.shape, y.shape, "| rows lost to lags:", len(m) - len(feat))
+```
+step: 4. Calendar features can be added in the same table (month and quarter here; weekday and a weekend flag for daily data)
+```python
+m["month"] = m.index.month
+m["quarter"] = m.index.quarter
+m[["sales", "month", "quarter"]].head(3)
+```
+mistake: `m["sales"].rolling(3).mean()` as a feature for `sales` -> the row's own value is **inside** the average. Use `.shift(1).rolling(3).mean()`.
+mistake: Forgetting that `shift(12)` needs 12 months of history -> a one-year dataset gives all `NaN` for it.
+mistake: Shuffling rows before splitting (`train_test_split(..., shuffle=True)`) -> future values leak into training ([[time-train-test-split]]).
+mistake: Using `shift(-1)` (the **next** value) as a feature -> that is the future; it is only right for building the **target**.
+note: Choose lags that match the cycle: 1 for yesterday/last month, 7 for the same weekday last week (daily data), 12 for the same month last year (monthly data).
+see: time-shift-diff, time-train-test-split, time-autocorr, model-split
+
+=== time-train-test-split | Split by time, not at random: train on the past, test on the future
+topic: time
+sub: Prediction with dates
+data: cleandt
+level: Essential
+kind: recipe
+tags: time series split, train test split time, chronological split, split by date, hold out last months, forecast evaluation, TimeSeriesSplit, no shuffle, shuffle false, train on past test on future, validation time series, cutoff date split, backtesting, walk forward
+plain: Random splits mix the future into the training set, so the test score looks better than it will be in real use. For anything ordered in time, **cut at a date**: train on everything before it, test on everything after.
+step: 1. Split by a cutoff date
+```python
+cut = pd.Timestamp("2025-10-01")
+train = df[df["date"] < cut]
+test = df[df["date"] >= cut]
+print(len(train), "train rows up to", train["date"].max().date(), "|", len(test), "test rows from", test["date"].min().date())
+print(f"{len(test) / len(df):.0%} of the data is the test set")
+```
+step: 2. Split a **monthly series** by position (the last 3 months for testing)
+```python
+monthly = df.resample("ME", on="date").size()
+train_m, test_m = monthly.iloc[:-3], monthly.iloc[-3:]
+print(train_m.index[-1].strftime("%b %Y"), "|", test_m.index[0].strftime("%b %Y"), "to", test_m.index[-1].strftime("%b %Y"))
+```
+step: 3. `train_test_split` **without shuffling** gives the same kind of cut
+```python
+from sklearn.model_selection import train_test_split
+tr, te = train_test_split(monthly, test_size=3, shuffle=False)
+print(len(tr), len(te), "| same cut:", te.index.equals(test_m.index))
+```
+step: 4. Several rolling splits (walk-forward): each fold trains on the past and tests on the next block
+```python
+from sklearn.model_selection import TimeSeriesSplit
+for k, (a, b) in enumerate(TimeSeriesSplit(n_splits=3, test_size=2).split(monthly)):
+    print(f"fold {k}: train {monthly.index[a[0]]:%b} to {monthly.index[a[-1]]:%b} | test {monthly.index[b[0]]:%b} to {monthly.index[b[-1]]:%b}")
+```
+mistake: `train_test_split(df, test_size=0.2)` on dated data -> default is `shuffle=True`. Add `shuffle=False`, or cut by date as in step 1.
+mistake: Scaling or encoding on the **whole** series before the split -> fit the scaler on `train` only.
+mistake: Evaluating on the training months -> always report the score on the test months.
+mistake: Using the last test month as if it were known when forecasting it -> features must be built from **earlier** rows only ([[time-lag-features]]).
+see: time-lag-features, time-forecast-basic, model-split, model-regression-metrics

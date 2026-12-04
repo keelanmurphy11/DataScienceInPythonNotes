@@ -4,7 +4,7 @@ sub: Irregular categories (cardinality)
 data: none
 level: Essential
 tags: irregular cardinality, cardinality, too many categories, categories that should be the same, inconsistent labels, inconsistent categories, label variants, high cardinality, what does cardinality mean, unique values are wrong, wrong number of unique values, too many unique values, categories look duplicated, why are there 39 makes
-exam: Examine the extent to which there are features with irregular cardinality
+ask: Examine the extent to which there are features with irregular cardinality
 plain: **Cardinality** is the number of **distinct values** in a column (`nunique()`). It is **irregular** when that number is bigger than it should be, because one real category was typed in several ways. A column of fuel types should have 3 values (petrol, diesel, hybrid). If it has 15, the extras are `Petrol`, `PETROL`, `petrol `, `Diesl` and so on.
 - **Case:** `Diesel`, `DIESEL`, `diesel`
 - **Spaces:** `"Diesel "` with a trailing space
@@ -22,7 +22,7 @@ sub: Irregular categories (cardinality)
 data: raw
 level: Essential
 tags: find irregular cardinality, nunique, unique values, list unique values, value_counts, spot typos, look for misspellings, check categories, how many different values, inspect text columns
-exam: Examine the extent to which there are features with irregular cardinality
+ask: Examine the extent to which there are features with irregular cardinality
 plain: To **examine** the problem you need to see it. Get the number of distinct values for each text column, then list the values and their counts. Typos sit at the bottom of `value_counts()` with only a few rows.
 ```python
 df = df.dropna()
@@ -43,7 +43,6 @@ df.select_dtypes(exclude="number").columns.tolist()
 ```
 note: Ask yourself "how many values should this have?". Four provinces of Ireland means `region` should have 4. 16 is irregular.
 note: Do this **after** removing missing rows if the task asks for that first, and record the counts before you change anything.
-md: **[col]** has **[n]** unique values but should have about **[k]**. The extra values are caused by [case differences, trailing spaces, misspellings and abbreviations].
 see: card-what, card-clean-str, card-before-after
 
 === card-clean-str | Standardise case and spaces: .str.strip().str.lower()
@@ -52,7 +51,7 @@ sub: Irregular categories (cardinality)
 data: raw
 level: Essential
 tags: lowercase, strip whitespace, trim spaces, str.lower, str.strip, standardise case, case differences, trailing space, leading space, clean text column, normalise text, capital letters in column values, mixed case, upper and lower case, uppercase, title case
-exam: Apply appropriate preprocessing steps to address this issue
+ask: Apply appropriate preprocessing steps to address this issue
 plain: The first and safest fix removes **spaces** at the ends of values and makes everything the same **case**. Use the `.str` accessor, which applies a text method to every value in a column. This alone removes a large share of the irregular cardinality.
 ```python
 df = df.dropna()
@@ -82,7 +81,7 @@ data: raw
 level: Essential
 trouble: yes
 tags: mapping dictionary, replace typos, fix misspellings, replace abbreviations, replace dict, vw to volkswagen, auto to automatic, replace values, correct spelling, map wrong to right, recode values
-exam: Apply appropriate preprocessing steps to address this issue
+ask: Apply appropriate preprocessing steps to address this issue
 plain: After lowercasing, the leftover problems are typos (`diesl`), abbreviations (`auto`) and variants (`mercedes-benz`). Write a **dictionary** with the wrong spelling on the left and the right label on the right, and apply it with `replace`. `replace` on a column swaps **whole values only**, so `"man"` becomes `"manual"` but `"manual"` is left alone.
 step: 1. Standardise first (the mapping keys are lowercase)
 ```python
@@ -110,7 +109,7 @@ topic: prep
 sub: Irregular categories (cardinality)
 data: raw
 tags: hyphen, 3-series 3 series, c-class c class, replace hyphen with space, dash versus space, mercedes-benz, str.replace hyphen, punctuation variants, underscores
-exam: Standardise model names
+ask: Standardise model names
 plain: `3-series`, `3 series` and `3series` are the same car written three ways. Pick one style and convert the others. You can do it for the whole column with `.str.replace`, or list the variants in your mapping dictionary.
 step: Option 1: replace the hyphen in the whole column (`regex=False` means "treat the hyphen as plain text")
 ```python
@@ -136,7 +135,7 @@ data: raw
 level: Essential
 trouble: yes
 tags: dictionary of dictionaries, per column mapping, fix each column, loop over columns replace, nested dictionary, make replacement dictionary, mapping for each column, clean all categorical columns
-exam: For each affected feature, apply appropriate preprocessing steps
+ask: For each affected feature, apply appropriate preprocessing steps
 plain: Each column has its own typos, so give each column **its own** small dictionary and keep them together in one outer dictionary: `fixes["make"]` is the make mapping, `fixes["region"]` is the region mapping. Then loop through the outer dictionary and apply each mapping to its column.
 ```python
 df = df.dropna()
@@ -162,7 +161,7 @@ after = df[text_cols].nunique()
 pd.DataFrame({"before": before, "after": after})
 ```
 note: `for col, mapping in fixes.items()` gives you the column name and its dictionary at the same time. `df[col]` is the column, `mapping` is that column's dictionary.
-note: **Build your own dictionaries from the real data**: print `sorted(df[col].unique())` for each column, spot the wrong spellings, and write them down. The dictionaries above fit the practice file, not necessarily the exam file.
+note: **Build your own dictionaries from the real data**: print `sorted(df[col].unique())` for each column, spot the wrong spellings, and write them down. The dictionaries above fit the practice file, not necessarily your file.
 note: Check the result: each column should end with the number of values it should have (here 12, 23, 3, 3 and 4).
 mistake: `df[col].repla(mapping)` or `df[col] = df[col].replace(mapping)` typed with a line cut off -> copy the whole code block; see [[err-attribute-series]].
 mistake: Same dictionary for all columns -> separate dictionaries, one per column.
@@ -174,7 +173,7 @@ sub: Irregular categories (cardinality)
 data: raw
 trouble: yes
 tags: clean function, def clean_categorical, reusable cleaning, function that returns, validate mapping, unmapped values, ValueError raise, check nothing missed, return cleaned series
-exam: Write a function to clean the categorical columns
+ask: Write a function to clean the categorical columns
 plain: A function lets you clean every column the same way and **stops with a clear message if a spelling is missing from your dictionary**, so you cannot forget one. Three things the function must do: **return** the cleaned column, use `.str.` methods, and let you **assign** the result back.
 ```python
 def clean_categorical(series, mapping):
@@ -208,7 +207,7 @@ sub: Irregular categories (cardinality)
 data: raw
 level: Essential
 tags: unique values before and after, report cardinality, before and after table, nunique before after cleaning, summary table cleaning, count unique before cleaning, task 1c
-exam: For each affected feature, report the number of unique values before and after cleaning
+ask: For each affected feature, report the number of unique values before and after cleaning
 plain: Capture the counts **before** you change anything, clean, capture them again, and show both side by side in one small table. Only the **affected** columns need to be in the table, but showing all text columns is fine.
 ```python
 df = df.dropna()
@@ -237,7 +236,6 @@ summary
 ```
 note: `before` must be computed on the same rows as `after` (after dropping missing rows), or the comparison is unfair. State which version you used.
 note: Print one cleaned column to show the final labels: `df["make"].value_counts()`.
-md: Five features had irregular cardinality, caused by capital letters, trailing spaces, misspellings, hyphen variants and abbreviations. After standardising with `str.strip().str.lower()` and per-column mappings, `make` fell from **[x]** to **12**, `model` from **[x]** to **23**, `transmission` from **[x]** to **3**, `fuel_type` from **[x]** to **3** and `region` from **[x]** to **4**.
 see: card-per-column, card-find, clean-pipeline
 
 === card-fuzzy | Let Python suggest the corrections (difflib)
@@ -299,7 +297,7 @@ sub: Outliers
 data: clean
 level: Essential
 tags: outliers, outlier detection, IQR, interquartile range, quartiles, 1.5 times IQR, extreme values, unusually high, unusual values, find outliers, boxplot rule, whiskers
-exam: Identify any outliers in mileage; Are there outliers in sale_amount?
+ask: Identify any outliers in mileage; Are there outliers in sale_amount?
 plain: An **outlier** is a value far from the rest. The **IQR rule** flags values below `Q1 - 1.5*IQR` or above `Q3 + 1.5*IQR`, where Q1 and Q3 are the 25% and 75% points and IQR = Q3 - Q1. These are exactly the dots a box plot draws beyond its whiskers.
 ```python
 s = df["mileage"]
@@ -336,7 +334,7 @@ topic: prep
 sub: Outliers
 data: clean
 tags: remove outliers, cap outliers, clip, winsorise, winsorize, keep outliers, handle outliers, drop extreme values, limit values
-exam: Deal with the outliers, justify your decision
+ask: Deal with the outliers, justify your decision
 plain: Three honest options, each with a reason: **remove** the rows (clearly wrong values), **cap** them at a limit with `clip` (extreme but real, and you want to reduce their pull), or **keep** them (they are genuine and informative). Whatever you pick, report how many rows were touched.
 ```python
 s = df["mileage"]
@@ -348,7 +346,6 @@ capped = s.clip(lower=low, upper=high)          # option 2: cap at the limits
 print("rows:", len(df), "->", len(removed))
 print("max mileage:", s.max(), "->", round(capped.max()))
 ```
-md: [n] mileage values lay outside the IQR limits. They look like genuine high-mileage cars, so I **capped** them at the upper limit rather than deleting sales.
 see: out-iqr, plot-box
 
 === bin-cut | Turn numbers into categories (pd.cut, bands, bins)
@@ -358,7 +355,7 @@ data: clean
 level: Essential
 tags: binning, bins, pd.cut, age bands, price bands, group numbers into categories, discretise, bucket values, categorise a number, low medium high, ranges
 err: ValueError: Bin labels must be one fewer than the number of bin edges; ValueError: bins must increase monotonically
-exam: Group sale_amount into price bands; Create an age category
+ask: Group sale_amount into price bands; Create an age category
 plain: `pd.cut` sorts numbers into **bins** you define with edges. `bins=[0, 10000, 20000, 60000]` makes three bins: 0 to 10000, 10000 to 20000, 20000 to 60000. Give each bin a `label`. There is always **one more edge than there are bins**.
 ```python
 bins = [0, 10000, 20000, 30000, np.inf]
@@ -394,7 +391,7 @@ topic: prep
 sub: Binning and scaling
 data: clean
 tags: min max scaling, normalise, normalize, scale to 0 and 1, MinMaxScaler, rescale, feature scaling, range 0 to 1
-exam: Normalise the numeric features
+ask: Normalise the numeric features
 plain: Min-max scaling squeezes each column into the range 0 to 1: `(x - min) / (max - min)`. Use it when features are on very different scales (mileage in the tens of thousands versus year around 2020), especially before KNN.
 step: By hand
 ```python
@@ -436,7 +433,7 @@ sub: Encoding categories
 data: clean
 level: Essential
 tags: one hot encoding, get_dummies, dummy variables, categorical to numeric, encode categories, text to numbers for model, indicator columns, drop_first
-exam: Encode fuel_type so it can be used in a model
+ask: Encode fuel_type so it can be used in a model
 plain: Models need numbers. **One-hot encoding** replaces a text column with one 0/1 column per category. `pd.get_dummies` does it. `dtype=int` gives 0 and 1 (otherwise you may get True/False).
 ```python
 encoded = pd.get_dummies(df[["fuel_type", "mileage"]], columns=["fuel_type"], dtype=int)
@@ -479,7 +476,7 @@ level: Essential
 trouble: yes
 tags: derive new feature, age at sale, age at purchase, age of car, new column from date and year, dt.year, sale year minus year, feature engineering, calculate age, how old was the car when it was sold, age of the car at sale, age at the time of sale, years between two columns, difference between two years, how many years old
 err: AttributeError: 'Series' object has no attribute 'total_years'
-exam: Derive a new feature giving the age of each car (in years) at the time of sale
+ask: Derive a new feature giving the age of each car (in years) at the time of sale
 plain: The data has the **sale date** and the **year the car was made**. Age at sale = year of the sale minus year of the car. Convert `date` to real dates first, then `.dt.year` extracts the year as a number. Both sides of the subtraction are plain numbers.
 ```python
 df["date"] = pd.to_datetime(df["date"])
@@ -498,7 +495,6 @@ note: If the question asks for age in **exact** years use days: `(df["date"] - p
 mistake: `.dt.total_years()` -> does not exist. Use `.dt.year` and subtract.
 mistake: `pd.to_datetime(df["year"])` -> do not convert an integer year; subtract it from `df["date"].dt.year`.
 mistake: `df["date"].year` -> `df["date"].dt.year`. Date parts live behind `.dt`.
-md: I created `age` as the sale year minus the car's year. Ages range from **[min]** to **[max]** years with a median of **[x]**; no age is negative.
 see: time-parse, time-dt-parts, plot-hist
 
 === new-ratio-features | Other useful derived columns (per-km price, mileage per year, flags)
@@ -506,7 +502,7 @@ topic: prep
 sub: New columns (feature engineering)
 data: cleandt
 tags: new column, derived feature, price per km, mileage per year, calculate ratio, boolean flag column, np.where, create column from condition, feature creation
-exam: Create a new feature
+ask: Create a new feature
 plain: A derived column is any new column calculated from existing ones. Arithmetic works on whole columns at once, one value per row.
 ```python
 df["age"] = df["date"].dt.year - df["year"]
@@ -565,7 +561,7 @@ topic: prep
 sub: Text columns
 data: none
 tags: pure python cleaning, list of dicts, csv.DictReader, without pandas, loop over rows, lab 2, plain python data cleaning, dictionary per row
-exam: Without using pandas, load the file and ...
+ask: Without using pandas, load the file and ...
 plain: Some lab tasks ask for plain Python. Each row is a **dictionary** (column name to value) and the table is a **list** of those dictionaries. You loop over the list and change values with normal string methods.
 ```python
 import csv, io
@@ -589,18 +585,18 @@ counts
 ```
 see: csv-module, py-dicts
 
-=== clean-pipeline | The whole Task 1 cleaning recipe, in order (copy and adapt)
+=== clean-pipeline | The whole cleaning recipe, in order (copy and adapt)
 topic: prep
 sub: Whole recipes
 data: raw
 level: Essential
 kind: guide
-tags: data preparation, data cleaning pipeline, clean the dataset, task 1, cleaning steps in order, prepare data, full cleaning recipe, template, data prep checklist
-exam: Data Preparation; Load the data, deal with missing values, and clean the features
-plain: Task 1 in the sample exam is: load, report and remove missing rows, fix irregular cardinality. This is that whole task as one runnable block. Swap in your file name and your own dictionaries.
+tags: data preparation, data cleaning pipeline, clean the dataset, cleaning steps in order, prepare data, full cleaning recipe, template, data prep checklist
+ask: Data Preparation; Load the data, deal with missing values, and clean the features
+plain: A common first job is: load, report and remove missing rows, fix irregular cardinality. This is that whole job as one runnable block. Swap in your file name and your own dictionaries.
 step: 1. Load and take a first look
 ```python
-df = pd.read_csv("cars.tsv", sep="\t")        # exam: the URL, or a downloaded file
+df = pd.read_csv("cars.tsv", sep="\t")        # a file path or a URL
 print(df.shape)
 df.head()
 ```
@@ -644,9 +640,8 @@ step: 5. Sanity-check the result
 print(df.isna().sum().sum(), "missing |", df.duplicated().sum(), "duplicates")
 df.describe().round(1)
 ```
-note: Every step needs a short Markdown cell under it with the numbers. See [[tpl-markdown-answers]].
-note: Checkpoint: after this, `df` is "the cleaned full dataset". Later tasks that say "full dataset" mean this one.
-see: missing-pct-rows, card-before-after, clean-order, tpl-markdown-answers
+note: Checkpoint: after this, `df` is "the cleaned full dataset". Later steps that say "full dataset" mean this one.
+see: missing-pct-rows, card-before-after, clean-order
 
 === clean-order | In what order should I do the cleaning steps?
 topic: prep
@@ -661,7 +656,7 @@ plain: Cleaning steps depend on each other. This order avoids most problems.
 - **5. Remove duplicates.**
 - **6. Validity checks and outliers.** Negative ages, impossible values.
 - **7. New columns** (age, bands) and **8. a final sanity check.**
-note: The exam may ask for a different order. Follow the order in the question, but keep the dependencies in mind, for example "convert to int" after "remove missing".
+note: The order can change with the job. Keep the dependencies in mind, for example "convert to int" after "remove missing".
 see: clean-pipeline, clean-validate-after
 
 === clean-validate-after | Checks to run after cleaning (is the table really clean?)
