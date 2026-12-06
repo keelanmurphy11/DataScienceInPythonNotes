@@ -168,3 +168,49 @@ print(df[df["above_avg"]]["Country"].tolist())
 note: `idxmax()` returns the **label** of the largest value (a region name here, a row label in the second example).
 note: Percent of the total population per region: `(totals / totals.sum() * 100).round(1)` ([[group-share]]).
 see: group-mean-by, group-multiple-keys, crosstab-basic, group-topn-within, group-transform, group-object
+
+=== merge-series-by-date | Combine two Series or tables side by side by date (two stocks into one DataFrame), then rolling mean and monthly average
+topic: group
+sub: Combining tables
+data: stocks
+level: Essential
+tags: combine two dataframes, combine dataframes, combine two series into one dataframe, combine stock files, two stocks in one dataframe, pd.concat axis=1, concat keys, side by side by index, join on the date index, columns Alpha and Beta, closing prices of two stocks, load two files and combine, combine by date, line up on the index, extract the closing prices for 2021, plot both stocks on one figure, resample monthly average of both stocks, 7 day rolling mean of both stocks
+ask: Load the two stock files, using the date as the index, and combine the closing prices for 2021 into one DataFrame with columns Alpha and Beta
+ask: Plot the 7-day rolling mean of both stocks on a single figure, then plot their monthly average
+plain: To put two Series next to each other, make a DataFrame from them: the rows line up by **index label** (here the date). Two ways: `pd.DataFrame({"Alpha": a, "Beta": b})` or `pd.concat([a, b], axis=1, keys=["Alpha", "Beta"])`. Load with the date as the index first (`index_col`, `parse_dates`, and `dayfirst=True` for day/month/year files).
+```python
+alpha.to_csv("alpha_demo.csv", index=False); beta.to_csv("beta_demo.csv", index=False)       # stand-ins for the two stock files
+a = pd.read_csv("alpha_demo.csv", index_col="date", parse_dates=True, dayfirst=True)        # date becomes the index, day/month/year
+b = pd.read_csv("beta_demo.csv", index_col="date", parse_dates=True, dayfirst=True)
+print(type(a.index).__name__, a.columns.tolist())
+```
+step: Keep one year of closing prices (slice the date index by year)
+```python
+a21 = a.loc["2021", "close"]
+b21 = b.loc["2021", "close"]
+print(a21.shape, b21.shape, a21.index.min().date(), a21.index.max().date())
+```
+step: Combine into one DataFrame with the column names you want
+```python
+prices = pd.concat([a21, b21], axis=1, keys=["Alpha", "Beta"])      # same result: pd.DataFrame({"Alpha": a21, "Beta": b21})
+print(prices.shape)
+print(prices.head(3))
+print(prices.isna().sum().to_dict())                                # dates present in one file but not the other give NaN
+```
+step: 7-day rolling mean of both on one figure
+```python
+prices.rolling(7).mean().plot(figsize=(8, 3.5), title="7-day rolling mean, 2021", ylabel="Price")
+plt.show()
+```
+step: Monthly average of both
+```python
+monthly = prices.resample("ME").mean()          # "ME" = month end ("M" on old pandas, "MS" works everywhere)
+print(monthly.round(2).head(3))
+monthly.plot(figsize=(8, 3.5), title="Monthly average closing price, 2021", ylabel="Price")
+plt.show()
+```
+note: `rolling(7)` is 7 **rows** (trading days: stock files have no weekend rows); `rolling("7D")` is 7 **calendar** days. The first 6 values are NaN because the window is not full yet ([[time-rolling-options]]).
+note: Different layout? Stack **rows** with `pd.concat([a, b])` ([[merge-concat]]); join on a **column** with `merge` ([[merge-basic]]). If the files hold the date as a normal column, use `set_index("date")` first ([[time-parse]]).
+mistake: Forgetting `dayfirst=True` -> 03/04/2021 is read as 4 March, not 3 April, and no error is shown. Check `a.index[:3]` against the file.
+mistake: `pd.concat([a21, b21])` (no axis=1) -> the two series are stacked into one long column. Use `axis=1` for side by side.
+see: merge-concat, merge-basic, time-select-dates, time-read-parse-dates, time-rolling, time-resample

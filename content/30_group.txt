@@ -314,7 +314,7 @@ see: plot-line, plot-scatter, model-linear
 topic: group
 sub: Combining tables
 data: none
-tags: merge, join, combine two dataframes, left join, inner join, lookup table, add columns from another table, shared key, vlookup
+tags: merge, join, combine two dataframes, left join, inner join, lookup table, add columns from another table, shared key, vlookup, combine data frames, combine dataframes, combine two dataframes, combine tables
 plain: `merge` matches rows of two tables using a shared **key** column, like a lookup. `how="left"` keeps every row of the left table; `how="inner"` keeps only rows that match in both.
 ```python
 sales = pd.DataFrame({"model": ["Golf", "Clio", "Polo"], "price": [15000, 9000, 12000]})
@@ -324,13 +324,13 @@ print(sales.merge(info, on="model", how="inner"))     # only models in both
 ```
 note: If the key columns have different names: `left_on="a", right_on="b"`. Standardise the key text first (`strip`, `lower`) or rows will not match.
 note: Same column name in both tables (other than the key) becomes `col_x` and `col_y`. Rename one beforehand or pass `suffixes=("_left", "_right")`.
-see: merge-concat
+see: merge-concat, merge-series-by-date
 
 === merge-concat | Stack tables on top of each other (concat)
 topic: group
 sub: Combining tables
 data: none
-tags: concat, append, stack dataframes, combine files, add rows, union, pd.concat, combine two datasets with same columns
+tags: concat, append, stack dataframes, combine files, add rows, union, pd.concat, combine two datasets with same columns, combine data frames, combine dataframes, combine two dataframes, combine tables, put two dataframes together, join dataframes
 plain: `pd.concat([a, b])` stacks tables vertically when they have the same columns (axis=0, the default). `ignore_index=True` renumbers the rows.
 ```python
 a = pd.DataFrame({"x": [1, 2], "y": ["a", "b"]})
@@ -341,7 +341,7 @@ step: Side by side (add columns, matching on the index)
 ```python
 pd.concat([a, pd.DataFrame({"z": [10, 20]})], axis=1)
 ```
-see: merge-basic
+see: merge-basic, merge-series-by-date
 
 === iterate-rows | Looping over rows (and why to avoid it)
 topic: group
