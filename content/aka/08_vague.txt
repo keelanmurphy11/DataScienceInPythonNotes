@@ -1,0 +1,42 @@
+# extra everyday phrasings (added after testing with vague questions); same format, lines for the same id are merged
+which-combine: how do I put two tables together; combine two dataframes; join two tables; merge or concat; add the rows of one table to another; add columns from another table; stick tables together; two files into one; two stocks side by side; put two series next to each other; vlookup; match rows by id; which function combines tables; stack or merge; append dataframe
+which-select: how do I get part of a table; get a column; get a row; get the third row; get the last row; get a cell; get rows where; loc or iloc; select by condition; I only want some columns; I only want some rows; pick out; extract rows; slice a dataframe; which brackets for selecting
+which-change-column: how do I change a column; change values; update a column; fix a column; new column from old ones; convert the type of a column; recode values; transform a column; my column is wrong; which method modifies a column; edit values in a table
+which-count: how many; how many rows; how many of each; how many different; how many are missing; how many match a condition; count things; tally; which count function; count vs size vs value_counts; number of rows; number of times something appears
+which-biggest: which is the biggest; which one has the most; which is the highest; smallest one; top 3; top 5; bottom 5; best and worst; most common; the maximum and where it is; which month was highest; largest increase; largest change; biggest jump; which row has the largest value
+which-percent: how do I get a percentage; percentage of each; proportion of each; share of the total; percent change; percent missing; what percent of rows; fraction of the data; turn counts into percentages; how to calculate a percent
+which-time-summary: total for each month; monthly totals; quarterly totals; yearly totals; resample or groupby; change since last month; running total; moving average; sales per month; summary over time; which function for monthly data; aggregate by month or quarter
+which-encode: turn text into numbers; categories to numbers; encode for a model; words to numbers; yes no to 1 0; one hot or label encoding; which encoder; sentences to numbers; make text numeric; text for machine learning
+freq-table: how many of each kind are there; how many of each type; how many of each thing; count how many times each appears; tally up each type; number of items in each category; counts per type
+crosstab-basic: count by two things at once; count for every pair of categories; how many in each combination; table of counts with two variables; counts by two columns
+group-multiple-keys: group by two things; average by two things at once; summary by two columns
+rank-values: give every row a position number; number the rows by size; first second third place; leaderboard; position in the list; 1st 2nd 3rd; which place is each row
+stats-percent-cumulative: add up as we go along; running sum; keep adding; total so far; adding up one by one; cumulative total
+time-cumulative: add up as we go along; total so far; running sum over time; year to date total
+select-loc-iloc: get the third row; get the first row; get the last row; row number 3; get a row by its number; get rows by number; fetch a row; rows from here to there; give me row 5
+access-single-value: one number from the table at row 2 column price; the value in a cell; read a single cell; get the value at a row and column; one value out of a dataframe
+rename-drop: get rid of a column; delete a column; remove a column; throw away a column; I do not need this column; change a column name; swap the order of columns
+card-fuzzy: spelling mistakes in the category names; misspelled categories; typos in the names; find the closest correct spelling
+card-mapping: spelling mistakes in the category names; fix typos in a column; wrong spellings of categories
+card-find: spelling mistakes in the category names; check for typos in a column; messy category names; are the labels consistent
+dtype-to-numeric: my numbers are being treated as text; numbers stored as strings; I cannot add the numbers because they are text; numbers show as object; text that looks like a number; numbers with symbols
+dtype-check: my numbers are being treated as text; is this column text or numbers; what type is each column
+time-shift-diff: how much did it change compared with last month; change since last month; difference from the previous month; how much higher than last month; compared with last month; month on month change
+time-freq-aliases: what does ME mean; what does QE mean; what does YE mean; what do the letters in resample mean; code for month end; code for quarter; what is D W M Q Y
+err-future-m: what does ME mean; M is not valid in resample; resample letter changed
+plot-scatter: do these two things move together; do two columns move together; are two variables related; does one go up when the other goes up; plot one column against another
+model-corr: do these two things move together; are two columns related; how related are two variables; does one go up when the other goes up
+model-overfit: great on training data but bad on new data; perfect on training but poor on test; works on training data not on new data; model does not generalise; too good on the data it has seen
+model-predict-new: use the model on a new example; use the trained model on new data; predict for one new case; try the model on something it has not seen; apply the model
+text-countvectorizer: turn sentences into numbers; convert text to numbers; turn words into numbers; text to numbers for machine learning
+text-what-is-dtm: turn sentences into numbers; what do the numbers for text mean; one row per sentence one column per word
+text-overview: turn sentences into numbers; how does a computer read text; analyse reviews; analyse comments
+text-classify: work out if a review is good or bad; decide if a review is positive or negative; is this review good or bad; spam or not spam; label text automatically; sentiment of a review
+text-classify-pipeline: work out if a review is good or bad; positive or negative reviews in one object
+load-json-module: data written with curly brackets and colons; curly braces and colons; key colon value format; looks like a python dictionary but is a file; web data format
+load-json-nested: curly brackets inside square brackets; data with keys and values inside lists
+load-xml-etree: data with angle brackets and tags; data in angle brackets; html like tags; opening and closing tags; data with <tags>
+load-xml-pandas: data in angle brackets to a table; tags to dataframe
+py-operators: why two equals signs; why == and not =; double equals sign; single equals vs double equals; what does != mean; what does % do
+def-unit-of-analysis: what does one row stand for; what does each row represent; what is one row in the table; what is a record
+def-abt: what does one row stand for; what should a dataset look like; one row per thing columns for features

@@ -51,12 +51,12 @@
 
   /* ------------------------------------------------------------ text analysis */
   var STOP = {};
-  ("a an the and or of to in on for with from by is are was were be it its this that these those how do does did i me my we you your can could should would what which when where why who whom into onto as at if then than so not no about also just get got make use using want need one ones some any each per vs via df pd np plt please help there their them they am been being have has had will shall may might must").split(" ").forEach(function (w) { STOP[w] = 1; });
+  ("a an the and or of to in on for with from by is are was were be it its this that these those how do does did i me my we you your can could should would what which when where why who whom into onto as at if then than so not no about also just get got make use using want need one ones some any each per vs via df pd np plt please help there their them they am been being have has had will shall may might must every versus something anything everything thing things stuff whats").split(" ").forEach(function (w) { STOP[w] = 1; });
   var AGG = { "start-quick-lookup": 1, "start-topic-index": 1, "time-recipes-index": 1, "recipe-group-plot": 1, "recipe-time-series": 1 };
   var ACTION = {};   /* the verbs that name an operation: matching one of these in a title or tag is worth more than matching a dataset noun */
   ("sort filter group plot merge join average mean median count sum total drop remove delete fill replace rename select convert split load read save write predict classify train scale normalise encode resample roll smooth correlate regress tokenise vectorise similar loop parse clean rank pivot stack concat transpose cumulative shift difference slice index reshape bin cut compare tabulate format round").split(" ").forEach(function (w) { ACTION[stem(w)] = 1; });
   var WEAK = {};
-  "show find want need use using give tell create calculate compute check see display".split(" ").forEach(function (w) { WEAK[stem(w)] = 1; });
+  "show find want need use using give tell create calculate compute check see display kind kinds".split(" ").forEach(function (w) { WEAK[stem(w)] = 1; });
   function stem(w) {
     if (w.length <= 3) return w;
     w = w.replace(/iz(e|ed|es|ing|ation|ations)$/, "is$1").replace(/isations?$/, "is");   /* tokenisation, normalization -> tokenis, normalis */
@@ -83,7 +83,7 @@
 
   /* ------------------------------------------------------------ index */
   var inv = {}, synMap = {};
-  var W = { title: 10, tag: 8, err: 8, ask: 6, fn: 6, topic: 3, body: 2 };
+  var W = { title: 10, tag: 8, aka: 7.5, err: 8, ask: 6, fn: 6, topic: 3, body: 2 };
   function addField(i, toklist, w) {
     toklist.forEach(function (t) {
       var arr = inv[t] || (inv[t] = []);
@@ -93,10 +93,12 @@
   }
   E.forEach(function (e, i) {
     e.tl = e.t.toLowerCase();
-    e.pt = [e.t].concat(e.tags, e.ex).map(function (x) { return " " + toks(x).join(" ") + " "; });
-    e.phr = [e.tl].concat(e.tags.map(function (x) { return x.toLowerCase(); }), e.ex.map(function (x) { return x.toLowerCase(); }));
+    e.ak = e.ak || [];
+    e.pt = [e.t].concat(e.ak, e.tags, e.ex).map(function (x) { return " " + toks(x).join(" ") + " "; });
+    e.phr = [e.tl].concat(e.ak.map(function (x) { return x.toLowerCase(); }), e.tags.map(function (x) { return x.toLowerCase(); }), e.ex.map(function (x) { return x.toLowerCase(); }));
     addField(i, toks(e.t), W.title);
     addField(i, toks(e.tags.join(" ")), W.tag);
+    addField(i, toks(e.ak.join(" ")), W.aka);
     addField(i, toks(e.er.join(" ")), W.err);
     addField(i, toks(e.ex.join(" ")), W.ask);
     addField(i, toks(e.fn.join(" ")), W.fn);
@@ -151,6 +153,18 @@
     var seen = {}, terms = [];
     toks(raw).forEach(function (t) { if (!seen[t]) { seen[t] = 1; terms.push(t); } });
     var fuzzyNote = [];
+    var joined = {};
+    (function () {
+      var ws = raw.toLowerCase().replace(/[’‘]/g, "'").match(/[a-z0-9]+/g) || [];
+      for (var k = 0; k + 1 < ws.length; k++) {
+        var first = STOP[ws[k]] ? (STOP[ws[k + 1]] ? null : ws[k + 1]) : ws[k];
+        if (!first) continue;
+        [ws[k] + ws[k + 1], ws[k] + "_" + ws[k + 1]].forEach(function (j) {
+          var sj = stem(j); if (!inv[sj]) return;
+          var key = stem(first); (joined[key] = joined[key] || []).push(sj);
+        });
+      }
+    })();
     var tw = terms.map(function (t) { return WEAK[t] ? 0.4 : (/^\d+$/.test(t) ? 0.3 : (bodyOnly[t] || !inv[t] ? 0.5 : 1)); });   /* filler verbs ("show", "find") and words that never appear in a title or tag count for less */
     var exact = terms.filter(function (t) { return inv[t]; }).length;   /* other words that match exactly make a fuzzy guess less likely to be needed */
     var cands = terms.map(function (t) {
@@ -164,6 +178,7 @@
         if (sfx.length) fuzzyNote.push([t, sfx[0]]);
       }
       (synMap[t] || []).forEach(function (v) { if (inv[v]) c.push({ t: v, w: 0.5 }); });
+      (joined[t] || []).forEach(function (v) { c.push({ t: v, w: 1 }); });   /* "key error" -> keyerror, "data frame" -> dataframe, "group by" -> groupby */
       return c;
     });
     var scores = {}, matched = {};
@@ -205,6 +220,7 @@
         }
       }
       if (AGG[e.id] && qn >= 2 && !/sample|whole|everything|all the|map|coverage|overview|recipe|paper|template/i.test(raw)) s *= 0.72;   /* overview pages should not beat the one specific recipe */
+      if (e.id.indexOf("which-") === 0 && qn >= 2) s *= 0.86;   /* the "which one do I need?" guides are broad: specific recipes win near-ties */
       if (e.kind === "walkthrough" && !wantSet) s *= 0.55;   /* worked practice solutions rank below the recipes unless asked for */
       if (e.pr) s *= 1.15;                                    /* the most commonly needed recipes win near-ties */
       if (e.tp === "err" && !errIntent) s *= 0.8;             /* error pages only lead when the query sounds like a problem */
@@ -239,6 +255,12 @@
     try { return h.replace(new RegExp("(" + ws.join("|") + ")", "gi"), "<mark>$1</mark>"); } catch (x) { return h; }
   }
   function subLabel(e) { return topicBy[e.tp].name + (e.sub ? " › " + e.sub : ""); }
+  function kwLine(e, n, words) {
+    var k = (e.kw || []).slice(0, n || 8);
+    if (!k.length) return "";
+    var txt = k.join(" \u00b7 ");
+    return '<div class="kw"><span class="kl">Also searchable as</span> ' + (words ? hl(txt, words) : esc(txt)) + "</div>";
+  }
   function badges(e) { return (e.tr ? '<span class="badge trouble">Trouble spot</span>' : "") + (e.lv ? '<span class="badge">' + esc(e.lv) + "</span>" : ""); }
 
   /* ------------------------------------------------------------ views */
@@ -250,6 +272,9 @@
     var tryit = (H.tryit || []).map(function (s) { return '<a class="chip" href="#/s/' + encodeURIComponent(s) + '" data-q="' + esc(s) + '">' + esc(s) + "</a>"; }).join("");
     var jobs = (H.jobs || []).filter(function (w) { return byId[w[1]]; }).map(function (w) {
       return '<li><a href="#/e/' + w[1] + '">' + esc(w[0]) + "<small>" + esc(byId[w[1]].t) + "</small></a></li>";
+    }).join("");
+    var which = (H.which || []).filter(function (w) { return byId[w[1]]; }).map(function (w) {
+      return '<a class="chip" href="#/e/' + w[1] + '">' + esc(w[0]) + "</a>";
     }).join("");
     var newbie = (H.newbie || []).filter(function (id) { return byId[id]; }).map(function (id, k) {
       return '<li><a href="#/e/' + id + '">' + (k + 1) + ". " + esc(byId[id].t) + "<small>" + esc(summary(byId[id], 110)) + "</small></a></li>";
@@ -264,10 +289,11 @@
       '<div class="chips"><span class="lab" style="margin:6px 4px 0 0">Try</span>' + tryit + "</div></section>" +
       '<section class="two"><div class="panel"><span class="lab">Common jobs &rarr; where to look</span><ul class="linklist">' + jobs + "</ul></div>" +
       '<div class="panel"><span class="lab">New to this? Read these first</span><ul class="linklist">' + newbie + "</ul></div></section>" +
+      (which ? '<h2>Not sure what it is called?</h2><div class="panel"><p style="margin:0 0 8px">Pick the job and the guide compares the options with real examples:</p><div class="chips" style="margin:0">' + which + "</div></div>" : "") +
       '<h2>Got an error message?</h2><div class="panel"><p style="margin:0 0 8px">Paste the last line of the error into the search box, or click one:</p><div class="chips" style="margin:0">' + errs + "</div></div>" +
       '<h2>Browse by topic</h2><div class="grid">' + tcards + "</div>" +
       (trouble.length ? '<h2>Your trouble spots</h2><p class="lead" style="margin-top:-.4em">Mistakes that came up while practising. Worth reading once more.</p><ul class="rowlist">' +
-        trouble.map(function (e) { return '<li><a href="#/e/' + e.id + '"><b>' + esc(e.t) + "</b><span>" + esc(summary(e, 150)) + "</span></a></li>"; }).join("") + "</ul>" : "") +
+        trouble.map(function (e) { return '<li><a href="#/e/' + e.id + '"><b>' + esc(e.t) + "</b><span>" + esc(summary(e, 150)) + "</span>" + kwLine(e, 5) + "</a></li>"; }).join("") + "</ul>" : "") +
       '<p style="color:var(--muted);font-size:.85rem;margin-top:26px">' + E.length + " entries. Unofficial student notes. If a note disagrees with the lecture material, the course material wins.</p>"
     );
     window.scrollTo(0, 0);
@@ -279,10 +305,18 @@
     return '<article class="card' + (idx === 0 ? " sel" : "") + '" data-i="' + idx + '" data-id="' + e.id + '">' +
       '<div class="meta">' + (idx === 0 ? '<span class="badge best">Best match</span>' : "") + "<span>" + esc(subLabel(e)) + "</span>" + badges(e) + "</div>" +
       '<h3><a href="#/e/' + e.id + '">' + hl(e.t, words) + "</a></h3>" +
-      '<p class="sum">' + hl(summary(e), words) + "</p>" +
+      '<p class="sum">' + hl(summary(e), words) + "</p>" + kwLine(e, 7, words) +
       (e.snip || "") +
       '<a class="open" href="#/e/' + e.id + '">Open the full explanation &rarr;</a>' +
       (why ? '<div class="why">Matched on: ' + hl(why, words) + "</div>" : "") + "</article>";
+  }
+
+  function relatedSearches(list, query) {
+    var q0 = query.toLowerCase().trim(), seen = {}, out = [];
+    seen[q0] = 1;
+    function add(x) { var k = x.toLowerCase(); if (!seen[k] && out.length < 8) { seen[k] = 1; out.push(x); } }
+    list.slice(0, 6).forEach(function (r, i) { var kw = r.e.kw || []; if (kw[0]) add(kw[0]); if (i < 3 && kw[1]) add(kw[1]); });
+    return out;
   }
 
   function viewSearch(query) {
@@ -299,8 +333,10 @@
         (H.tryit || []).slice(0, 6).map(function (s) { return '<a class="chip" href="#/s/' + encodeURIComponent(s) + '" data-q="' + esc(s) + '">' + esc(s) + "</a>"; }).join("") + "</div></div>");
       return;
     }
+    var rel = relatedSearches(list, query);
+    var relHtml = rel.length ? '<div class="related"><span class="lab">Related searches</span>' + rel.map(function (x) { return '<a class="chip small" href="#/s/' + encodeURIComponent(x) + '" data-q="' + esc(x) + '">' + esc(x) + "</a>"; }).join("") + "</div>" : "";
     var more = list.length > cut ? '<p style="text-align:center"><button class="btn" id="moreBtn" type="button">Show more results (' + Math.min(list.length, 40) + " of " + list.length + ")</button></p>" : "";
-    setView(head + dym + shownResults.map(function (r, i) { return card(r, i, res.terms, query); }).join("") + more);
+    setView(head + dym + relHtml + shownResults.map(function (r, i) { return card(r, i, res.terms, query); }).join("") + more);
     var mb = $("#moreBtn"); if (mb) mb.addEventListener("click", function () { showAll = true; viewSearch(query); });
   }
 
@@ -310,12 +346,12 @@
     document.title = e.t + " | Data Science Notes";
     var t = topicBy[e.tp];
     var back = lastQuery ? '<a href="#/s/' + encodeURIComponent(lastQuery) + '">&larr; Back to results for &ldquo;' + esc(lastQuery) + "&rdquo;</a>" : '<a href="#/">&larr; Home</a>';
-    var tags = e.tags.slice(0, 12).map(function (s) { return '<a class="chip small" href="#/s/' + encodeURIComponent(s) + '" data-q="' + esc(s) + '">' + esc(s) + "</a>"; }).join("");
+    var tags = e.tags.slice(0, 10).map(function (s) { return '<a class="chip small" href="#/s/' + encodeURIComponent(s) + '" data-q="' + esc(s) + '">' + esc(s) + "</a>"; }).join("");
     var see = e.see.filter(function (s) { return byId[s]; }).map(function (s) { return '<a class="chip" href="#/e/' + s + '">' + esc(byId[s].t) + "</a>"; }).join("");
     var sib = E.filter(function (x) { return x.tp === e.tp; }), pos = sib.indexOf(e);
     var pn = '<div class="pn"><span>' + (pos > 0 ? '<a href="#/e/' + sib[pos - 1].id + '">&larr; ' + esc(sib[pos - 1].t) + "</a>" : "") + "</span><span style=\"text-align:right\">" + (pos < sib.length - 1 ? '<a href="#/e/' + sib[pos + 1].id + '">' + esc(sib[pos + 1].t) + " &rarr;</a>" : "") + "</span></div>";
     setView('<article class="entry"><div class="crumbs">' + back + '<span>|</span><a href="#/t/' + t.id + '">' + esc(t.name) + "</a>" + (e.sub ? "<span>&rsaquo;</span><span>" + esc(e.sub) + "</span>" : "") + "</div>" +
-      "<h1>" + esc(e.t) + '</h1><div class="tagrow">' + badges(e) + (tags ? '<span class="lab">Search words</span>' + tags : "") + "</div>" +
+      "<h1>" + esc(e.t) + '</h1>' + kwLine(e, 20) + '<div class="tagrow">' + badges(e) + (tags ? '<span class="lab">More search words</span>' + tags : "") + "</div>" +
       e.html +
       (e.nc > 1 ? '<p><button class="btn copyall" type="button" data-copyall>Copy all code on this page</button></p>' : "") +
       (see ? '<div class="seealso"><span class="lab">See also</span><div class="chips">' + see + "</div></div>" : "") + pn + "</article>");
@@ -331,7 +367,7 @@
     setView('<div class="crumbs"><a href="#/">&larr; Home</a></div><h1>' + esc(t.name) + '</h1><p class="lead">' + esc(t.desc) + " " + list.length + " entries.</p>" +
       groups.map(function (g) {
         return (g.s ? '<div class="sublabel">' + esc(g.s) + "</div>" : "") + '<ul class="rowlist">' + g.items.map(function (e) {
-          return '<li><a href="#/e/' + e.id + '"><b>' + esc(e.t) + "</b> " + badges(e) + "<span>" + esc(summary(e, 160)) + "</span></a></li>";
+          return '<li><a href="#/e/' + e.id + '"><b>' + esc(e.t) + "</b> " + badges(e) + "<span>" + esc(summary(e, 160)) + "</span>" + kwLine(e, 6) + "</a></li>";
         }).join("") + "</ul>";
       }).join(""));
     window.scrollTo(0, 0);

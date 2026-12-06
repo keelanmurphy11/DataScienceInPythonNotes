@@ -314,13 +314,20 @@ see: plot-line, plot-scatter, model-linear
 topic: group
 sub: Combining tables
 data: none
-tags: merge, join, combine two dataframes, left join, inner join, lookup table, add columns from another table, shared key, vlookup, combine data frames, combine dataframes, combine two dataframes, combine tables
+tags: merge, join, combine two dataframes, left join, inner join, lookup table, add columns from another table, shared key, vlookup, combine data frames, combine dataframes, combine two dataframes, combine tables, pd.merge(df1, df2, how="inner", on="Country"), merge on Country, inner join intersection of keys, merge matching key columns, add language to countries, row order does not need to match
 plain: `merge` matches rows of two tables using a shared **key** column, like a lookup. `how="left"` keeps every row of the left table; `how="inner"` keeps only rows that match in both.
 ```python
 sales = pd.DataFrame({"model": ["Golf", "Clio", "Polo"], "price": [15000, 9000, 12000]})
 info = pd.DataFrame({"model": ["Golf", "Clio", "Yaris"], "make": ["VW", "Renault", "Toyota"]})
 print(sales.merge(info, on="model", how="left"))      # all sales rows; make is NaN if unknown
 print(sales.merge(info, on="model", how="inner"))     # only models in both
+```
+step: The lecture example: add a Language column to a table of countries (inner join on Country)
+```python
+df1 = pd.DataFrame({"Country": ["Canada", "Australia", "Germany", "Argentina"], "Language": ["English", "English", "German", "Spanish"]})
+df2 = pd.DataFrame({"Country": ["Argentina", "Australia", "Canada", "Germany"], "Region": ["South America", "Oceania", "North America", "Europe"], "Population": [43.59, 23.99, 35.99, 81.46]})
+df_merged = pd.merge(df1, df2, how="inner", on="Country")        # the two input tables, the join type, the key column
+print(df_merged)
 ```
 note: If the key columns have different names: `left_on="a", right_on="b"`. Standardise the key text first (`strip`, `lower`) or rows will not match.
 note: Same column name in both tables (other than the key) becomes `col_x` and `col_y`. Rename one beforehand or pass `suffixes=("_left", "_right")`.
@@ -441,7 +448,7 @@ see: freq-topn
 topic: look
 sub: Statistics
 data: clean
-tags: characterise features, numeric features, categorical features, range, distribution, cardinality, frequency, describe numeric and categorical, data profiling, feature summary
+tags: characterise features, numeric features, categorical features, range, distribution, cardinality, frequency, describe numeric and categorical, data profiling, feature summary, central tendency, measures of centre, measures of spread, distribution shape, characterise the distribution of a feature, mode and frequency for categorical
 ask: Characterise the features in the dataset
 plain: Different feature types are summarised differently.
 - **Numeric** (mileage, sale_amount): range (`min`, `max`), centre (`mean`, `median`), spread (`std`), distribution (histogram).
@@ -451,6 +458,7 @@ print(df.select_dtypes(include="number").describe().round(0).loc[["min", "50%", 
 for col in ["fuel_type", "transmission", "region"]:
     print(col, df[col].nunique(), "values:", df[col].value_counts().to_dict())
 ```
+note: **Central tendency** means the typical value (mean, median, mode); **spread** means how far values vary (range, standard deviation, quartiles); the **distribution** is the overall shape (symmetric or skewed, single peak or several). For a numeric feature report all three; for a categorical feature report the **mode** and the **frequency** of each category ([[freq-table]], [[stats-describe-explained]], [[stats-mean-vs-median]]).
 see: stats-describe-explained, def-feature-types
 
 === df-build | Create a DataFrame or Series by hand

@@ -91,7 +91,7 @@ data: orders
 level: Essential
 trouble: yes
 kind: recipe
-tags: messy dates, mixed date formats, format mixed, errors coerce, NaT, dayfirst, ambiguous dates, 03/04/2025, two digit year, date and time in separate columns, find unparseable dates, bad dates, date parsing fails, parse day month year, dd/mm/yyyy, find which dates failed, combine date and time columns, my dates are in different formats, mixed date formats
+tags: messy dates, mixed date formats, format mixed, errors coerce, NaT, dayfirst, ambiguous dates, 03/04/2025, two digit year, date and time in separate columns, find unparseable dates, bad dates, date parsing fails, parse day month year, dd/mm/yyyy, find which dates failed, combine date and time columns, my dates are in different formats, mixed date formats, YYYY-MM-DD, DD/MM/YYYY, YYYY-MM, DD/MM/YYYY HH:MM, timestamp formats in time series files, year-month only date
 ask: My dates are in different formats
 err: ValueError: time data doesn't match format; ValueError: unconverted data remains
 plain: Real files mix layouts, contain `n/a`, or write `03/04/2025` (3 April or March 4?). These are the tools for each case. The orders file below has dates written **day/month/year**.
@@ -139,6 +139,13 @@ pd.to_datetime(parts["day"] + " " + parts["time"], format="%d/%m/%Y %H:%M")
 step: 8. Two-digit years: 00 to 68 become 2000 to 2068, and 69 to 99 become 1969 to 1999
 ```python
 pd.to_datetime(pd.Series(["01/02/68", "01/02/69"]), format="%d/%m/%y")
+```
+step: The four timestamp layouts from the lecture
+```python
+print(pd.to_datetime("2024-01-15"))                              # YYYY-MM-DD
+print(pd.to_datetime("15/01/2024", dayfirst=True))                # DD/MM/YYYY: tell pandas the day comes first
+print(pd.to_datetime("2024-01"))                                  # YYYY-MM: becomes the first day of the month
+print(pd.to_datetime("15/01/2024 09:00", dayfirst=True))          # DD/MM/YYYY HH:MM
 ```
 mistake: `pd.to_datetime(s)` on `31/01/2025`-style text with no hint -> add `format="%d/%m/%Y"` (or `dayfirst=True`).
 mistake: `errors="coerce"` and never looking at the NaT it creates -> count them: `parsed.isna().sum()`, and compare with the missing count **before** parsing, as in step 6.

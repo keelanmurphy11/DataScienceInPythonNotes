@@ -1,14 +1,14 @@
 {
  "tryit": [
-  "percentage of rows with missing values",
+  "put two tables together",
+  "how many of each kind",
   "remove duplicates",
+  "add up sales for every month",
   "rolling average",
+  "which month had the biggest increase",
   "confusion matrix",
   "KeyError",
-  "group by and sum",
-  "to_datetime format",
-  "days between two dates",
-  "monthly totals",
+  "turn text into numbers",
   "TF-IDF"
  ],
  "jobs": [
@@ -98,5 +98,55 @@
   "ValueError: x and y must be the same size",
   "Invalid frequency: M",
   "empty vocabulary"
+ ],
+ "which": [
+  [
+   "Put two tables together",
+   "which-combine"
+  ],
+  [
+   "Get part of a table (column, row, condition)",
+   "which-select"
+  ],
+  [
+   "Change or fix a column",
+   "which-change-column"
+  ],
+  [
+   "Count things (how many)",
+   "which-count"
+  ],
+  [
+   "Biggest, smallest, top N",
+   "which-biggest"
+  ],
+  [
+   "Percentages and shares",
+   "which-percent"
+  ],
+  [
+   "Totals by month, quarter or year",
+   "which-time-summary"
+  ],
+  [
+   "Turn text or categories into numbers",
+   "which-encode"
+  ],
+  [
+   "Which chart?",
+   "plot-choose"
+  ],
+  [
+   "Which model and metric?",
+   "model-which"
+  ],
+  [
+   "Why do I get NaN?",
+   "err-nan-results"
+  ],
+  [
+   "Features: raw, derived, constraints",
+   "def-feature-engineering"
+  ]
  ]
 }

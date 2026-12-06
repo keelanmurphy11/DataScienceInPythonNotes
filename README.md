@@ -8,15 +8,15 @@ Unofficial student notes written from the lecture slides and lab notebooks. If a
 
 ## How to use it
 
-Press `/`, then type what you want to do ("remove duplicates", "days between two dates"), a function name (`groupby`) or paste the last line of an error message (`KeyError`). Spelling mistakes are fine. Every result shows a snippet of the code and its real output. Each page has: a plain-English explanation, code you can copy with its real output and plots, common mistakes, and links to related pages.
+Press `/`, then type what you want to do ("remove duplicates", "days between two dates", "merge two dataframes"), a function name (`groupby`) or paste the last line of an error message (`KeyError`). Spelling mistakes are fine, and you do not need to know the technical word: every entry carries a line of small print ("Also searchable as ...") with the plain-language ways people describe it, and the results page suggests **Related searches** to click. If you are not sure what the thing is called, the home page has a **Not sure what it is called?** section with eight "Which one do I need?" guides (combine tables, missing values, chart type, model, and so on). Every result shows a snippet of the code and its real output. Each page has: a plain-English explanation, code you can copy with its real output and plots, common mistakes, and links to related pages.
 
 Start with **The 8 habits** and **Quick lookup** on the home page. The **Common jobs** panel lists the usual tasks and where the code is.
 
-## What is inside (492 entries)
+## What is inside (503 entries)
 
 | Topic | What it covers |
 | --- | --- |
-| Basics and quick lookup | habits, the setup cell, version differences, search tips, "I want to..." quick lookup, topic index |
+| Basics and quick lookup | habits, the setup cell, version differences, search tips, "I want to..." quick lookup, topic index, "Which one do I need?" guides |
 | Python basics | lists, dicts, loops, functions, f-strings, errors |
 | Load, save and file formats | CSV/TSV/URL, JSON, XML, pickle, file handling, encodings |
 | Look at, select and filter | head/shape, loc/iloc, filters, sorting, new columns |
@@ -60,10 +60,11 @@ mistake: df.groupby("region").mean -> df.groupby("region").mean()
 see: group-agg-named, crosstab-basic
 ````
 
+* `content/aka/*.txt` holds the plain-language search phrases ("aka") for every entry, one line per entry: `entry-id: phrase; phrase; ...`. Add the way YOU would describe the task and rebuild; the build shows them as the small print on cards, topic lists and entry pages, and search weights them just below the title and tags. The build reports any entry with no aka line (`NO AKA`) and any id that does not exist (`BROKEN AKA`).
 * `src/addtags.py` appends extra search phrases to existing entries (edit the `TAGS` dict, run it, rebuild).
 * `src/make_extra_data.py` creates the seeded practice files in `data/` (world data, penguins, tips, startup, rainfall, names, births, airline) that stand in for the lecture datasets: the numbers are close to the lectures' but not identical.
 * `src/gen_walkthrough.py` regenerates `content/97_walk.txt` from `practice/solutions/*.ipynb`.
 * `src/build.py` also holds the synonym list used by search (`SYN`) and the order of the sub-sections on a topic page (`SUB_ORDER`).
-* `tests/battery*.py` and `tests/battery_time.py` run about 900 example searches (`battery6.py` was written after the tuning and run once for an honest estimate; its misses were fixed afterwards, so its score is no longer independent) in a headless browser and report where the right page ranks (`python tests/battery.py $PWD/index.html`). `tests/visual.py` takes screenshots on desktop, mobile and dark mode.
+* `tests/battery*.py` and `tests/battery_time.py` run about 1,150 example searches in a headless browser and report where the right page ranks (`python tests/battery.py $PWD/index.html`). Only the first run of a new battery is an honest estimate (the set is then tuned against). First-run results on fresh sets of vague, plain-language searches: battery 7 64% top-1 / 84% top-3, battery 8 61% / 76%, battery 9 66% / 91%. After tuning, the whole set scores about 86% top-1 and 100% top-3, but that figure is no longer independent. `tests/visual.py` takes screenshots on desktop, mobile and dark mode.
 
 The build reports any code example that fails and any broken cross-link (both should be 0).

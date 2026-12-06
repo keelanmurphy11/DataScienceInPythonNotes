@@ -1,0 +1,115 @@
+load-decimal: comma as decimal point; european numbers; 1.234,56; decimal="," ; thousands="."; numbers read as text because of commas; semicolon separated european csv
+load-html-scrape: scrape a website; beautifulsoup; get text from a web page; html parsing; find all links; requests get; extract table from webpage
+load-web-api: call an api; requests.get; json response; api key; endpoint; query parameters; status code; read data from an api
+load-xml-more: xml attributes; findall; iter; root children; xml tree walking; get text of tag; xml element
+py-brackets: round vs square vs curly brackets; parentheses or square brackets; when to use [ ] ( ) { }; list vs tuple vs dict syntax; quotes; brackets cheat sheet
+py-variables: what is a variable; int float str bool; assign a value; variable types; type(); naming variables; integers and decimals; scientific notation 1.5e6; variable names that are not allowed; reserved words
+py-operators: plus minus times divide; floor division; remainder modulo; power; comparison operators; and or not; == vs =; operator precedence; ** exponent
+py-strings: text in python; string indexing; slice a string; upper lower; split and join; replace in a string; strip; len of a string; reverse a string; string methods; find in a string
+py-fstrings: print with variables; format numbers; 2 decimal places; f string; thousands separator; percentage format; print a sentence with a value; format()
+py-lists: list; append; index a list; list slicing; add to a list; remove from a list; nested list indexing monthly_sales[0][2]; list of lists; sort a list; len of list; negative index; list methods
+py-tuples: tuple; unpacking; immutable list; tuple does not support item assignment; swap two variables; return multiple values; fixed list
+py-sets: set; unique items; union intersection difference; remove duplicates from a list; membership test; set of values
+py-dicts: dictionary; key value pairs; add a key; loop over a dictionary; items keys values; get with default; update; count with a dictionary; nested dictionary
+py-dict-sort: sort a dictionary; key with the highest value; max of a dictionary; sort by value; dictionary to sorted list; most common key
+py-loops: for loop; while loop; range; enumerate; zip; loop over a list; loop with index; range(11, 15); range with start stop step; break and continue; nested loops; accumulate a total
+py-if: if else; elif; conditions; in operator; if statement; check a condition; ternary one line if; nested if
+py-comprehensions: list comprehension; dictionary comprehension; one line loop; filter with comprehension; squares list; shorthand for loops
+py-functions: define a function; def; return; default argument; parameters vs arguments; call a function; function with several outputs; docstring; function that returns nothing prints None
+py-lambda: lambda; anonymous function; small function inline; sort with key lambda; apply lambda
+py-try-except: try except; handle an error; catch exceptions; raise ValueError; finally; avoid crash; bad input handling
+py-imports: import; from import; import as; pd np plt aliases; import a module; import pandas as pd; ModuleNotFoundError
+py-sorting: sorted vs sort; sort a list; reverse order; sort with key; sort list of tuples; sort by second element; sort strings by length
+py-builtins: len sum min max; round; abs; any all; enumerate zip; list of numbers statistics; built in functions; map filter; type; isinstance
+py-type-conversion: convert string to int; int float str list; cast types; ValueError invalid literal for int; convert list to string; string to number; number to text
+py-copy-alias: copy a list; b = a changes both; list.copy(); deepcopy; alias vs copy; why did my original list change; slice copy a[:]
+py-none-nan: None vs NaN; missing value in python; is None; np.nan; NaN is not equal to NaN; isna; null in python
+py-jupyter: jupyter notebook; cells; run all; kernel restart; shortcuts; run order; markdown cell vs code cell; NameError after restart; restart kernel and run all
+py-markdown: markdown; headings; bold; bullet lists; write explanation in notebook; hash symbols; formulas in markdown; markdown cell syntax; table in markdown
+py-help: how do I find what a function does; help(); docstring; question mark; shift tab; documentation; what arguments does it take; dir()
+py-datetime: datetime module; date today; date difference; datetime.now; timedelta; strptime; strftime; date arithmetic in plain python
+py-random: random numbers; random.seed; random.choice; random.randint; shuffle; reproducible; np.random
+py-errors-first-aid: I got an error; how to read a traceback; what to do when code fails; debugging steps; error message meaning; fix my code; troubleshooting checklist
+py-percent-format: percent sign formatting; "%s" "%d" "%.2f"; why %% in autopct; old style formatting; print percent sign; format with %; autopct %1.0f%%
+py-slicing: slice; [start:stop:step]; first n; last n; every second element; reverse with [::-1]; slicing excludes the stop; negative index; slice a series
+py-show-output: only last line shown; print several things; display(); output not shown; cell shows only one result; display two dataframes
+def-data-science: what is data science; four goals; describe explain predict inform; definition of data science; types of questions data science answers
+def-four-vs: volume velocity variety veracity; big data characteristics; 4 vs; what makes data big
+def-goals-questions: examples of describe explain predict inform; example questions for each goal; descriptive vs predictive; data science question types
+def-skillset: skills of a data scientist; statistics programming domain knowledge; venn diagram; three areas; what skills
+def-abt: analytics base table; abt; rows columns identifier target; feature table; one row per entity; tidy data; what is a dataset made of
+def-unit-of-analysis: what does one row represent; unit of analysis; granularity; customer level vs transaction level; entity; level of aggregation
+def-feature-types: numeric categorical ordinal binary; types of variables; nominal; continuous vs discrete; date features; text features; feature type table; interval ratio
+def-structured: structured vs unstructured; semi structured data; json xml; tabular data; images text video; schema
+def-workflow: data science process; four steps; collection preparation analysis interpretation; CRISP DM; workflow stages; steps of a project; lifecycle
+def-data-collection: where does data come from; collecting data; surveys; sensors; apis; scraping; sampling; data sources
+def-data-prep: what is data preparation; cleaning tasks; transforming data; integrating data; typical preparation steps; why prepare data
+def-data-quality: data quality; dirty data; problems in data; duplicates missing outliers irregular cardinality; types of data issues
+def-cardinality: cardinality; distinct values; number of unique categories; high cardinality; low cardinality; irregular cardinality
+def-outliers: valid vs invalid outliers; extreme but real; error vs genuine; should outliers be removed; what is an outlier
+def-supervised: supervised vs unsupervised; classification vs regression; clustering; labelled data; target variable; what type of learning
+def-eval: why evaluate; baseline; test set; compare to baseline; how to judge a model; what is a good score
+def-interpretation: communicate results; explain findings; write conclusions; limitations; what to say about results; reporting; storytelling with data
+def-responsible: ethics; bias; fairness; privacy; transparency; accountability; responsible data science principles; gdpr
+def-reproducibility: reproducible results; random seed; document your steps; share code; same results again; versioning
+def-challenges: data science problems; common challenges; messy data; scale; bias; communication; what goes wrong in projects
+def-applications: examples of data science; real world uses; recommendation; fraud; healthcare; outputs of data science; use cases
+def-correlation-causation: correlation vs causation; confounder; lurking variable; spurious correlation; does x cause y; interpretation traps; response variable; explanatory variable; ecological fallacy
+def-pandas-types: pandas dtypes; int64 float64 object; datetime64; category; bool; string dtype; what do dtypes mean; type names
+err-keyerror: KeyError; column not found; cannot find column; wrong column name; spaces in column name; typo in column name; df["name"] fails; print df.columns
+err-attribute-series: Series object has no attribute; replace on series; lower on series; strip on series; forgot .str; use str accessor; AttributeError
+err-str-accessor: Can only use .str accessor with string values; str on numbers; str on a number column; convert to string first
+err-dt-accessor: Can only use .dt accessor with datetimelike values; column is not a date; convert with to_datetime first; dt on text column
+err-not-callable: object is not callable; brackets after attribute; df.shape(); you overwrote a function name; variable named sum or max or list; int object is not callable; DataFrame object is not callable
+err-unexpected-kwarg: unexpected keyword argument; wrong parameter name; typo in argument; argument does not exist; version differences; TypeError got an unexpected keyword
+err-int-nan: cannot convert float NaN to integer; astype int fails; IntCastingNaNError; fill missing first; Int64 dtype
+err-time-mismatch: time data does not match format; to_datetime format error; date parse failure; wrong format string; unconverted data remains
+err-datetime-1970: 1970-01-01 dates; dates are wrong; numbers became nanoseconds; epoch dates; unit; integer to date wrong
+err-groupby-text: groupby mean fails on text column; cannot average text; numeric_only; could not convert string to float in groupby; select the column before mean
+err-named-agg: named aggregation error; agg syntax; tuple of column and function; Must provide func or tuples; agg(new=("col","mean"))
+err-sort-by: sort_values missing by; forgot column name; sort_values argument; sort a series vs dataframe
+err-truth-ambiguous: truth value of a series is ambiguous; and instead of &; or instead of |; if with a series; use any or all; parentheses missing in filter
+err-mask-nan: Cannot mask with non-boolean array containing NA; str.contains NaN; na=False; filter with missing values
+err-compare-str-int: not supported between str and int; comparing text to number; column is text; convert to numeric; > with strings
+err-setting-with-copy: SettingWithCopyWarning; chained assignment; setting on a copy; use loc; make an explicit copy; warning when I assign a column
+err-future-m: Invalid frequency M; resample M error; use ME; QE; YE; deprecated alias; offset alias changes
+err-resample-index: Only valid with DatetimeIndex; resample on a column; use on= or set_index; index is not a date; convert to datetime and set as index
+err-length-mismatch: Length of values does not match length of index; adding a column of wrong length; assign list to column; different number of rows; length mismatch
+err-scalar-index: If using all scalar values you must pass an index; dataframe from a dictionary of single numbers; wrap values in a list; pd.DataFrame with scalars
+err-merge: merge problems; KeyError on merge key; _x _y columns; too many rows after merge; duplicates after merge; suffixes; merge column names differ; row explosion; many to many join
+err-no-numeric-plot: no numeric data to plot; plot a text column; need numbers to plot; plotting object column; convert before plotting; value_counts first
+err-bins-labels: Bin labels must be one fewer than bin edges; cut labels error; number of labels; bins and labels mismatch
+err-xy-size: x and y must be the same size; scatter error; different lengths; plot arrays mismatch
+err-axes-subscript: Axes object is not subscriptable; subplots one row; axes[0]; set_xlabel vs xlabel; ax.set_title; nrows 1 returns a single array
+err-no-plot: plot not showing; plt.show; blank plot; text output instead of chart; Axes object printed; plot twice; semicolon after plot
+err-expected-2d: Expected 2D array got 1D array; reshape(-1,1); double brackets X; df[["col"]]; fit with one feature; predict with one number
+err-str-to-float: could not convert string to float; model with text column; encode categories first; get_dummies; text column in X
+err-nan-sklearn: Input X contains NaN; model does not accept missing values; dropna before fitting; impute; fillna; SimpleImputer
+err-inconsistent-samples: inconsistent numbers of samples; X and y different lengths; dropped rows in one but not the other; align X and y; length of X not equal length of y
+err-feature-names: X does not have valid feature names; warning with numpy array; fitted with column names; predict with DataFrame; use same type for fit and predict
+err-not-fitted: not fitted yet; call fit first; predict before fit; model not trained; NotFittedError; forgot to fit
+err-unknown-label: Unknown label type continuous; classifier on numbers; regression vs classification; use regressor; target is a float; convert to class
+err-confusion-order: confusion matrix looks wrong; rows and columns swapped; labels order; transpose; confusion matrix upside down; classes_
+err-empty-vocabulary: empty vocabulary; only stop words; CountVectorizer fit on empty; documents too short; min_df too high
+err-text-input-string: iterable over raw text documents expected string object received; pass a list not a string; vectorizer given a dataframe; pass a Series; text input type
+err-cosine-format: only 0 dimensional arrays can be converted; cosine_similarity returns a matrix; get one number with [0][0]; format error cosine
+err-nameerror: name is not defined; variable not defined; forgot import; forgot to run cell; typo in variable; quotes missing; undefined name
+err-syntax: invalid syntax; unterminated string; unmatched bracket; missing colon; missing quote; unexpected EOF; syntax error
+err-indentation: expected an indented block; unindent does not match; indentation; tabs vs spaces; after for or if or def
+err-typeerror: unsupported operand; can only concatenate str; not subscriptable; TypeError; wrong type; str and int; cannot add text and number
+err-valueerror: ValueError; invalid value; wrong value for a function; value not allowed; read a ValueError
+err-index: IndexError; list index out of range; positional indexer out of bounds; iloc out of range; empty list; index too big
+err-zerodiv: ZeroDivisionError; division by zero; inf; NaN after division; divide by zero in pandas; 0/0
+err-modulenotfound: No module named; pip install; ModuleNotFoundError sklearn; install seaborn; install nltk; scikit-learn vs sklearn; package not installed
+err-filenotfound: no such file or directory; FileNotFoundError; file not found; wrong path; cannot open csv; current folder; os.getcwd
+err-unicode: UnicodeDecodeError; codec cannot decode byte; weird characters in csv; encoding latin1; utf-8 error
+err-parser: ParserError; Error tokenizing data; Expected N fields saw M; csv with extra commas; on_bad_lines; sep wrong
+err-json: JSONDecodeError; Expecting property name; single quotes in json; invalid json; json.loads failed; trailing comma
+err-xml: ParseError not well-formed; junk after document element; xml syntax; unclosed tag; xml parsing failed
+err-pickle: UnpicklingError; EOFError; pickle wrong mode; rb wb; pickle load fails; pickle file corrupted
+err-recursion-kernel: notebook frozen; cell running forever; [*]; kernel busy; infinite loop; restart kernel; stop execution; interrupt
+err-sklearn-warning-convergence: ConvergenceWarning; warnings I can ignore; suppress warnings; FutureWarning; DeprecationWarning; UserWarning; lbfgs failed to converge; max_iter
+err-duplicate-labels: cannot reindex on an axis with duplicate labels; index has repeated labels; after concat assign fails; reset_index drop=True; ignore_index
+err-shapes-not-aligned: shapes not aligned; operands could not be broadcast; array length mismatch; matrix multiplication shape; numpy shape error; reshape
+err-format-code: Unknown format code f for str; f-string error; format number as text; %d requires a number; formatting arrays; only 0-dimensional arrays
+err-zero-samples: train set will be empty; n_samples=0; array with 0 samples; empty dataframe after filtering; n_neighbors greater than samples; test_size error

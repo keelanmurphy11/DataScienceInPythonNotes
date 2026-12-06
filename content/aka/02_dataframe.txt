@@ -1,0 +1,62 @@
+df-what-is: what is a dataframe; what is a series; difference between series and dataframe; what is an index; what is a column; rows and columns explained; pandas basics; table in python
+methods-vs-attributes: when do I use brackets; why does shape not have brackets; df.shape or df.shape(); parentheses or not; callable error; TypeError int object is not callable; dtypes vs describe
+look-first: first look at the data; explore a new dataset; head tail info describe; how big is the dataset; what columns are there; how many rows and columns; shape of the data; summary of the table; df.info; what does my data look like
+look-display: show all columns; show all rows; truncated output with dots; display more rows; set_option; too many decimals; round the display; max_columns; see the whole table
+look-unique: what values does a column have; list distinct values; how many different values; unique categories; nunique; value_counts; how many countries are in the data; count of each value
+select-columns: get a column; pick some columns; select two columns; double square brackets; keep only these columns; df[["a","b"]]; show only certain columns; subset of columns; KeyError when selecting column
+select-loc-iloc: get a row; select rows by position; first 5 rows; row by label; loc vs iloc; slice rows; select row and column; get the 3rd row; rows 10 to 20; select a range of rows
+filter-boolean: keep only rows where; rows greater than; rows equal to; select rows by condition; filter a dataframe; boolean mask; where column is above a value; rows matching a value; subset rows; get all rows with
+filter-multiple: two conditions; and or not; ampersand and pipe; filter on several columns; rows where A and B; rows where A or B; parentheses around conditions; ValueError truth value of a series is ambiguous; not equal; ~ operator
+filter-isin: is in a list; one of several values; match any of these; multiple values filter; rows where country is in; not in a list; isin; select several categories
+filter-between: values between two numbers; range filter; between dates; greater than and less than; within a range; inclusive both ends; between 10 and 20
+filter-query: query method; filter using a string expression; query with variable @; shorter filter syntax; column names with spaces in query
+filter-retained: how many rows were kept; percentage of rows remaining; report how many rows were removed; rows before and after filter; len of filtered data
+sort-values: order the rows; sort by a column; descending order; highest first; lowest first; sort by two columns; sort_values by; alphabetical order; sort a dataframe; ascending False
+sort-topn: top 10; bottom 5; largest values; smallest values; nlargest; nsmallest; best 3; worst performers; first n after sorting; which are the top
+sort-idxmax: which row has the biggest value; name of the maximum; which country has the highest; which month had the most; idxmax idxmin; label of the largest; argmax; max and where it is
+rank-values: rank the rows; position in the ordering; 1 is highest; rank with ties; dense rank; percentile rank; rank within group
+col-create: add a column; new column from other columns; calculate a new variable; multiply two columns; add a column of totals; create column; derived column; df["new"] = ; compute from existing columns
+col-conditional: new column using if else; label rows depending on a value; np.where; high or low flag; categorise rows with a condition; several conditions np.select; assign values where condition; if statement in a dataframe; yes no column from a number
+apply-map: apply a function to every value; run my own function on a column; lambda; map each value; apply row by row; custom calculation per row; use def function in pandas; axis=1 apply
+rename-drop: rename a column; change column name; remove a column; drop column; reorder columns; delete a column; column names with spaces; lowercase the column names; swap column order
+index-set-reset: make a column the index; set_index; reset_index; index back to a column; sort the index; change the row labels; index name; why is my column missing after groupby; set date as the index
+copy-vs-view: SettingWithCopyWarning; a value is trying to be set on a copy; make a copy of a dataframe; changing one dataframe changes another; df2 = df.copy(); chained assignment; modify a slice warning
+freq-table: how many of each; count each category; value_counts; frequency of each value; counts table; tally; how many times does each appear; normalize true percentages; count by category
+freq-topn: most common values; top 5 categories; most frequent; most popular; share of the top categories; mode of a column; which category appears most
+series-basics: what is a series; create a series; series from a list; series with labels; series from dictionary; series statistics; access series element; filter a series; sort a series; one dimensional data
+series-modify: change one value; update a cell; assign a new value; set value at a row; change values where condition; replace a value in a dataframe; loc assignment; modify the dataframe
+access-single-value: get one cell; value at row and column; the value in row 3 column age; get a single number out of a dataframe; df.loc[row, col]; df.at; convert column to list; columns as a list; index as list
+df-world-summary: describe the numeric columns; mean of every column; summary statistics; count mean std min max; sum of each column; average of all columns; statistics table; numeric_only
+df-transpose: swap rows and columns; flip the table; rotate the dataframe; transpose; df.T; columns become rows
+group-which-tool: which function do I use to summarise; groupby or value_counts or crosstab or pivot; difference between groupby and pivot_table; how to count by category; summarise by group; which tool to count; confused about groupby
+group-mean-by: average per category; mean for each group; total for each group; groupby; sum by group; group by and mean; summarise by category; mean by region; per country average; how to use groupby; statistics for each group; max per group; average of a column grouped by another
+group-agg-named: several statistics per group; mean and max and count together; named aggregation; agg with multiple functions; groupby agg; different statistics for different columns; summary table by group; rename aggregated columns
+group-total-by-region: total sales by region; sum by group and sort; bar chart of totals per category; groupby sum sort_values plot; total per category chart; sales per region bar chart
+group-reset-index: groupby result is a series; group column disappeared; turn group index back into column; as_index False; reset_index after groupby; why cannot I select the column after groupby; groupby gives index not column; KeyError after groupby
+group-multiple-keys: group by two columns; groupby two categories; multi index result; unstack groups; average by region and year; groupby list of columns; two-level grouping
+group-share: percentage of the total; each category as a percent; proportion of the whole; share of sales; percent contribution; divide by the total; normalize value_counts; percent of total per group
+group-transform: add the group mean to each row; group statistic on every row; compare each row to its group average; transform; difference from the group mean; rows minus group average
+group-topn-within: best in each group; top 3 per category; highest in each group; first row per group; groupby head; top n per group; group max row
+group-size-vs-count: size or count; count ignores NaN; number of rows per group; difference between size and count; groupby size
+crosstab-basic: count combinations of two columns; two way table; contingency table; how many of each pair; cross tabulation; table of counts by two categories; crosstab margins; how many per model and fuel
+crosstab-percent: percent in each row; row percentages; normalize index; proportion within each category; what percentage of each group; crosstab normalize
+crosstab-plot: plot a crosstab; stacked bar chart from counts; side by side bars of two categories; plot two category counts; bar chart of a contingency table
+pivot-table: pivot table; excel style pivot; average by two categories as a grid; rows and columns aggregate; values index columns aggfunc; table with categories as rows and columns; summary grid
+group-age-trend: average by age; trend by year; plot mean over a numeric column; does price fall with age; average per year chart; relationship between age and average price
+merge-basic: merge two dataframes; join two tables; combine two datasets; add columns from another table; vlookup; lookup values from another table; match on a common column; combine data frames side by side; pd.merge; df.merge; join on key; merge on column; left join; left_on right_on; combine tables with a shared id; add information from a second file; link two tables
+merge-concat: stack dataframes; append rows; put tables on top of each other; combine rows from two files; concat; join dataframes vertically; add rows to a dataframe; pd.concat; combine two dataframes with same columns; axis=1 side by side; append one dataframe to another; combine monthly files into one
+iterate-rows: loop through a dataframe; for loop over rows; iterrows; itertuples; row by row; why is my loop slow; avoid loops in pandas; vectorised alternative
+stats-basic: average; mean median max min; standard deviation; sum; count; quantile; percentile; summary number for a column; basic statistics; variance; range of a column; how to calculate the mean of a column
+stats-describe-explained: what does describe show; what do 25% 50% 75% mean; count mean std min max; read the summary table; quartiles; interpret describe output; why is count different
+stats-mean-vs-median: mean or median; skewed data; which average to use; outliers affect mean; mean bigger than median; spot skew; difference between mean and median
+stats-percent-cumulative: percent of total; running total; cumulative sum; cumsum; cumulative percentage; share of total; running percentage; pareto
+stats-characterise: describe the dataset; numeric vs categorical features; what types of features are there; central tendency and spread; characterise the data; list the variables and their types; describe the distribution; summary of each feature
+df-build: create a dataframe; make a table by hand; dataframe from dictionary; dataframe from list of lists; dataframe from lists; make a series; build a dataframe for testing; small example data
+numpy-basics: numpy arrays; np.array; np.arange; np.where; np.nan; what is nan; numpy vs pandas; array maths; make a range of numbers; linspace; np.mean
+random-sample: random rows; take a sample; shuffle the data; sample of the data; reproducible random numbers; random_state; seed; pick random rows; sample 10 percent; sample with replacement
+merge-join-types: inner vs left join; which rows survive a merge; outer join; right join; rows missing after merge; merge lost rows; unmatched rows; indicator true; merge keys have different names; how to keep all rows; why did my merge lose rows; difference between inner and outer
+merge-after-groupby: add group summary back to each row; one row per customer; feature table; analytical base table; summary per customer merged back; total per customer then merge; aggregate then join
+group-object: what is a groupby object; loop over groups; get_group; list the groups; group names; iterate groups; first row of each group; number of groups; ngroups
+group-world-examples: groupby practice; world countries by region; average life expectancy per region; countries per language; landlocked countries; group-by exercises on the world data
+merge-series-by-date: combine two series; two stocks in one dataframe; join two time series by date; line up two columns by date; put two tables next to each other by date; concat axis 1 with keys; plot two stocks together; compare two companies; moving average of two stocks; combine two csv files by date; align on date index
+time-types: datetime vs Timestamp; what is Timedelta; what is Period; datetime64; date types in python; difference between date and datetime; pandas date types; types of time objects

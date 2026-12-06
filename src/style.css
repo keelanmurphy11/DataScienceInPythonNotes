@@ -198,3 +198,11 @@ h2{font-size:1.2rem;margin:1.8em 0 .6em}
 .card .cb pre{max-height:12em;overflow:auto}
 .card .fig img{max-width:380px}
 .card .out pre{max-height:12em;overflow:auto}
+
+.kw{font-size:.72rem;line-height:1.45;color:var(--muted);margin:3px 0 8px;opacity:.9}
+.kw .kl{font-weight:600;letter-spacing:.02em;margin-right:2px}
+.kw .kl::after{content:":"}
+.rowlist .kw{display:block;margin:2px 0 0}
+.related{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:2px 0 14px}
+.related .lab{margin:0 4px 0 0}
+.entry > .kw{font-size:.76rem;margin:0 0 6px}

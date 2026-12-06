@@ -58,7 +58,7 @@ see: missing-count, missing-drop, missing-float-why, clean-pipeline
 topic: prep
 sub: Missing values
 data: none
-tags: dropna, drop missing, remove rows with nan, remove columns with nan, subset, how all, thresh, delete null rows, drop na in one column
+tags: dropna, drop missing, remove rows with nan, remove columns with nan, subset, how all, thresh, delete null rows, drop na in one column, dropna(axis=0), dropna(axis=1), axis=0 drop rows, axis=1 drop columns, filtering missing data
 ask: Remove rows with missing values; Remove rows where fuel_type is missing
 plain: `dropna()` has options for **which** rows or columns to drop. The small table below makes the differences easy to see. Every version returns a new table, so write `df = df.dropna(...)` to keep it.
 ```python
@@ -84,6 +84,7 @@ step: Drop **columns** that contain a NaN (`axis=1`)
 toy.dropna(axis=1)
 ```
 note: `thresh=n` keeps rows that have at least `n` real values. `toy.dropna(thresh=2)`.
+note: In the lecture's wording: `df.dropna(axis=0)` **drops rows** that contain any missing value (the default), and `df.dropna(axis=1)` **drops columns** that contain any missing value. `axis=0` runs down the rows, `axis=1` across the columns. Filtering can throw away useful data, so check how much you lose first ([[missing-pct-rows]]).
 mistake: `df.dropna(inplace=True)` inside a chain, or relying on `inplace` -> prefer `df = df.dropna()`.
 see: missing-pct-rows, missing-fill-mean
 
@@ -92,7 +93,7 @@ topic: prep
 sub: Missing values
 data: raw
 level: Essential
-tags: fillna, fill missing, replace nan with mean, impute, imputation, fill with median, fill with mode, replace missing values, fill nulls, average fill, df['x'] = df.fillna, fillna on the whole dataframe, fill one column only, df[col] = df.fillna wrong, assign fillna result to the column
+tags: fillna, fill missing, replace nan with mean, impute, imputation, fill with median, fill with mode, replace missing values, fill nulls, average fill, df['x'] = df.fillna, fillna on the whole dataframe, fill one column only, df[col] = df.fillna wrong, assign fillna result to the column, fill with a constant, fillna(0), fill every missing value with zero, mean_age, fill age with the mean age, global constant fill, fill with prediction, interpolation to fill, two approaches to missing data, filtering vs filling
 ask: Fill the missing mileage values with the mean; Impute missing values
 plain: Instead of throwing rows away you can **fill** the gaps with a typical value. Use the **mean** for roughly symmetric numbers, the **median** when there are extreme values (it is not pulled by them), and the **mode** (most common value) for categories. Call `fillna` on the **column**, not on the whole table.
 step: Fill one numeric column with its mean
@@ -109,6 +110,18 @@ step: Most common value for a text column (`mode()` returns a Series, so take `[
 ```python
 df["fuel_type"] = df["fuel_type"].fillna(df["fuel_type"].mode()[0])
 ```
+step: The pattern from the lecture: store the mean first, then fill (the same thing, in two lines)
+```python
+mean_mileage = df["mileage"].mean()
+df["mileage"] = df["mileage"].fillna(mean_mileage)
+print(round(mean_mileage, 1), df["mileage"].isna().sum())
+```
+step: Fill **every** gap in the table with one constant (this creates a new DataFrame)
+```python
+df2 = df.fillna(0)                      # replaces each NaN in every column with 0: usually too blunt
+print(df2.isna().sum().sum())
+```
+note: The lecture's two general approaches: **filtering** (delete rows or columns that contain gaps: [[missing-drop]]) and **filling** with a **global constant**, with a **mean or median**, or with a **prediction** from other columns (regression or interpolation, see [[missing-ffill]]). Fill instead of drop when the column or row carries important information (for example the age of a passenger when you are studying survival).
 mistake: `df["mileage"] = df.fillna(df["mileage"].mean())` -> `df["mileage"] = df["mileage"].fillna(df["mileage"].mean())`. Without `["mileage"]` after `df` you are filling the whole table and assigning a table into a column.
 mistake: `df["mileage"].fillna(value)` with no assignment -> save it: `df["mileage"] = ...`
 mistake: `df["col"].fillna(x, inplace=True)` -> may silently do nothing in newer pandas; assign the result instead.

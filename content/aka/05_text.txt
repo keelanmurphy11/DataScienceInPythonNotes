@@ -1,0 +1,56 @@
+text-overview: text mining pipeline; steps for text analysis; from text to numbers; what is text mining; bag of words overview; nlp basics
+text-what-is-dtm: document term matrix; bag of words; rows are documents columns are words; word counts matrix; what is a dtm; term document matrix
+text-tokenise: split text into words; tokens; tokenize a sentence; str.split; split on spaces; remove punctuation; words from a sentence; token_pattern
+text-count-words: count words; word frequency; how often does each word appear; Counter; most common words; most_common; count without sklearn; word count of a text
+text-countvectorizer: CountVectorizer; turn text into numbers; fit_transform; bag of words in sklearn; vectorize text; count matrix; get_feature_names_out
+text-dtm-view: see the matrix; toarray; matrix as dataframe; print the document term matrix; sparse matrix to dense; view word counts per document
+text-vocab-questions: how many words in the vocabulary; size of the vocabulary; column of a word; count of a word; vocabulary_ ; how many features; index of a term; number of unique words
+text-stopwords: stop words; remove the and of; common words; stop_words english; useless words; remove filler words; list of stopwords
+text-min-df: ignore rare words; min_df; max_df; words in at least 2 documents; reduce vocabulary; remove rare terms; max_features
+text-ngrams: word pairs; bigrams; trigrams; ngram_range; phrases as features; two word combinations; n-grams
+text-defaults: what does CountVectorizer do automatically; lowercase by default; single letter words ignored; default token pattern; default settings; why is a word missing from vocabulary
+text-stemming: stemming; lemmatisation; reduce words to root; running to run; PorterStemmer; nltk; stem words; WordNetLemmatizer
+text-tfidf: tf-idf; tfidf; weight words; important words; distinctive words; TfidfVectorizer; inverse document frequency; down-weight common words
+text-tfidf-hand: tf-idf by hand; calculate tfidf; lecture tfidf example; log idf formula; manual tfidf; smooth idf
+text-top-words-doc: most important words in a document; top words in one review; highest tfidf in a document; sort words by count; top terms for one row
+text-top-words-class: words for each class; positive vs negative words; top words per label; words that distinguish classes; most common words in each category
+text-doc-freq: document frequency; in how many documents does a word appear; df of a term; how many reviews contain; count documents with word
+text-similarity: similar documents; cosine similarity; compare two texts; which documents are alike; closest document; similarity matrix; cosine_similarity; recommend similar text
+text-cosine-hand: cosine similarity by hand; dot product; vector length; angle between vectors; calculate similarity manually; norm
+text-classify: classify text; spam detection; sentiment classification; predict label from text; vectorise then fit model; text classifier step by step; positive or negative review
+text-classify-pipeline: pipeline for text; vectorizer and classifier together; make_pipeline CountVectorizer; one object text model; avoid leakage in text
+text-classify-new: predict new sentence; classify unseen text; transform not fit_transform; predict a new review; use the trained text model
+text-tree-words: which words matter; feature importances for text; decision tree words; words used in the tree; most predictive words
+text-preprocess-choose: which preprocessing options; test different settings; compare stop words vs not; choose min_df; try ngrams or not; tune text options
+text-clean-regex: clean text; remove punctuation; remove urls; regex; re.sub; remove numbers; remove html; lowercase and strip; regular expressions
+text-sparse: sparse matrix; mostly zeros; how sparse; memory of text matrix; csr_matrix; nnz; why dtm is sparse; sparsity percentage
+text-length: how long is each review; number of words per document; characters per text; length of text; str.len; word count column
+text-problems: problems with text mining; limitations; negation; sarcasm; context lost; bag of words weaknesses; word order ignored
+text-plot-top-words: plot most common words; bar chart of words; frequent words chart; word frequency plot; top 10 words bar
+text-term-frequency-corpus: term frequency; across a corpus; one document vs all; IMF news example; most frequent terms overall
+text-challenges-jaguar: synonyms and homonyms; polysemy; why is text hard; jaguar example; sparsity; ambiguity of words
+text-common-tasks: text mining tasks; sentiment analysis; topic modelling; named entity; summarisation; clustering text; what can text mining do
+text-fit-vs-transform: fit_transform vs transform; fit on training only; new text unseen words; vectoriser on test data; why not fit on test; vocabulary from training; word not in vocabulary ignored
+text-vectorizer-options: CountVectorizer parameters; lowercase false; binary true; max_features; analyzer char; token_pattern; options compared
+load-read-csv: read a csv; open a data file; load a dataset; pd.read_csv; import data; file to dataframe; read comma separated file; load data into python; read a file
+load-tsv: tab separated file; tsv; sep backslash t; txt file with tabs; read_table; delimiter tab
+load-url: load from the internet; read csv from url; data from a web address; online csv; read_csv http; download dataset
+load-check: check after loading; is the data loaded correctly; head shape dtypes; verify the file loaded; first look after reading
+load-options: read_csv parameters; usecols; nrows; skiprows; na_values; index_col; dtype; sep; header; encoding; all the read_csv options
+load-no-header: no column names in the file; header none; names=; first row is data; add column names; file without header
+load-save-csv: save dataframe to csv; export to file; to_csv; write csv; index false; write the cleaned data to file; save results
+load-excel: excel file; xlsx; read_excel; sheet_name; to_excel; open excel in pandas; openpyxl
+load-json-module: json; json.loads; json.dumps; json.load; string to dictionary; dictionary to json; read a json file; python json module
+load-json-nested: nested json; dictionary inside list; navigate json; json keys; get a value from nested dictionaries; loop through json; list of dictionaries
+load-json-pandas: json to dataframe; read_json; json_normalize; flatten nested json; table from json; records orient
+load-xml-etree: xml; ElementTree; parse xml; find findall; root; get attribute; read xml file; tags and text
+load-xml-pandas: xml to dataframe; read_xml; xpath; table from xml
+load-pickle: pickle; save a model; save a python object; to_pickle; read_pickle; joblib; load a saved model; serialise; keep a trained model
+csv-module: csv module; csv.reader; DictReader; csv.writer; DictWriter; read csv without pandas; write csv with python
+load-file-open: open a file; read a text file; readlines; write to a file; with open; read(); file modes r w a; read a txt file line by line
+load-formats-compare: csv vs json vs xml; structured vs semi structured data; which file format; differences between data formats; when to use json
+load-web-concepts: api; scraping; html; requests; web data; beautifulsoup; get data from a website; rest api; json from an api
+load-working-dir: file not found; where is my file; current directory; os.getcwd; path; FileNotFoundError; relative path; os.listdir; wrong folder; cannot find csv
+load-encoding: UnicodeDecodeError; strange characters; encoding utf-8; latin-1; weird symbols in text; cp1252; read_csv encoding
+load-bad-lines: ParserError; Error tokenizing data; expected fields; wrong number of columns; on_bad_lines skip; messy csv rows; extra commas in file
+load-big-files: large file; chunksize; read part of a file; nrows; out of memory; read first 1000 rows; slow loading

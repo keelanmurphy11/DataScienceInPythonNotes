@@ -97,8 +97,9 @@ topic: model
 sub: Correlation and regression
 data: clean
 level: Essential
-tags: linear regression, LinearRegression, fit a line, coef_, intercept_, slope, predict a number, regression equation, simple linear regression, best fit line, model.coef_, y = a + bx
+tags: linear regression, LinearRegression, fit a line, coef_, intercept_, slope, predict a number, regression equation, simple linear regression, best fit line, model.coef_, y = a + bx, response variable, input variable, explanatory variable, predictor variable, independent variable, dependent variable, residual, error term, beta0 beta1, observed value, predicted value, y hat, linear regression terminology
 ask: Fit a linear regression model to predict sale amount from mileage; Interpret the coefficient
+ask: What is the response variable?
 plain: Linear regression finds the straight line `y = intercept + slope * x` that fits the data best (smallest squared errors). The **slope** says how much `y` changes when `x` goes up by 1. The **intercept** is the predicted `y` when `x` is 0.
 ```python
 from sklearn.linear_model import LinearRegression
@@ -116,8 +117,16 @@ step: How good is the fit? R-squared is the share of the variation in y explaine
 ```python
 print("R squared:", round(model.score(X, y), 3))
 ```
+step: The terminology (the same line, named)
+```python
+x_new = 50000
+y_hat = model.intercept_ + model.coef_[0] * x_new          # predicted value of Y
+resid = y - model.predict(X)                                  # residual = observed Y minus predicted Y
+print(round(y_hat), round(resid.abs().mean()))
+```
 note: `coef_` is an **array** (one entry per feature), so a single slope is `model.coef_[0]`. `intercept_` is a single number.
-see: model-linear-multiple, model-predict-new, model-regression-metrics, plot-scatter-regression
+note: **Terminology:** `X` is the **input variable** (also called feature, predictor or explanatory variable); `Y` is the **response variable** (the target, what we predict); `y_i` is the **observed** value, `y_hat_i` the **predicted** value; `beta0` is the **intercept**, `beta1` the **slope**; the **residual** `epsilon_i = y_i - y_hat_i` is how far an observed point falls from the line. A good model has small residuals.
+see: model-linear-multiple, model-predict-new, model-regression-metrics, plot-scatter-regression, model-regression-metrics
 
 === model-linear-multiple | Multiple linear regression (several input features)
 topic: model

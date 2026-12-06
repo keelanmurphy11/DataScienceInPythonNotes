@@ -1,0 +1,67 @@
+# second round of everyday phrasings (after a fresh set of vague questions)
+group-mean-by: average price for every make; average for every type; average of a number for every category; mean for every group; i want the average for each; typical value per category
+freq-table: how many cars of each colour; how many of each colour; number of cars per colour; how many students in each class; how many customers in each city; how many rows for each value; count of each; what percent of the cars are petrol
+group-share: what percent of the cars are petrol; what percentage of rows are one category; percent of rows that are a certain type; proportion of one category
+freq-topn: what percent of the cars are petrol; most common type and its percentage
+which-percent: what percent of the cars are petrol; what percentage of rows are one category
+rename-drop: the data has an extra column i dont need; extra column i do not need; remove unwanted columns; drop unnecessary columns; column i dont want; keep only the columns i need
+dtype-validate: some of the ages are 200; an age of 200 is impossible; unrealistic values; ages over 120; negative age; a value that cannot be right; impossible numbers in the data
+out-handle: some of the ages are 200; absurd values; values that are clearly wrong
+col-conditional: make a column that says old or new; new column with yes or no depending on another; label each row with a category; flag column; add a column that says high or low; two way label
+sort-idxmax: which country has the largest population; which one has the biggest population; name of the country with the highest value; which row has the maximum; who has the highest
+sort-topn: who are the top ten customers; the ten biggest customers; top 10 by amount; ranking of customers; best ten; first ten after sorting
+which-biggest: which country has the largest population; who are the top ten customers
+time-between-dates: how many weeks between two orders; weeks between dates; months between two dates; gap between two events; time since the last order; how long between two dates
+time-timedelta: how many weeks between two orders; how many months between two dates; how long ago was a date
+plot-labels: write the x label; set the axis label; xlabel; label the x axis and y axis; name the axes; label the x and y
+model-linear: predict house prices from size; predict price from one variable; predict one number from another; regression line to predict; relationship to predict a value
+model-linear-multiple: predict house prices from size and rooms; predict a price from several inputs
+model-cv: test the model several times on different parts of the data; repeat the test on different folds; split into 5 parts and rotate; more than one train test split; average of several test scores
+text-count-words: count the words in a document; how many times each word occurs in a text; word counts of a sentence; number of words in a text
+load-no-header: my csv has no column headings; file has no header row; first row is data not names; columns are numbered 0 1 2; csv without titles; add my own column names
+py-slicing: first three letters of a word; first characters of a string; last letters of a word; part of a string; substring; the first n characters
+py-strings: get the first three letters of a word; part of a word; length of a word; letters in a word; reverse a word
+py-loops: repeat something ten times; do something n times; repeat; run code several times; loop a fixed number of times; go through each item
+py-operators: check if a number is even; even or odd; remainder after division; modulo; is divisible by
+py-if: check if a number is even; do something only when; choose between two actions; if this then that
+err-attribute-series: dataframe has no attribute; data frame has no attribute; has no attribute column; object has no attribute; no attribute error
+err-keyerror: dataframe says column not found; it says column not found; key not found
+err-nameerror: name error; NameError; name is not defined; variable not defined; forgot to define a variable
+look-display: show every column when printing; show all the columns; print the whole table; pandas hides columns; see all columns; columns are cut off with dots; display all rows
+look-first: what are the first rows of the data; show the first rows; first few rows; peek at the data; head of the data; top of the table; first look at a new table; quickly understand a new dataset
+stats-mean-vs-median: mean versus median; mean or median; difference between average and median; when is the median better
+missing-choose: what happens if I leave the missing values; do I have to fix missing data; can I ignore the gaps; leave the NaN in; is it ok to keep missing values; consequences of missing data
+py-markdown: comment on a graph in the notebook; add a note to explain my answer; write text in the notebook; explain the results in words; add text between code cells; write a sentence about the plot; text cell
+def-interpretation: add a note to explain my answer; comment on a graph; write what the plot shows; explain the results in words; conclusion sentence; discuss the findings
+walk-s3-e8: comment on a graph in the notebook; write a sentence about a histogram; explain the plot in words
+time-select-dates: select the prices for the year 2021; rows for one year only; only 2021; data for the year 2021 only; select data for a given year
+py-functions: make my own function; write a function; create a function; define my own function; function that returns a value
+group-mean-by: grupby; groupy; grouby; group_by; groupby typo
+which-time-summary: add up sales for every month; add up for each month; sum by month; add up sales per quarter
+time-resample: add up sales for every month; add up values for each period; sum by month
+def-feature-engineering: what is feature engineering; raw vs derived features; create new features from existing data; which features should I use; how do I design features; availability timing longevity cost privacy; brainstorm devise select evaluate features; time of day from a timestamp; page type from a url; features I cannot use for ethical reasons; what makes a good feature
+py-variables: scientific notation 1.5e6; invalid variable names; why is 2score not allowed; can I call a variable class; valid names
+py-loops: range with start and stop; range(11, 15); census years every 5 years
+model-linear: what is the response variable; input variable and response variable; what is a residual; beta0 and beta1; terminology of regression; observed vs predicted value
+def-correlation-causation: what is a confounder; heatwave ice cream sunburn; third variable; reverse causality; spurious correlation example
+missing-fill-mean: fillna with the mean age; mean_age fill; fill with zero fillna(0); fill every missing value in the table; filter or fill missing data
+time-parse-formats: YYYY-MM-DD vs DD/MM/YYYY; dates like 2024-01; date and time in one column
+time-describe: unusual peaks in a time series; calendar effects; short term vs long term trend; apple share price
+stats-characterise: central tendency and spread; describe the distribution; what to report for a numeric and a categorical feature
+missing-drop: dropna axis 0 vs axis 1; drop rows or drop columns with missing values; filter missing data
+merge-basic: merge on country; add a column from another table by country; inner join explained; match key columns
+err-nan-results: result is all NaN; why do I get NaN; NaN after merge; NaN after map; NaN after rolling; new NaN values appeared; column turned into NaN; nan in the output; where do NaN come from; why are there blanks in my result; adding two series gives NaN
+time-rolling-plot: plot the 30 day moving average alongside the closing price; plot the moving average with the original; moving average on top of the line; draw the rolling mean over the data
+time-resample: count the cars sold in each quarter; number of sales per quarter; cars sold per quarter
+time-monthly-count: count the cars sold in each quarter; number of sales per quarter; sales counted per period
+which-time-summary: count the cars sold in each quarter; number of sales per quarter
+apply-map: difference between apply and map; apply vs map; map vs applymap vs apply
+text-dtm-view: shape of the document term matrix; how many documents and terms; rows and columns of the matrix
+text-vocab-questions: what is the shape of the document term matrix; how many documents and how many terms
+sort-idxmax: find the date of the highest closing price; date when the maximum happened; when was the peak value
+time-peak: find the date of the highest value; the date of the maximum; when did the peak occur
+time-weekday: which day of the week has the most orders; day with the most sales; which weekday sells the most; orders by weekday
+time-hour-weekday: which day of the week has the most orders; busiest day and hour
+time-monthly-by-category: monthly sales for each fuel type on the same chart; petrol diesel and electric on one chart; sales by category on one plot; one line for each type over the months
+time-plot-multi: monthly sales for petrol diesel and electric on the same chart; several categories over time on one graph
+dtype-to-numeric: all my numbers show up as strings; numbers appear as strings; strings instead of numbers; column of text digits

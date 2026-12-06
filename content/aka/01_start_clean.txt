@@ -1,0 +1,59 @@
+# id: plain-language phrases (what you might be trying to do, or what you might type if you do not know the name)
+start-habits: common beginner mistakes; why does my code not work; checklist before running; things to check first; general tips for python and pandas; save result back to variable; forgot to assign
+start-version-notes: code that worked in the lectures now fails; resample M deprecated; ME MS QE YE; pandas 3 changes; str vs object dtype; get_dummies gives True False; FutureWarning; deprecated warning
+start-search-tips: how to use this site; what do I type; I do not know what to search for; search help
+start-setup: how to start a notebook; first cell; import pandas; import numpy; import matplotlib; read a csv file; load the data; get started; what to put at the top; setup code
+start-quick-lookup: I want to do X which entry; list of tasks and where the code is; cheat sheet; where do I find; what is the code for; index of jobs
+start-topic-index: list of all topics; table of contents; everything in the notes; overview of the notes; all entries by topic
+missing-count: how many blanks; how many empty cells; are there gaps in my data; count NaN; count nulls; isna sum; which columns have missing data; check for missing values; how many missing per column
+missing-pct-rows: what percent of rows are incomplete; proportion of rows with gaps; how many rows will I lose; dropna how many rows removed; percentage of data missing
+missing-drop: remove blanks; delete rows with empty cells; get rid of NaN; drop NaN; dropna; remove incomplete rows; remove columns that are mostly empty; drop rows where one column is missing; dropna subset; dropna axis 0 or 1; how to drop columns with missing values
+missing-fill-mean: replace blanks with average; fill empty cells; fillna; replace NaN with mean; replace NaN with median; replace NaN with 0; impute; fill missing age with mean age; fill with most common value; mode
+missing-fill-group: fill gaps with the average for that group; fill missing using the group mean; fill NaN by category; impute within group; transform fillna; fill missing value depending on another column
+missing-ffill: fill gaps with the previous value; carry the last value forward; fill time series gaps; interpolate between points; ffill bfill; fill down like excel; repeat last known value
+missing-compare-impute: does filling change the mean; before and after cleaning statistics; effect of dropping on average; compare the mean before and after; how imputation changes the standard deviation
+missing-markers: question mark in my data; N/A text not detected as missing; dash means missing; blank string not NaN; na_values; replace ? with NaN; my missing values are not showing as NaN; isna says zero but there are blanks; unknown or none text
+missing-float-why: why are my integers showing as decimals; 2022.0 instead of 2022; column became float; int column turned into float; remove .0 from numbers; Int64 nullable integer
+missing-which-rows: show me the rows with blanks; display incomplete rows; find the rows with NaN; list rows that have missing data; isna any axis 1; look at the missing rows
+missing-choose: should I delete or fill; what do I do with missing data; drop or impute; how to justify handling missing values; when to remove rows; explain why you dropped; what to write about missing values
+dup-exact: remove repeated rows; delete duplicates; drop_duplicates; find duplicate rows; are there repeated records; how many duplicates; duplicated sum; same row twice; get rid of copies
+dup-subset: duplicates in one column; duplicate customer id; keep first or last; duplicates based on some columns; remove repeats by key; keep the latest record; drop_duplicates subset keep
+dup-conflict: same id different values; which duplicate to keep; conflicting records; duplicate keys with different data; inconsistent duplicates
+dtype-check: what type is my column; is this a number or text; check column types; dtypes; df.info; why can I not do maths on this column; object column; what does object mean
+dtype-to-numeric: column is text but should be numbers; remove dollar sign or euro sign; remove commas from numbers; remove km or units; convert string to number; to_numeric errors coerce; strip symbols from price; cannot convert string to float; clean a price column
+dtype-astype: change column type; convert to int; convert to float; convert to string; convert to category; astype; cast a column; make it an integer
+dtype-category: what is category dtype; save memory on text columns; categorical column; ordered categories; when to use category type
+dtype-bool: convert yes no to true false; yes no to 1 0; Y N column; map yes no; turn text answers into booleans; binary column from text; true false to 1 0
+dtype-validate: negative values that should not be negative; impossible values; age over 120; values out of range; sanity check the data; find invalid data; validate data; wrong values; data quality check
+card-what: what does cardinality mean; irregular categories; too many categories; inconsistent labels; same thing spelled different ways; what is a category in data cleaning
+card-find: how many different values; list the unique values; find typos in a column; spot inconsistent spelling; check category names; unique counts per column; look for variants; find messy labels
+card-clean-str: change to lowercase; remove spaces from text; strip whitespace; make text consistent; uppercase vs lowercase same word; trim spaces; capitalisation problems; str.strip str.lower; title case; leading and trailing spaces
+card-mapping: fix spelling mistakes in a column; replace wrong labels; map typos to the correct value; dictionary to correct categories; replace abbreviations; recode values; rename categories; replace values with dictionary; map vs replace
+card-hyphen-space: 3-series vs 3 series; hyphen and space variants; dashes in category names; replace hyphen with space; inconsistent separators in labels
+card-per-column: mapping for each column; fix several columns with dictionaries; nested dictionary; apply a different dictionary to each column; loop over columns to clean them
+card-function: write a function to clean categories; reusable cleaning function; warn about values not in the dictionary; function that fixes labels; check what the mapping missed
+card-before-after: how many unique values before and after; prove the cleaning worked; compare number of categories after cleaning; count unique before cleaning
+card-fuzzy: spelling suggestions; closest match; find similar strings; autocorrect labels; get_close_matches; automatically fix typos; fuzzy matching of text
+card-map-nan: map gives NaN; values turned into NaN after map; map lost my data; why NaN after mapping; keep the original value if not in dictionary; fillna after map; replace instead of map
+card-other: group small categories together; combine rare values; lump into other; too many categories reduce; rare labels to other; keep top categories and the rest as other
+out-iqr: find outliers; extreme values; boxplot rule; Q1 Q3; 1.5 times IQR; quartile fences; values far from the rest; how to detect outliers; upper and lower bound; whisker
+out-zscore: z score outliers; more than 3 standard deviations; standard deviations from the mean; detect unusual values; how far from the mean; zscore
+out-handle: remove or keep outliers; cap values; clip; winsorise; what to do about extreme values; replace outliers; clip lower upper; should I delete outliers
+bin-cut: group numbers into ranges; age groups; create bands; categorise a number; low medium high; convert numbers to categories; pd.cut bins labels; bucket values; price ranges; make categories from a numeric column; discretise
+bin-qcut: equal sized groups; quartiles; split into 4 equal groups; top 25 percent; deciles; terciles; same number of rows in each bin; qcut; rank into groups
+scale-minmax: normalise to 0 and 1; rescale; bring columns to the same scale; min max normalisation; MinMaxScaler; scale between 0 and 1; (x - min) / (max - min); normalization
+scale-standard: standardise; z score scaling; mean zero standard deviation one; StandardScaler; scale features for knn; center and scale; standardization
+enc-dummies: turn text categories into numbers; one hot encoding; dummy variables; get_dummies; categorical to numeric for a model; indicator columns; encode categories for machine learning; drop_first; categories as 0 and 1
+enc-ordinal: small medium large to 1 2 3; ordered categories to numbers; map order; ordinal encoding; rank categories; low medium high to numbers; education level to numbers
+new-age-at-sale: calculate age from year; age of car; subtract two year columns; difference between two columns; new column from two columns; how old is it; derive age; years since
+new-ratio-features: price per km; ratio of two columns; divide one column by another; per unit price; mileage per year; flag column; yes no column from a condition; derived feature; feature engineering examples; make a new feature
+str-ops: work with text columns; string methods in pandas; str lower upper; str replace; str split; str contains; str len; str slice; extract part of a string; text cleaning in a dataframe; vectorised string functions
+str-contains: rows containing a word; filter by text; search inside a column; starts with; ends with; regex filter; find rows with a keyword; text match in dataframe; str.contains na False; case insensitive filter
+clean-pure-python: clean without pandas; csv module; list of dictionaries; DictReader; read csv without pandas; loop over rows in python; standard library only; clean data with a for loop
+clean-pipeline: full cleaning workflow; all the cleaning steps in order; template for cleaning; step by step data preparation; clean a dataset from start to finish; copy paste cleaning code
+clean-order: what order do I clean; which step first; cleaning steps sequence; should I fill missing before or after scaling; does order matter; order of data preparation
+clean-validate-after: is my data clean now; check the result of cleaning; verify cleaned data; final checks; make sure no NaN left; confirm cleaning worked; before and after summary
+scale-minmax-world: normalise life expectancy; min max by hand; MinMaxScaler example; scale a column step by step; normalisation calculation explained; world data example
+enc-scale-mixed: prepare data for knn; numbers and categories together; scale and encode; ColumnTransformer; mixed data types for a classifier; preprocess for sklearn; OneHotEncoder and StandardScaler together
+new-transform-features: log transform; square root transform; skewed data fix; square of a column; interaction feature; multiply two columns; flag feature; new features from old ones; np.log1p; reduce skew
+new-decade-bins: group years into decades; round down to nearest 10; floor division; 1990s 2000s; bin years; year to decade; turn a year into a period; // 10 * 10

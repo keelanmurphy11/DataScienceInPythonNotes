@@ -1,0 +1,45 @@
+=== def-feature-engineering | Feature engineering: raw vs derived features, the 4-step loop, and practical constraints
+topic: concepts
+sub: Data fundamentals
+data: none
+level: Essential
+kind: guide
+tags: feature engineering, raw features, derived features, design features, feature design, brainstorm features, devise features, select features, evaluate models, data availability, timing, longevity, cost of features, privacy and ethics, constraints on features, transform raw data into features, time of day from timestamp, page type from URL, operating system from device, region from IP address, which features should I use, good descriptive features, irrelevant features
+ask: What is feature engineering; What is the difference between raw and derived features; What practical considerations apply when designing features
+ask: Give examples of feature engineering
+ask: Why can some features not be used even if they improve the model
+plain: A **raw feature** comes straight from the original data. A **derived feature** is not in the original data: you create it by **transforming** or **combining** raw features (a timestamp becomes a *time of day*, a URL becomes a *page type*). **Feature engineering** is the work of turning raw data into features that help the model or the analysis, using domain knowledge. It is **iterative**: brainstorm, devise, select, evaluate, then go round again.
+- **1. Brainstorm** features: understand the problem, explore the data, look at similar solved problems, note the practical limits of the data.
+- **2. Devise** features: build them by hand or with automated methods, guided by what the data shows.
+- **3. Select** features: keep a subset that gives the model informative views of each case.
+- **4. Evaluate** models: check how well the chosen features solve the task with suitable evaluation ([[def-eval]]).
+```python
+visits = pd.DataFrame({
+    "timestamp": pd.to_datetime(["2024-03-04 09:15", "2024-03-04 14:40", "2024-03-05 15:05", "2024-03-06 20:30", "2024-03-07 23:10"]),
+    "url": ["/shop/books/123", "/shop/tech/9", "/shop/books/77", "/checkout/pay", "/shop/games/5"],
+    "device": ["iPhone 15", "Pixel 8", "iPad", "iPhone 14", "Pixel 7"],
+})
+print(visits)
+```
+step: Derive new features from the raw ones (every new column is a derived feature)
+```python
+visits["time_of_day"] = pd.cut(visits["timestamp"].dt.hour, bins=[-1, 5, 11, 17, 23], labels=["night", "morning", "afternoon", "evening"])
+visits["weekday"] = visits["timestamp"].dt.day_name()
+visits["page_type"] = visits["url"].str.split("/").str[1]                    # "/shop/books/123" -> "shop"
+visits["os"] = visits["device"].str.split().str[0].map({"iPhone": "iOS", "iPad": "iOS", "Pixel": "Android"})
+print(visits[["time_of_day", "weekday", "page_type", "os"]])
+```
+step: Other common ways to derive a feature
+```python
+orders = pd.DataFrame({"price": [20.0, 35.0, 12.5], "qty": [2, 1, 4], "country": ["IE", "UK", "IE"]})
+orders["total"] = orders["price"] * orders["qty"]                           # combine two features
+orders["is_ireland"] = (orders["country"] == "IE").astype(int)               # yes/no flag
+orders["log_total"] = np.log(orders["total"])                                # transform one feature
+print(orders)
+```
+note: **Practical considerations** when designing features: **data availability** (does the data exist and can we access it?), **timing** (when will the data for the feature be available? a feature you only learn after the outcome cannot be used to predict it, see [[model-leakage]]), and **longevity** (will the feature stay relevant or become stale over time?).
+note: **Constraints** on features: **cost** (producing a feature or acquiring new data costs time and money: justify it against the expected benefit; in clinical, pharmaceutical or manufacturing settings new data can need whole experiments), and **privacy and ethics** (a feature may help the model but be inappropriate because of legal, regulatory or ethical rules: for example since 2012 insurers in the EU must use gender-neutral pricing, so gender cannot be used to set premiums for new contracts). See also [[def-responsible]].
+note: Inappropriate or irrelevant features can **mislead** and hurt performance. In some projects creating features is most of the work; in others you are limited to the features that were collected.
+note: Automated methods (such as deep learning) can reduce manual feature engineering, but many projects still need effort with domain experts.
+mistake: Using a column that is only known **after** the thing you predict (for example a refund flag to predict whether an order is returned) -> that is data leakage: only use features available at prediction time.
+see: def-abt, def-feature-types, new-ratio-features, new-transform-features, new-age-at-sale, bin-cut, time-date-features, model-leakage, def-responsible

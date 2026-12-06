@@ -32,8 +32,9 @@ topic: py
 sub: The basics
 data: none
 level: Essential
-tags: variables, assignment, data types, int float string boolean, type(), isinstance, naming variables, equals sign, integer, text, true false, python types, valid variable name, reserved keywords, class is not allowed as a variable, dynamic typing, change type of a variable, None value, case sensitive, name starts with a number, invalid variable name, print hello world, print statement, hello world, print a message, print a value, display output with print
+tags: variables, assignment, data types, int float string boolean, type(), isinstance, naming variables, equals sign, integer, text, true false, python types, valid variable name, reserved keywords, class is not allowed as a variable, dynamic typing, change type of a variable, None value, case sensitive, name starts with a number, invalid variable name, print hello world, print statement, hello world, print a message, print a value, display output with print, scientific notation, 1.5e6, e notation, exponent notation, large numbers, reserved keyword, invalid variable name, variable cannot start with a number, class as a variable name, SyntaxError invalid syntax variable name, valid identifier
 ask: Print hello world
+ask: Which of these variable names are not valid?
 plain: A **variable** is a name for a value: `price = 20`. The `=` means "store this value under this name", not "is equal to" (that is `==`). Basic types: **int** whole number, **float** decimal, **str** text, **bool** `True`/`False`.
 ```python
 count = 12            # int
@@ -58,10 +59,31 @@ x = "five"                 # same name, now holds text
 print(type(x).__name__)
 print(int("145") + 1, float("1.325"), str(27) + "!")      # conversion functions
 ```
+step: Big and small numbers: scientific notation (1.5e6 means 1.5 x 10 to the power 6)
+```python
+distance = 1.5e6
+tiny = 2.5e-3
+print(distance, tiny, type(distance).__name__)
+print(f"{distance:,.0f}")
+```
+step: Names that are **not allowed**: they start with a digit, or clash with a Python keyword
+```python raises
+2score = 88
+```
+```python raises
+class = "First"
+```
+step: Valid names, and the case-sensitivity rule
+```python
+my_score = 95
+score2 = 88
+Score = 70                                 # a different variable from score
+print(my_score, score2, Score)
+```
 note: Names are case-sensitive (`Price` is not `price`), cannot start with a digit, and cannot contain spaces. Use `snake_case`.
 note: Names cannot be Python keywords (`class`, `if`, `for`, `def`, `None`, `True`...). `2score` and `my score` are not valid names; `score2` and `my_score` are.
 note: Not every string converts: `int("Hello")` raises `ValueError: invalid literal for int()`. `None` means "no value".
-see: py-operators, py-type-conversion
+see: py-operators, py-type-conversion, err-syntax
 
 === py-operators | Operators: arithmetic, comparison, and / or / not
 topic: py
@@ -289,7 +311,7 @@ topic: py
 sub: Control flow
 data: none
 level: Essential
-tags: for loop, while loop, range, enumerate, zip, loop over list, loop over columns, loop with index, break, continue, repeat, iterate, accumulate total, break, continue, exit a loop early, skip an iteration, stop a while loop, loop with condition, range with step, range(2010, 2030, 5), loop through a list and add up, running total, sum with a for loop, accumulate
+tags: for loop, while loop, range, enumerate, zip, loop over list, loop over columns, loop with index, break, continue, repeat, iterate, accumulate total, break, continue, exit a loop early, skip an iteration, stop a while loop, loop with condition, range with step, range(2010, 2030, 5), loop through a list and add up, running total, sum with a for loop, accumulate, range(11, 15), range with start and stop, range with step, range three arguments, stop value excluded, for loop with range, sample numbers loop, census years every 5 years
 ask: Loop over every column and print its data type
 ask: Loop through a list and add up the values
 plain: A `for` loop runs an **indented block** once per item. `range(n)` gives 0 to n-1. `enumerate` gives (index, item). `zip` walks two lists together. A `while` loop repeats as long as a condition is true.
@@ -329,6 +351,15 @@ while attempts < 6:
         break                     # leave the loop completely
     print("Attempt", attempts)
     attempts += 1
+```
+step: range with one, two or three arguments (the stop value is never included)
+```python
+for i in range(4):
+    print(f"Round {i}")                      # one argument: 0, 1, 2, 3
+for x in range(11, 15):
+    print(f"Sample {x}")                     # two arguments: start 11, stop before 15
+for year in range(2010, 2030, 5):
+    print(f"Census year: {year}")            # three arguments: start, stop (excluded), step
 ```
 note: Loop over a DataFrame's **columns** with `for col in df.columns:`, and use `df[col]` inside. See [[dtype-check]].
 mistake: Forgetting the **colon** or the **indent** -> `SyntaxError` / `IndentationError`. See [[err-indentation]].

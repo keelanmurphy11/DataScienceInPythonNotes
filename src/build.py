@@ -295,7 +295,14 @@ def run_block(code, ns, opts):
     res = {"out": "", "err": False, "figs": [], "warns": []}
     # IPython magics (%matplotlib inline) are valid in Jupyter but not in plain Python
     code = "\n".join("pass" if l.lstrip().startswith("%") else l for l in code.split("\n"))
-    tree = ast.parse(code)
+    try:
+        tree = ast.parse(code)
+    except SyntaxError as e:
+        if "raises" in opts:            # a deliberate syntax error: show the real message
+            res["err"] = True
+            res["out"] = f"SyntaxError: {e.msg}"
+            return res
+        raise
     last = None
     if tree.body and isinstance(tree.body[-1], ast.Expr):
         last = ast.Expression(tree.body.pop().value)
@@ -599,9 +606,62 @@ SYN = [
     "nested hierarchical",
     "int64 integer",
     "object str string",
+    "heading headings header headers",
+    "many count tally",
+    "repeat repeatedly loop iterate times",
+    "extract obtain pull grab retrieve",
+    "letters characters chars",
+    "impossible unrealistic absurd",
 ]
 
 TEMPLATE = (ROOT / "src" / "template.html").read_text(encoding="utf-8") if (ROOT / "src" / "template.html").exists() else None
+
+
+AKA_DIR = CONTENT / "aka"
+STRICT_AKA = True
+
+
+def load_aka(report, idset):
+    """content/aka/*.txt : one line per entry, `id: phrase; phrase; ...` (plain-language ways to look it up)."""
+    aka = {}
+    if not AKA_DIR.exists():
+        return aka
+    for p in sorted(AKA_DIR.glob("*.txt")):
+        for n, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
+            line = line.strip()
+            if not line or line.startswith("#"):
+                continue
+            if ":" not in line:
+                report.append(f"BROKEN AKA line {p.name}:{n} (no colon)")
+                continue
+            eid, _, rest = line.partition(":")
+            eid = eid.strip()
+            if eid not in idset:
+                report.append(f"BROKEN AKA -> {eid} ({p.name}:{n})")
+                continue
+            phrases = [x.strip() for x in rest.split(";") if x.strip()]
+            aka.setdefault(eid, []).extend(phrases)
+    return aka
+
+
+SIMPLE_TAG = re.compile(r"[A-Za-z0-9'%+-]+( [A-Za-z0-9'%+-]+)*")
+
+
+def make_kw(b, aka_list, limit=8):
+    seen, out = set(), []
+    def add(x):
+        k = x.lower().strip()
+        if k and k not in seen and k != b["t"].lower():
+            seen.add(k); out.append(x.strip())
+    for a in aka_list:
+        add(a)
+    n_aka = len(out)
+    for t in b["tags"]:
+        if len(out) >= max(limit, n_aka):
+            break
+        if len(t) <= 38 and SIMPLE_TAG.fullmatch(t):
+            add(t)
+    return out, n_aka
 
 
 def main():
@@ -619,6 +679,15 @@ def main():
         if (n + 1) % 25 == 0:
             print(f"  ran {n+1}/{len(entries)}", flush=True)
     idset = set(ids)
+    aka = load_aka(report, idset)
+    for b in built:
+        akas = aka.get(b["id"], [])
+        have = {t.lower() for t in akas}
+        b["ak"] = akas
+        b["tags"] = [t for t in b["tags"] if t.lower() not in have]
+        b["kw"], b["na"] = make_kw(b, akas)
+        if not akas:
+            report.append(f"NO AKA -> {b['id']}") if STRICT_AKA else None
     for l in sorted(LIKELY - idset):
         report.append(f"BROKEN LIKELY -> {l}")
     for t in LINKS_SEEN:

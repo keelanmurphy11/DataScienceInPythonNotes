@@ -1,0 +1,78 @@
+walk-s1-setup: practice set 1 setup; imports and data folder; data preparation practice start
+walk-s1-e1: load a tsv file with dates; read tab separated data and parse dates; read_csv sep tab parse_dates; load cars practice file
+walk-s1-e2: count missing values per column; how many blanks in each column; isna sum practice
+walk-s1-e3: why are year and mileage floats; convert to whole numbers; fix dtypes after missing values; astype Int64
+walk-s1-e4: unique values for each categorical column; count distinct categories per column; nunique loop over columns
+walk-s1-e5: clean transmission fuel_type region; strip lowercase map variants; fix inconsistent categories practice
+walk-s1-e6: clean make and model; check with value_counts; fix car brand spellings
+walk-s1-e7: flag and drop duplicates; duplicated then drop_duplicates; exact duplicate rows practice
+walk-s1-e8: fill instead of drop; fillna with median and mode; compare drop and fill; impute practice
+walk-s1-e9: clean_categorical function; reusable cleaning function strip lower map; function to clean a series
+walk-s1-e10: export cleaned data; save to tsv; to_csv sep tab index False
+walk-s2-setup: practice set 2 setup; feature exploration start; imports and data folder
+walk-s2-e1: number of sales total and average per group; groupby agg count sum mean; summary table by category
+walk-s2-e2: which fuel type has the highest average; idxmax of group means; best category by average
+walk-s2-e3: ten most sold models and their share; value_counts head 10; percentage of all sales by top models
+walk-s2-e4: crosstab of model and transmission; counts for the top 10 models; two-way table for top models
+walk-s2-e5: age of each car at sale; sale year minus manufacture year; derive age column
+walk-s2-e6: age bands 0-2 3-5 6-10 11 plus; pd.cut with labels; bin a numeric column
+walk-s2-e7: automatic cars under 5 years and low mileage; filter on several conditions; count rows matching conditions and average amount
+walk-s2-e8: top 5 makes by average with at least 50 sales; groupby filter on size then nlargest; minimum count then rank
+walk-s2-e9: which month had the most sales; month with the highest count; dt.month value_counts
+walk-s3-setup: practice set 3 setup; plotting practice start; imports and data folder
+walk-s3-e1: bar chart total by region sorted; groupby sum sort plot bar; labelled chart of totals
+walk-s3-e2: horizontal bar chart of totals; barh
+walk-s3-e3: stacked bar chart of transmission by model; crosstab plot stacked
+walk-s3-e4: grouped bar chart fuel type by region; side by side bars; unstack and plot
+walk-s3-e5: histogram of age with 15 bins; hist bins; distribution of car age
+walk-s3-e6: scatter plot mileage vs sale amount; relationship plot; scatter with labels
+walk-s3-e7: pie chart of fuel type shares with percentages; autopct; share of sales
+walk-s3-e8: write the interpretation of a histogram; what to say about a plot; markdown comment on a chart; describe the shape
+walk-s3-e9: save histogram as png at 300 dpi; savefig dpi; export figure
+walk-s4-setup: practice set 4 setup; time series practice start; imports and data folder
+walk-s4-e1: first and last date and how many months; min and max of a date column; span of the data
+walk-s4-e2: keep only two regions; filter with isin; select Leinster or Munster
+walk-s4-e3: monthly counts per fuel type; one column per category by month; resample by month crosstab; monthly table of sales per category
+walk-s4-e4: plot monthly series with labels; three lines on one figure; time series plot title legend
+walk-s4-e5: rolling average of each series; 3 month moving average plot; smooth the monthly counts
+walk-s4-e6: discuss the trend and seasonality; write about a time series plot; what to say about monthly data
+walk-s4-e7: monthly total sale amount as a bar chart; resample sum then plot bar; total amount per month chart; quarterly totals
+walk-s4-e8: load two stock files with dates as index; read_csv index_col parse_dates dayfirst; day month year dates; lab 9 stocks
+walk-s4-e9: month with the largest increase; diff then idxmax; biggest month on month rise
+walk-proj-a-setup: project A setup; imports
+walk-proj-a-task1: project A data preparation solution; full cleaning solution; clean the car sales data
+walk-proj-a-task2: project A feature exploration solution; groupby crosstab derive plot solution
+walk-proj-a-task3: project A time series solution; monthly counts rolling average solution
+walk-s6-setup: practice set 6 setup; regression and classification practice start
+walk-s6-e1: simple linear regression sale amount on mileage; fit LinearRegression; slope and intercept practice
+walk-s6-e2: multiple regression with age and mileage; two features
+walk-s6-e3: 70 30 split and R squared; train test split regression; MAE and r2 on test data
+walk-s6-e4: add categorical columns with get_dummies; dummies in regression; drop_first
+walk-s6-e5: predict fuel type from age mileage and amount; classification setup; choose X and y for classification
+walk-s6-e6: knn with and without scaling; compare accuracy scaled vs unscaled; StandardScaler effect on knn
+walk-s6-e7: confusion matrix for scaled knn; rows actual columns predicted; labels order
+walk-s6-e8: choose k with cross validation pipeline; k values loop; best k for knn
+walk-s6-e9: decision tree depth comparison; max_depth 1 3 5 8 12; overfitting by depth
+walk-s7-setup: practice set 7 setup; text mining practice start
+walk-s7-e1: document term matrix by hand; count matrix for three documents; CountVectorizer small example
+walk-s7-e2: vectorise 500 reviews; CountVectorizer on a column; shape of the matrix
+walk-s7-e3: ten most frequent terms; top words across all reviews; sum the columns of the matrix
+walk-s7-e4: vocabulary size for different min_df; filter rare terms and compare size
+walk-s7-e5: switch to tfidf; TfidfVectorizer with stop words; compare counts and tfidf
+walk-s7-e6: find the most similar reviews to a query; cosine similarity search; nearest documents
+walk-s7-e7: text classification pipeline; vectoriser and classifier; positive negative reviews
+walk-s7-e8: unigrams vs bigrams with cross validation; ngram_range comparison; does bigram help
+walk-proj-b-setup: project B setup; imports
+walk-proj-b-task1: project B data preparation solution; clean the dataset
+walk-proj-b-task2: project B feature exploration solution
+walk-proj-b-task3: project B classification solution; knn tree comparison; model choice
+walk-s9-setup: practice set 9 setup; data formats practice start
+walk-s9-e1: parse json string; json.loads practice; navigate parsed json
+walk-s9-e2: write json with json.dumps indent; round trip json; read same json into pandas
+walk-s9-e3: parse xml with ElementTree; xml practice; find elements
+walk-s9-e4: write and read csv in memory; csv module practice; StringIO
+walk-s9-e5: semicolon separated file with no header and comma decimals; read_csv sep header none decimal; messy csv practice
+walk-s9-e6: describe the four workflow stages; short answer concepts; define data science terms
+walk-s9-e7: api vs scraping; when to use a web api rather than scrape; compare collection methods
+recipe-group-plot: groupby crosstab derive plot templates; common patterns; copy paste patterns for exploration
+recipe-time-series: time series template; filter monthly counts rolling average; copy paste pattern for time series task

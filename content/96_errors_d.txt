@@ -1,0 +1,53 @@
+=== err-nan-results | Why do I get NaN? (a result that is all NaN, or new NaN after an operation)
+topic: err
+sub: Python errors
+data: none
+level: Essential
+tags: result is all NaN, why NaN, NaN after merge, NaN after map, NaN after rolling, NaN after shift, NaN after diff, NaN in arithmetic of two series, new missing values appeared, column became NaN, all values NaN, nan after to_numeric, nan after resample, nan after pivot, unexpected NaN, where do NaN come from, index does not match, labels do not line up
+ask: Why is my result all NaN; Why did NaN appear after I merged; Why does map give NaN
+ask: Where do new NaN values come from
+plain: A **NaN** is pandas saying "no value here". New ones appear when an operation **cannot find a value to put in a slot**: labels that do not line up, a dictionary that lacks a key, a join with no match, a window that is not full yet, or text that cannot be turned into a number. Work out **which operation** produced them, then fix that cause.
+step: **Two Series with different labels** are lined up by index label first, so non-matching labels give NaN
+```python
+a = pd.Series([1, 2, 3], index=["x", "y", "z"])
+b = pd.Series([10, 20, 30], index=["p", "q", "r"])
+print(a + b)                                              # no label in common: everything is NaN
+print(a.values + b.values)                                # lined up by position instead (same length needed)
+print(a + b.set_axis(a.index))                            # or give them the same labels
+```
+step: **map** with a dictionary that is missing some values; **merge** with no match; **to_numeric** on bad text
+```python
+s = pd.Series(["a", "b", "c"])
+print(s.map({"a": 1, "b": 2}).tolist())                   # "c" is not in the dictionary: NaN
+print(s.map({"a": 1, "b": 2}).fillna(0).tolist())         # decide what the missing ones should be
+left = pd.DataFrame({"id": [1, 2, 3]})
+right = pd.DataFrame({"id": [1, 2], "score": [9, 8]})
+print(left.merge(right, on="id", how="left"))             # id 3 has no match: score is NaN
+print(pd.to_numeric(pd.Series(["5", "x"]), errors="coerce").tolist())     # text that is not a number: NaN
+```
+step: **Windows, shifts and differences** have no earlier value for the first rows
+```python
+t = pd.Series([10, 12, 15, 11, 13])
+print(t.rolling(3).mean().tolist())                       # the first 2 are NaN: a full window of 3 is needed
+print(t.shift(1).tolist(), t.diff().tolist())             # the first row has no previous value
+print(t.pct_change().round(2).tolist())
+```
+step: **Reshaping and new periods** create empty cells
+```python
+sales = pd.DataFrame({"month": ["Jan", "Jan", "Feb"], "shop": ["A", "B", "A"], "n": [5, 7, 4]})
+print(sales.pivot_table(index="month", columns="shop", values="n"))    # Feb with shop B has no row: NaN
+daily = pd.Series([1.0, 2.0], index=pd.to_datetime(["2024-01-01", "2024-01-04"]))
+print(daily.asfreq("D").tolist())                         # the missing days appear as NaN
+```
+step: Count them and find where they started
+```python
+df = pd.DataFrame({"a": [1, None, 3], "b": [None, None, None]})
+print(df.isna().sum())                                    # b is all NaN: look at the step that made b
+print(df.isna().all(), df.isna().any(axis=1).tolist())
+```
+note: **Fix by cause:** align or relabel the index ([[err-duplicate-labels]]); complete the dictionary or fill after the map ([[card-map-nan]]); check the merge key spelling, types and case ([[err-merge]]); the first rows of a rolling, shift or diff are expected ([[time-rolling]], [[time-shift-diff]]); use `errors="coerce"` and then inspect or fill the bad ones ([[dtype-to-numeric]]); fill the gaps once you know why they are there ([[missing-fill-mean]]).
+note: A column of **text** that says `"NaN"` or `"N/A"` is not a real NaN until you load it with `na_values=` ([[missing-markers]]).
+note: An integer column that turns into **decimals** (`2022.0`) when it contains NaN is explained in [[missing-float-why]].
+mistake: Averaging a column that is entirely NaN -> the mean is NaN too. Count the NaN first with `isna().sum()`.
+mistake: Doing arithmetic between two filtered or sorted Series and expecting row-by-row results -> pandas lines them up by **label**, not by position.
+see: card-map-nan, err-merge, err-duplicate-labels, time-rolling, time-shift-diff, dtype-to-numeric, missing-count, missing-markers, missing-float-why

@@ -43,12 +43,13 @@ topic: start
 sub: Basics
 data: none
 kind: guide
-tags: how to search, search tips, using this site, keyboard shortcuts, how to find things, what to type, search help
+tags: how to search, search tips, using this site, keyboard shortcuts, how to find things, what to type, search help, I do not know what to search for, also searchable as, related searches, which one do I need
 plain: **Press `/` anywhere to jump to the search box.** Type in plain English:
 - a **question in your own words** ("percentage of rows with missing values"),
 - what you **want to do** ("remove duplicates", "rolling average", "confusion matrix"),
 - an **error message** ("KeyError", "object is not callable", "could not convert string to float"),
 - a **function name** (`groupby`, `crosstab`, `to_datetime`).
+**If you do not know what it is called, describe it in your own words** ("put two tables together", "how many of each kind", "add up as we go along"): every entry carries a line of small print, **Also searchable as**, with the everyday phrases that lead to it, and results show **Related searches** you can click. The **Which one do I need?** guides (home page, "Not sure what it is called?") compare the options for combining, selecting, changing, counting, ranking, percentages and monthly totals side by side.
 Spelling mistakes are fine. **Arrow keys** move through results, **Enter** opens one, **Esc** clears. Each result shows a snippet of the code and the output so you often do not need to open it. Every entry ends with **See also** links, and the home page lists the **A to Z** index and the errors.
 note: If you get nothing, try fewer or different words ("average per group" instead of "mean of column for each category").
 see: start-quick-lookup
@@ -89,6 +90,16 @@ level: Essential
 kind: guide
 tags: quick lookup, I want to, how do I, which entry, cheat sheet, index of tasks, find the right recipe, task list, what to use for, map of tasks, jump table
 plain: Find the job, open the entry. Searching the same words in the box works too.
+**Not sure what it is called? Start with a "which one do I need?" guide**
+- Put two tables together (merge, concat, join, two Series side by side): [[which-combine]]
+- Get a column, a row, a cell, rows by condition or by date: [[which-select]]
+- Change a column (new, fix values, convert type, fill gaps, rename, drop): [[which-change-column]]
+- How many (rows, per category, unique, missing, matching a condition): [[which-count]]
+- Biggest, smallest, top N, most common, largest increase: [[which-biggest]]
+- Percentages, shares, percent change, percent missing: [[which-percent]]
+- Totals per month, quarter or year, running totals, moving averages: [[which-time-summary]]
+- Turn text or categories into numbers: [[which-encode]]
+- Why is my result NaN?: [[err-nan-results]]
 **Load and look**
 - Read a CSV, TSV or file from a URL: [[load-read-csv]], [[load-tsv]], [[load-url]]
 - Save a DataFrame: [[load-save-csv]]
@@ -144,7 +155,7 @@ plain: Find the job, open the entry. Searching the same words in the box works t
 - JSON, XML, the csv module, open(): [[load-json-module]], [[load-xml-etree]], [[csv-module]], [[load-file-open]]
 - Lists, dicts, loops, functions: [[py-lists]], [[py-dicts]], [[py-loops]], [[py-functions]]
 - Slicing, % formatting, showing output: [[py-slicing]], [[py-percent-format]], [[py-show-output]]
-- Got an error: [[py-errors-first-aid]]; duplicate labels, shapes not aligned, format codes, empty train set: [[err-duplicate-labels]], [[err-shapes-not-aligned]], [[err-format-code]], [[err-zero-samples]]
+- Got an error: [[py-errors-first-aid]]; unexpected NaN: [[err-nan-results]]; duplicate labels, shapes not aligned, format codes, empty train set: [[err-duplicate-labels]], [[err-shapes-not-aligned]], [[err-format-code]], [[err-zero-samples]]
 see: start-habits, start-topic-index
 
 === start-topic-index | Topic index: every topic and its main entries
@@ -155,7 +166,7 @@ kind: guide
 tags: topic index, syllabus, all topics, topic list, what is covered, contents, lecture topics, revision checklist, everything, tick list
 plain: Every topic in one place, grouped the way the lectures are.
 - **Python (Lecture 1):** [[py-lists]], [[py-dicts]], [[py-loops]], [[py-functions]], [[py-strings]], [[load-file-open]]
-- **Concepts (Lecture 2):** [[def-data-science]], [[def-workflow]], [[def-abt]], [[def-four-vs]], [[def-responsible]], [[def-challenges]]
+- **Concepts (Lecture 2):** [[def-data-science]], [[def-workflow]], [[def-abt]], [[def-four-vs]], [[def-responsible]], [[def-challenges]], [[def-feature-engineering]], [[def-correlation-causation]]
 - **Formats (Lecture 3):** [[load-json-module]], [[load-xml-etree]], [[csv-module]], [[load-formats-compare]]
 - **Preparation (Lecture 4):** [[missing-choose]], [[dup-exact]], [[card-what]], [[out-iqr]], [[def-feature-types]], [[scale-minmax]], [[enc-dummies]], [[bin-cut]]
 - **Pandas (Lectures 5 and 6):** [[look-first]], [[select-columns]], [[filter-multiple]], [[sort-values]], [[col-create]], [[apply-map]], [[group-mean-by]], [[group-agg-named]], [[crosstab-basic]], [[pivot-table]], [[merge-basic]]

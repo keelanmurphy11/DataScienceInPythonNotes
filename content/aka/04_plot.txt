@@ -1,0 +1,55 @@
+plot-setup: how to make a plot; import matplotlib; plt.show; inline plots; plot does not appear; no chart displayed; start plotting; matplotlib inline
+plot-choose: which chart should I use; bar or line; chart for categories; chart for time; chart for distribution; chart for relationship; what graph type; best visualisation; histogram or boxplot
+plot-labels: add a title; label the axes; axis label; legend; rotate labels; xlabel ylabel; make the chart readable; labels overlap; x tick labels rotation; title and labels checklist
+plot-line: line graph; plot over time; line plot; trend plot; df.plot; plot a series; draw a line; plot a column against another
+plot-bar: bar graph; bar plot; compare categories; plot counts; plot value_counts; draw bars; plot totals per group; kind bar; vertical bars
+plot-barh: horizontal bars; long labels; sideways bar chart; barh; many categories; sorted bar chart; top 10 chart
+plot-bar-grouped: grouped bar chart; stacked bar chart; two categories on a bar chart; side by side bars; bars next to each other; stack=True; clustered bars
+plot-hist: histogram; distribution of a column; how are values spread; bins; frequency plot; how many bins; hist; shape of the data
+plot-box: boxplot; quartiles plot; outliers on a plot; compare groups spread; box and whisker; by category boxplot; median and range chart
+plot-scatter: scatter plot; relationship between two variables; x vs y; correlation plot; two numeric columns plot; points on a graph; colour points by category
+plot-scatter-regression: line of best fit; trendline on scatter; regression line plot; fit a line through points; np.polyfit; add best fit line
+plot-pie: pie chart; percentages in a circle; share of whole plot; autopct; what does autopct mean; why %% in autopct; pie labels; proportions chart
+plot-multi-lines: several lines one chart; multiple lines; plot two columns; compare series on one graph; ax=ax; plot many series
+plot-subplots: multiple charts; side by side plots; grid of plots; subplots; two graphs in one figure; plt.subplots; fig ax; axes array
+plot-annotate: add text to a plot; horizontal line; mark a value; label bars with numbers; annotate; axhline; bar_label; reference line at the mean
+plot-secondary-axis: two y axes; different scales; twinx; plot with two scales; secondary_y; dual axis chart
+plot-heatmap: heatmap; colour grid; correlation heatmap; plot a table as colours; imshow; seaborn heatmap; counts heatmap
+plot-matplotlib-basics: plt.plot; matplotlib without pandas; plot from lists; plt.figure; basic matplotlib; pyplot
+plot-savefig: save a chart as an image; export plot to png; savefig; save the figure; plt.savefig; save plot to file
+plot-fixes: plot looks wrong; chart is empty; labels cut off; overlapping labels; plot shows nothing; wrong order of bars; tight_layout; figure too small; two plots on top of each other; plot appears twice
+plot-plt-line-scatter: plt.plot from lists; plt.scatter; markers; colours of points; axis limits; point size; colour scale c cmap; xlim ylim; line style
+plot-plt-bar-pie: plt.bar; plt.barh; plt.pie; bar chart from lists; pie from lists; bar_label; colours for bars; tight_layout
+plot-axes-options: change figure size; figsize; gridlines; tick marks; font size; line style; colours; axis limits; style options reference; plot cheat sheet
+plot-pandas-sales: pandas plot kinds; df.plot kind; line scatter bar barh; stacked bars; plot of sales table; kind argument
+plot-world-frequency: chart from value_counts; frequency bar chart; barh of counts; plot most common values; world data plot
+model-overview: machine learning overview; what are the steps; regression or classification; fit predict evaluate; modelling workflow; supervised learning; where do I start with a model; train a model
+model-which: which model should I use; which metric; regression vs classification; predict a number or a category; choosing an algorithm; what is the target type; how to evaluate
+model-xy: X and y; features and target; inputs and output; separate the target column; X = df[[...]]; independent and dependent variable; predictors and response; how to prepare data for sklearn
+model-corr: correlation; how strongly related; correlation coefficient; corr; r value; relationship between two columns; correlation matrix; positive and negative correlation; does correlation mean causation
+model-linear: linear regression; line of best fit; slope and intercept; LinearRegression; coef_ intercept_; fit a straight line; predict a number from one variable; simple regression
+model-linear-multiple: multiple regression; several input features; predict from many columns; coefficients for each feature; more than one predictor
+model-predict-new: predict for a new value; predict one row; new data prediction; predict with 2D input; ValueError expected 2D array; model.predict([[...]]); what will the model say for; use the trained model
+model-regression-metrics: R squared; r2 score; MAE; RMSE; mean squared error; how good is my regression; residuals; error of predictions; evaluate a regression model; mean_absolute_error
+model-split: train test split; split data into training and testing; test_size; random_state; hold out data; why split; X_train X_test y_train y_test; 80 20 split; stratify
+model-knn: k nearest neighbours; knn; KNeighborsClassifier; classify by closest points; n_neighbors; distance based classifier; predict class from neighbours
+model-tree: decision tree; DecisionTreeClassifier; tree rules; max_depth; feature importance; plot_tree; export_text; classification tree
+model-accuracy: accuracy; how often is it right; accuracy_score; percentage correct; is my accuracy good; score method; model.score
+model-baseline: baseline; majority class; compare against guessing; DummyClassifier; is my model better than nothing; always predict the most common class; naive model
+model-confusion: confusion matrix; true positives false positives; which classes are mixed up; confusion_matrix; rows and columns meaning; errors by class; plot confusion matrix
+model-prf: precision; recall; f1 score; classification_report; sensitivity; positive predictive value; precision vs recall; average macro weighted
+model-cv: cross validation; cross_val_score; k fold; more reliable score; average score over folds; cv=5; stratified kfold
+model-choose-k: best k for knn; loop over k; which number of neighbours; tune n_neighbors; k with cross validation; plot accuracy against k; hyperparameter
+model-pipeline: pipeline; scale and model together; make_pipeline; no leakage in scaling; StandardScaler then KNN; one object for preprocessing and model
+model-overfit: overfitting; underfitting; train accuracy high test low; too complex; model memorises; tree too deep; gap between train and test; generalisation
+model-leakage: data leakage; score too good to be true; test information in training; fit scaler on all data; target in features; leak
+model-imbalance: imbalanced classes; rare class; accuracy misleading; class_weight balanced; unbalanced data; minority class; 99 percent accuracy but useless; stratify
+model-classes-order: order of classes; classes_; which column is which class; predict_proba columns; confusion matrix order; label order; labels argument
+model-compare: compare two models; knn vs tree; which model is better; same split for both; fair comparison; model selection; cross validation comparison
+model-tips-regression: tips dataset; predict the tip; total bill and tip; regression example; residual plot; tip percentage
+model-startup-regression: startup profit; R&D spend; multiple regression example; marketing admin; normalised regression; 50 startups
+model-penguins-knn: penguins; knn on penguins; tree on penguins; species classification; flipper length; classification example; iris style example
+model-knn-by-hand: knn by hand; euclidean distance; nearest neighbours calculation; majority vote; kneighbors; distance formula; manual knn; weights distance
+model-eval-by-hand: confusion matrix by hand; TP FP FN TN; precision by hand; recall by hand; accuracy calculation; multiclass confusion matrix; calculate metrics manually
+model-titanic-tree: decision tree by hand; 12 passenger example; gini; entropy; information gain; tree splits; titanic survival; rules from a tree; manual decision tree
+model-other-classifiers: logistic regression; naive bayes; random forest; SVM; other classification models; same fit and predict; LogisticRegression; MultinomialNB; RandomForestClassifier

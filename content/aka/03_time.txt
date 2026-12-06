@@ -1,0 +1,69 @@
+time-format-codes: strptime format codes; %Y %m %d; what does %b mean; format string for dates; date format cheat sheet; 12 hour clock; month name; weekday name; day of year; week number; day of week letters
+time-parse-formats: dates in different formats; mixed date formats; to_datetime error; dates not parsing; dayfirst; day month year vs month day year; two digit year; invalid dates become NaT; errors coerce; cannot parse date; format mismatch; ValueError time data does not match format; 01/02/2021 which is it
+time-epoch: unix time; seconds since 1970; timestamp number to date; convert epoch to datetime; milliseconds since 1970; date to number; to_datetime unit s
+time-from-columns: year month day in separate columns; combine columns into a date; make date from year and month; build datetime from parts; to_datetime of dataframe; date from week number; only year column to date
+time-dt-all: all the dt attributes; day name; is month end; quarter; week of year; day of year; is weekend; list of date parts; dt cheat sheet
+time-strftime: date to string; format a date as text; month name from date; weekday name; date label for a chart; date in filename; sort month names correctly; strftime; date to text
+time-floor-round: remove the time part; keep only the date; round to the hour; snap to the day; truncate time; normalize; midnight; dt.floor; dt.date; strip time from timestamp
+time-timedelta: days between two dates; subtract dates; difference between dates; how many days; add 7 days; age in years; hours between; duration; timedelta days; total_seconds; time elapsed
+time-offsets: add a month to a date; add one year; next business day; end of month; move date forward by months; DateOffset; MonthEnd; BDay; add months
+time-date-range: create a list of dates; sequence of dates; every day from to; every month; generate dates; date_range; make a date index; weekly dates; build a calendar
+time-timezone: time zone; UTC; convert time zones; daylight saving; tz_localize; tz_convert; local time; remove timezone; naive vs aware
+time-business-days: weekdays only; weekends; working days; count business days; is it a weekend; remove weekends; dayofweek; holidays; busday_count
+time-last-n-days: last 30 days; this month; previous month; year to date; most recent rows; since date; recent data; relative to today; rolling window of days; last week; last quarter
+time-before-after: before a date; after a date; compare before and after an event; split at a date; rows before a cutoff; pre and post; sales before and after; filter by date
+time-period-dtype: monthly labels; quarter labels; to_period; Period; Q1 Q2 Q3 Q4; fiscal year; 2021Q1; period index; year-month
+time-groupby-periods: group by month; group by year; group by weekday; group by quarter; average per month across years; sales by month name; summarise by day of week; monthly totals across years; groupby dt.month
+time-seasonal-profile: which month is busiest; seasonal pattern; seasonality index; compare month to the average; above or below normal; index 100; busy months; quiet days
+time-hour-weekday: busiest hour; table of hour by weekday; heatmap of hours; when are most orders placed; peak time; hourly pattern; day and hour grid
+time-select-time-of-day: orders between 5pm and 9pm; after 5pm; 5pm to 9pm; between 17:00 and 21:00; dinner time; before noon; opening hours; lunch time rows; morning only; between 9 and 17; filter by hour; between_time; time of day filter; evening orders; dt.hour
+time-pivot-wide: long to wide; one column per category over time; pivot table with dates; unstack; melt; wide format; wide to long; categories as columns by month; reshape
+time-parse: convert text to date; string to datetime; to_datetime; column is object but contains dates; make a date column; dates are strings; cannot use dt on a string column; AttributeError Can only use .dt accessor
+time-read-parse-dates: dates when reading csv; parse_dates; read_csv with dates; index_col date; load a date column; dayfirst; parse dates on load; date index from file
+time-dt-parts: get the year from a date; extract month; day of the week; month number; year column from date; dt.year dt.month; split date into parts; quarter from date; what month was it
+time-set-index: date as index; set_index date; make a time series; index must be a datetime for resample; DatetimeIndex; sort_index; why can't I resample; TypeError only valid with DatetimeIndex
+time-select-dates: select by date; rows in a month; rows in a year; slice between two dates; df.loc["2021-03"]; data for one year; select a date range; before date; between dates; partial string indexing; loc with date strings; get one month of data; how to select data from a date range
+time-freq-aliases: resample codes; what do D W M Q Y mean; ME vs M; QE vs Q; YE vs Y; MS month start; frequency strings; offset aliases; FutureWarning M is deprecated
+time-resample: change time period; daily to monthly; aggregate by month; monthly totals; quarterly totals; resample sum; resample mean; yearly average; weekly total; downsample; group by time period; resample QE; resample ME; aggregate over time; monthly average of daily data; total per month
+time-monthly-count: how many per month; number of sales per month; count rows by month; monthly counts; orders per month; count by period; value_counts of months; resample size
+time-monthly-by-category: monthly sales per category; one line per category; count by month and category; crosstab month and category; pivot month by category; monthly totals for each product
+time-plot-multi: several lines; plot multiple series; two time series on one chart; compare lines; plot many columns; legend for lines; multiple stocks plot
+time-rolling: moving average; smooth a series; rolling mean; rolling(7); rolling window; trend line; 7 day average; 3 month average; remove noise; smoothing; first values are NaN after rolling
+time-rolling-plot: plot moving average with original; compare smooth and raw; overlay rolling mean; different window sizes plot; plot rolling averages
+time-shift-diff: change from the previous month; month on month change; difference between consecutive rows; percentage change; pct_change; diff; shift; largest increase; biggest rise; biggest drop; growth rate; compare with last period; month on month growth
+time-yoy: compared with last year; same month last year; year on year; yoy; shift 12; annual change; seasonal comparison
+ts-missing-dates: missing months; add missing dates; fill gaps in dates; asfreq; reindex dates; dates not continuous; zero for missing periods; complete the date range
+time-describe: what to say about a time series; describe the trend; is there seasonality; interpret a time series plot; trend and seasonality explained; comment on the graph; what to look for in time data
+time-concepts: trend; seasonality; noise; stationary; univariate; multivariate; time series terminology; what is seasonality; what is a trend; time series definitions
+time-peak: highest month; lowest month; peak; which month was best; maximum and when; biggest increase; biggest decrease; idxmax of a monthly series; best quarter
+time-weekday: sales by weekday; day of the week summary; Monday to Sunday; weekday order; average per day of week; which day is busiest; dayofweek name
+time-between-dates: days between two dates; how long between; difference of two date columns; delivery time; duration column; dt.days; time between events
+time-compare-two: compare two stocks; normalise to 100; index to 100; relative performance; two series different scales; which grew more; rebase to 100
+time-stock-returns: daily return; percentage return; volatility; standard deviation of returns; pct_change of close; risk; log returns; stock price changes
+time-resample-aggs: resample with several statistics; open high low close; ohlc; first and last per period; agg named; mean and max by month; monthly min max mean
+time-resample-options: month start vs month end; label right; closed; origin; week anchored on sunday; W-MON; offset; resample label
+time-upsample: monthly to daily; fill between observations; asfreq; interpolate; ffill; increase frequency; upsampling
+time-find-gaps: is my date column sorted; duplicate dates; gaps in dates; first and last date; check the time index; is_monotonic_increasing; missing days; date range check
+time-cumulative: running total; cumulative sum; year to date; expanding; cumsum by group; cumulative share; running average
+time-rolling-options: min_periods; center the window; window of days; rolling 7D; rolling std; rolling sum; rolling max; exponentially weighted; ewm; rolling per group
+time-lag-features: lag feature; previous value as input; shift for prediction; rolling feature; no leakage; use yesterday to predict today; autoregressive features
+time-train-test-split: split time series; train on the past test on the future; no random split for time; chronological split; cutoff date; walk forward; holdout last months
+time-spikes: unusual days; anomaly in time series; spike detection; compare to rolling mean; z score of a time series; unusually high month; outlier dates
+time-growth: percentage growth; CAGR; compound annual growth; index to 100; annual return; growth over a period; how much did it grow; percent increase; first to last
+time-decompose: trend seasonality noise; seasonal decomposition; split a series; seasonal average; remove trend; detrend; residual; decompose by hand
+time-autocorr: autocorrelation; does the pattern repeat; lag 12; seasonal lag; acf; correlation with previous values; autocorr
+time-date-features: month as feature for model; weekday as input; weekend flag; days since start; sine cosine of month; cyclical features; dates for machine learning
+time-forecast-basic: forecast; predict next month; naive forecast; seasonal naive; average forecast; trend forecast; MAE of forecast; how good is my forecast; simple prediction of time series
+time-first-last: first and last date per group; days since last activity; customer tenure; recency; first purchase; last purchase; max date per customer; time since
+time-plot-dates: date axis labels; dates overlap on x axis; rotate date labels; show every month; year ticks; format dates on axis; xticks rotation; plot with period index error; readable date axis
+time-plot-events: mark an event on a graph; vertical line on a plot; shade a period; label the peak; axvline; axvspan; annotate the highest point
+time-plot-years: compare years; overlay years on one chart; one line per year; day of year; small multiples; year on year plot; plot each year separately
+time-case-monthly-report: monthly report; sales report table; counts revenue change and rank per month; month by month summary; monthly summary table
+time-case-delivery: delivery times; late orders; lateness by weekday; time to deliver; order to delivery duration; late deliveries per month
+time-case-stock: stock analysis; best month of a stock; volatility; drawdown; monthly returns of a share; one stock over time
+time-recipes-index: date and time cheat sheet; which date entry do I need; date recipes; list of time series tasks
+time-rainfall-lecture: rainfall example; lecture rainfall table; monthly rainfall; plot rainfall; select a date range in rainfall; resample rainfall to quarters; rain data
+time-names-lecture: baby names; names per year; several columns on one plot; peak of a name; multivariate time series; popularity over time
+time-stationary: stationary or not; constant mean and variance; compare two halves; differencing; is the series stationary; make a series stationary
+time-explore-questions: questions to ask about a time series; standard analysis steps; explore time series; what to check; routine for time series data
+time-moving-average-lecture: moving average by hand; 3 month moving average; window size effect; hand calculation of rolling mean; centered moving average

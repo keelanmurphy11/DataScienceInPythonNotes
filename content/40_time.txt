@@ -360,13 +360,15 @@ sub: Reading time series
 data: none
 level: Essential
 kind: guide
-tags: describe time series, discuss patterns, trend seasonality, interpret time series, read a time series, what to look for in a time series, patterns in the time series, describe a trend
+tags: describe time series, discuss patterns, trend seasonality, interpret time series, read a time series, what to look for in a time series, patterns in the time series, describe a trend, unusual patterns, weddings example, calendar effect, repeating numbers dates, short-term vs long-term trend, time horizon, apple share price, real world time series examples
 plain: A good reading of a time series has **three parts, each with a number**.
 - **Trend:** does it go up, down or stay flat overall? From what to what?
 - **Pattern or seasonality:** peaks, dips, repeating shape, sudden jumps or gaps. Which months?
 - **Comparison:** which series is largest, do they move together or apart? Then one honest limit.
 note: Use words like "suggests" and "may reflect". The data shows **what** happened, not **why**.
 note: Back every claim with a number from your own output.
+note: **Unusual patterns** are worth explaining, not just spotting: for example the number of weddings in Australia peaks on dates with repeating or sequential numbers (10/10/10, 11/11/11, 10/11/12). A **calendar effect** like this is a spike with a human cause, not noise.
+note: **Short-term versus long-term:** the same series can look very different depending on the time span you look at. A fall over a few months can sit inside strong long-term growth (Apple's share price had a "big slide" in 2015 but grew strongly from 1982 to 2015), so say which horizon you are describing.
 see: time-rolling-plot, time-concepts
 
 === time-concepts | Time series vocabulary: trend, seasonality, noise, stationary, univariate

@@ -1,0 +1,345 @@
+=== which-combine | Combining tables: merge, concat, join, or a new DataFrame? Which one do I need?
+topic: start
+sub: Which one do I need?
+data: none
+level: Essential
+tags: combine tables, put two tables together, join two dataframes, merge or concat, which function to combine data, combine data frames, add rows, add columns, add columns from another table, vlookup, two stocks side by side, two series into a dataframe, stack tables, match rows by id, df.join, pd.merge, pd.concat, axis=1, I do not know whether to merge or concat
+ask: How do I merge two DataFrames; How do I combine two data frames; How do I join two tables; How do I put two tables together
+ask: How do I add the rows of one table to another
+ask: How do I put two Series side by side
+plain: Ask **what the two tables have in common**. If they share a **key column** (an id, a country, a name) and each has **different columns**, you want `merge`. If they have the **same columns** and you just want more rows, you want `concat` (stacking). If they share the **same index** (for example the same dates) and you want more columns, use `concat(..., axis=1)`, `join` or build a new DataFrame from the Series.
+```python
+customers = pd.DataFrame({"id": [1, 2, 3], "name": ["Ann", "Bob", "Cy"]})
+orders = pd.DataFrame({"id": [1, 1, 3, 4], "amount": [10, 20, 5, 7]})
+print(customers)
+print(orders)
+```
+step: Different columns, linked by a shared key column: merge (like a VLOOKUP)
+```python
+print(pd.merge(customers, orders, on="id"))                 # inner: only ids found in both tables
+print(customers.merge(orders, on="id", how="left"))         # left: keep every customer, NaN where no order
+```
+step: Same columns, more rows: concat (stack one table under the other)
+```python
+jan = pd.DataFrame({"day": [1, 2], "sales": [5, 6]})
+feb = pd.DataFrame({"day": [1, 2], "sales": [7, 8]})
+print(pd.concat([jan, feb], ignore_index=True))             # ignore_index renumbers the rows 0..n-1
+```
+step: Same rows (same index, for example the same dates), more columns: concat with axis=1
+```python
+alpha = pd.Series([1.0, 2.0, 3.0], index=["x", "y", "z"], name="alpha")
+beta = pd.Series([4.0, 5.0, 6.0], index=["x", "y", "z"], name="beta")
+print(pd.concat([alpha, beta], axis=1))                     # columns side by side, rows lined up by index
+print(pd.DataFrame({"alpha": alpha, "beta": beta}))         # the same result, built from a dictionary of Series
+```
+step: Two DataFrames that share the same index: join
+```python
+left = pd.DataFrame({"price": [5, 6]}, index=["x", "y"])
+right = pd.DataFrame({"size": [1, 2]}, index=["x", "y"])
+print(left.join(right))                                     # join lines up on the index, merge lines up on a column
+```
+step: Add one extra row
+```python
+new_row = pd.DataFrame([{"day": 3, "sales": 9}])
+print(pd.concat([jan, new_row], ignore_index=True))         # DataFrame.append was removed: use concat
+```
+note: **Quick decision.** Shared key column, different columns: `merge`. Same columns, more rows: `pd.concat([a, b])`. Same index, more columns: `pd.concat([a, b], axis=1)` or `a.join(b)`. Not sure which rows will survive a merge: see [[merge-join-types]].
+note: After `concat` the index can repeat (`0, 1, 0, 1`): use `ignore_index=True` or `reset_index(drop=True)` ([[err-duplicate-labels]]).
+note: Two time series (two stocks) side by side by date is the `axis=1` case: see [[merge-series-by-date]] for a complete example with plots.
+mistake: `pd.concat([a, b])` when the two tables should be matched by id -> that stacks rows. Use `a.merge(b, on="id")`.
+mistake: `pd.concat([a, b])` for two stocks you want side by side -> add `axis=1` (columns next to each other, rows lined up by date).
+mistake: `merge` with no `on=` when the key columns have different names -> use `left_on="id", right_on="customer_id"`.
+see: merge-basic, merge-join-types, merge-concat, merge-series-by-date, err-merge, err-duplicate-labels, merge-after-groupby
+
+=== which-select | Selecting data: which syntax for a column, a row, a condition, a cell or a date?
+topic: start
+sub: Which one do I need?
+data: none
+level: Essential
+tags: how do I get, select part of a table, get a column, get a row, get a cell, get rows where, subset, loc or iloc, brackets or loc, double brackets, filter rows, pick columns, slice rows, first rows, last rows, row by number, row by label, rows by condition, select by date, I do not know which selection syntax
+ask: How do I get one column; How do I get the third row; How do I get rows where a value is large
+ask: Should I use loc or iloc
+plain: Say what you want to get and read across: a **column** uses square brackets with the name, a **row by position** uses `iloc`, a **row by label** (or a date) uses `loc`, **rows that satisfy a condition** use a True/False test inside square brackets, and **one cell** uses `loc[row, column]`.
+```python
+df = pd.DataFrame({"make": ["Ford", "Audi", "BMW", "Audi"], "price": [5000, 12000, 9000, 15000], "year": [2015, 2018, 2017, 2020]},
+                  index=["a", "b", "c", "d"])
+print(df)
+```
+step: Columns: one gives a Series, a list of names gives a DataFrame
+```python
+print(df["price"].tolist())
+print(df[["make", "price"]])
+```
+step: Rows by position (iloc counts 0, 1, 2 and excludes the end) and by label (loc includes the end)
+```python
+print(df.iloc[0])                                          # the first row
+print(df.iloc[1:3])                                        # rows in positions 1 and 2
+print(df.loc["b"])                                         # the row labelled b
+print(df.loc["b":"c"])                                     # labels b and c (both included)
+print(df.head(2), df.tail(1))                              # first 2 rows, last row
+```
+step: Rows by condition (a True/False test per row)
+```python
+print(df[df["price"] > 8000])
+print(df[(df["price"] > 8000) & (df["year"] >= 2020)])      # several conditions: & for and, | for or, brackets around each
+print(df[df["make"].isin(["Audi", "BMW"])])                # one of several values
+print(df[df["make"].str.contains("A")])                    # text contains
+```
+step: Rows and columns together, and one cell
+```python
+print(df.loc[df["price"] > 8000, ["make", "price"]])       # rows meeting a condition, only these columns
+print(df.loc["b", "price"], df.iloc[1, 1], df.at["b", "price"])   # one value three ways
+```
+step: The biggest or smallest rows
+```python
+print(df.nlargest(2, "price"))
+print(df.sort_values("price").head(2))
+```
+note: **Dates:** put the date column in the index and write `df.loc["2021-03"]` for a month or `df.loc["2021-03":"2021-06"]` for a range ([[time-select-dates]]).
+note: Single square brackets with a **name** is a column, with a **True/False test** is a set of rows: `df["price"]` versus `df[df["price"] > 8000]`.
+mistake: `df["make", "price"]` -> two columns need a list inside the brackets: `df[["make", "price"]]`.
+mistake: `df[df["price"] > 8000 & df["year"] > 2016]` -> each condition needs its own brackets: `df[(df["price"] > 8000) & (df["year"] > 2016)]`.
+mistake: `df.iloc["b"]` -> `iloc` takes numbers, `loc` takes labels.
+see: select-columns, select-loc-iloc, filter-boolean, filter-multiple, filter-isin, access-single-value, time-select-dates, sort-topn
+
+=== which-change-column | Changing a column: new column, fix values, convert type, fill gaps, rename or drop?
+topic: start
+sub: Which one do I need?
+data: none
+level: Essential
+tags: change a column, modify a column, update values, new column, fix values in a column, convert column type, replace values, recode, clean a column, transform a column, derive a column, which method to change data, I do not know which function to change a column, rename column, remove column, fill blanks, strip text
+ask: How do I change the values in a column; How do I make a new column; How do I fix a column that has the wrong type
+plain: Decide **what is wrong or what you need**: a **new** value calculated from others (arithmetic or `np.where`), **wrong text** (`str` methods or a mapping dictionary), the **wrong type** (`astype` or `to_numeric`), **gaps** (`fillna`), a **bad name** (`rename`), or a column you **do not need** (`drop`). Always assign the result back (`df["col"] = ...`) or nothing changes.
+```python
+df = pd.DataFrame({"name": [" ann", "BOB ", "Cy"], "price": ["$5", "$12", "$9"], "year": [2015, 2018, 2017], "size": [None, 3.5, 2.0]})
+print(df)
+print(df.dtypes)
+```
+step: New column calculated from others
+```python
+df["age"] = 2024 - df["year"]
+df["old"] = np.where(df["age"] > 6, "yes", "no")          # a label depending on a condition
+print(df[["year", "age", "old"]])
+```
+step: Wrong text: strip spaces, fix the case, or map variants to one spelling
+```python
+df["name"] = df["name"].str.strip().str.title()
+df["name"] = df["name"].replace({"Cy": "Cyrus"})            # replace chosen values with a dictionary
+print(df["name"].tolist())
+```
+step: Wrong type: numbers stored as text
+```python
+df["price"] = df["price"].str.replace("$", "", regex=False).astype(int)   # remove the symbol first, then convert
+print(df["price"].tolist(), df["price"].dtype)
+```
+step: Gaps
+```python
+df["size"] = df["size"].fillna(df["size"].mean())
+print(df["size"].tolist())
+```
+step: Groups of numbers, then rename and drop
+```python
+df["band"] = pd.cut(df["age"], bins=[0, 5, 8, 100], labels=["new", "mid", "old"])
+df = df.rename(columns={"size": "engine_size"}).drop(columns=["year"])
+print(df)
+```
+note: Each of these is its own entry with more options: [[col-create]], [[col-conditional]], [[card-clean-str]], [[card-mapping]], [[dtype-to-numeric]], [[dtype-astype]], [[missing-fill-mean]], [[bin-cut]], [[rename-drop]], [[apply-map]].
+note: For your own rule that no built-in covers, use `df["col"].apply(my_function)` ([[apply-map]]).
+mistake: `df["name"].str.strip()` on its own -> shows the result but `df` is unchanged. Assign it back: `df["name"] = df["name"].str.strip()`.
+mistake: `df.drop("year")` -> columns need `columns=` (or `axis=1`): `df.drop(columns="year")`.
+see: col-create, col-conditional, apply-map, card-mapping, dtype-to-numeric, dtype-astype, missing-fill-mean, bin-cut, rename-drop
+
+=== which-count | Counting: how many rows, how many per category, how many unique, how many missing, how many match?
+topic: start
+sub: Which one do I need?
+data: none
+level: Essential
+tags: how many, count rows, count per category, count unique, count missing, count matching, how many of each, tally, number of rows, number of values, count by two columns, how many times does a value appear, I do not know which count function, count vs size vs value_counts
+ask: How many rows are there; How many of each category; How many unique values; How many rows meet a condition
+plain: There are different "how many" questions and each has its own tool: all rows (`len`), rows **per category** (`value_counts`), **different** values (`nunique`), **missing** values (`isna().sum()`), rows that **meet a condition** (`(test).sum()`), and rows for **every pair** of categories (`crosstab`).
+```python
+df = pd.DataFrame({"fuel": ["petrol", "diesel", "petrol", "electric", "petrol", None], "region": ["N", "N", "S", "S", "N", "S"], "price": [5, 7, 6, 9, 4, 8]})
+print(df)
+```
+step: How many rows and columns
+```python
+print(len(df), df.shape)
+```
+step: How many of each category, and how many different categories
+```python
+print(df["fuel"].value_counts())
+print(df["fuel"].nunique())                                 # missing values are not counted as a category
+```
+step: How many are missing
+```python
+print(df.isna().sum())                                      # per column
+print(df.isna().sum().sum())                                # in total
+```
+step: How many meet a condition (a True counts as 1)
+```python
+print((df["price"] > 5).sum())
+print((df["price"] > 5).mean() * 100)                       # the same as a percentage
+```
+step: How many for every combination of two categories
+```python
+print(pd.crosstab(df["fuel"], df["region"]))
+print(df.groupby("region").size())                          # rows per group
+```
+note: `count()` counts the **non-missing** values; `size()` and `len()` count **rows**; `value_counts()` skips missing unless `dropna=False`. ([[group-size-vs-count]])
+note: Per month or per year: `df.resample("ME").size()` once the date is the index ([[time-monthly-count]]).
+see: freq-table, look-unique, missing-count, filter-retained, crosstab-basic, group-size-vs-count, time-monthly-count
+
+=== which-biggest | Biggest, smallest, top N, most common: max, idxmax, nlargest, sort_values or value_counts?
+topic: start
+sub: Which one do I need?
+data: none
+level: Essential
+tags: biggest, largest, highest, smallest, lowest, top 5, bottom 5, most common, which has the most, which one is the biggest, best and worst, maximum and where, which row has the largest value, which month was highest, largest increase, I do not know which function finds the biggest
+ask: Which has the highest value; Which category is most common; What are the top 3; Which month had the largest increase
+plain: First decide whether you want the **value**, its **label** (which one it was), or the **whole row(s)**. `max()` gives the value, `idxmax()` gives the label, `nlargest(n, column)` gives the top **rows**, and `value_counts()` finds the **most common** category. For "which month had the largest **increase**", take `diff()` first and then `idxmax()`.
+```python
+sales = pd.Series([120, 150, 90, 200, 180], index=["Jan", "Feb", "Mar", "Apr", "May"], name="sales")
+df = pd.DataFrame({"region": ["N", "S", "N", "S", "W"], "amount": [10, 40, 30, 20, 50]})
+print(sales)
+```
+step: The value, and which label it belongs to
+```python
+print(sales.max(), sales.idxmax())                          # 200 and "Apr"
+print(sales.min(), sales.idxmin())
+```
+step: The top (or bottom) N rows
+```python
+print(df.nlargest(2, "amount"))
+print(df.nsmallest(1, "amount"))
+print(df.sort_values("amount", ascending=False).head(3))
+```
+step: The most common category
+```python
+print(df["region"].value_counts().head(1))
+print(df["region"].mode()[0])
+```
+step: The biggest per group, and the biggest change
+```python
+print(df.groupby("region")["amount"].max())
+print(sales.diff())                                         # change from the previous month
+print(sales.diff().idxmax(), sales.diff().max())            # the month with the largest increase
+```
+note: The label from `idxmax()` is the **index**: for monthly data it is the month, so put the dates in the index first ([[time-set-index]]).
+note: **Largest decrease**: `diff().idxmin()`. **Largest percentage change**: use `pct_change()` instead of `diff()` ([[time-shift-diff]]).
+see: sort-idxmax, sort-topn, sort-values, freq-topn, group-topn-within, time-peak, time-shift-diff
+
+=== which-percent | Percentages: share of total, within a group, percent change, percent missing, percent matching?
+topic: start
+sub: Which one do I need?
+data: none
+level: Essential
+tags: percentage, percent, proportion, share, fraction, percent of total, percent of each category, percent within group, percent change, percent missing, what percentage of rows, normalize, relative frequency, how to calculate a percentage, I do not know how to get percentages
+ask: How do I turn counts into percentages; What percentage of rows satisfy a condition; How do I calculate percent change
+plain: A percentage is always **part divided by whole times 100**. The only decision is which **whole** you divide by: the grand total (`value_counts(normalize=True)` or `s / s.sum()`), the total of **each row or column** (`crosstab(..., normalize="index")`), the **previous value** (`pct_change()`), or the **number of rows** (`isna().mean()`, `(test).mean()`).
+```python
+df = pd.DataFrame({"fuel": ["petrol", "diesel", "petrol", "electric", "petrol", "diesel"], "region": ["N", "N", "S", "S", "N", "S"], "price": [5.0, 7.0, 6.0, 9.0, None, 8.0]})
+print(df)
+```
+step: Share of all rows for each category
+```python
+print((df["fuel"].value_counts(normalize=True) * 100).round(1))
+```
+step: Share of a total (for example of the money)
+```python
+totals = df.groupby("fuel")["price"].sum()
+print((totals / totals.sum() * 100).round(1))
+```
+step: Percentage within each group (each row of the table adds to 100)
+```python
+print((pd.crosstab(df["region"], df["fuel"], normalize="index") * 100).round(0))
+```
+step: Percentage of rows that meet a condition, and percentage missing
+```python
+print((df["price"] > 6).mean() * 100)                       # percent of rows (missing counts as False)
+print(df["price"].isna().mean() * 100)                      # percent missing
+```
+step: Percentage change from the previous value
+```python
+s = pd.Series([100, 110, 99, 120])
+print((s.pct_change() * 100).round(1).tolist())             # first value has no previous value: NaN
+```
+note: `normalize="index"` makes each **row** add to 1, `normalize="columns"` each **column**, `normalize="all"` the whole table ([[crosstab-percent]]).
+note: Remember to multiply by 100 and round at the **end**, not before dividing.
+see: group-share, crosstab-percent, freq-topn, missing-pct-rows, time-shift-diff, stats-percent-cumulative, filter-retained
+
+=== which-time-summary | Summaries over time: resample, groupby month, rolling, diff or cumsum?
+topic: start
+sub: Which one do I need?
+data: none
+level: Essential
+tags: monthly totals, totals per month, quarterly totals, yearly totals, group by month, resample or groupby, which function for time summaries, change from last month, running total, moving average, month on month, I do not know which time series function, aggregate by month, sales per month, per quarter
+ask: How do I get the total for each month; How do I get quarterly totals; What is the difference between resample and groupby on dates
+plain: Put the date column in the **index** (`set_index`), then choose by the question. **One value per period in the timeline** (Jan 2021, Feb 2021, ...) is `resample("ME")` (or `"QE"` for quarters, `"YE"` for years). **Combine the same calendar month across years** (all Januaries together) is `groupby(df.index.month)`. **Smooth** is `rolling(n).mean()`. **Change from previous** is `diff()` or `pct_change()`. **Running total** is `cumsum()`.
+```python
+dates = pd.date_range("2022-01-01", periods=400, freq="D")
+sales = pd.Series(np.arange(400) % 7 + 1, index=dates, name="sales")
+print(sales.head(3))
+```
+step: One total per month, quarter or year in time order (resample)
+```python
+print(sales.resample("ME").sum().head(4))
+print(sales.resample("QE").sum())
+print(sales.resample("YE").sum())
+```
+step: The same calendar month across several years (groupby on a date part)
+```python
+print(sales.groupby(sales.index.month).sum().head(3))            # all Januaries together, all Februaries together
+print(sales.groupby(sales.index.day_name()).mean().round(2))      # by weekday
+```
+step: Counts rather than sums
+```python
+print(sales.resample("ME").size().head(3))                      # number of rows in each month
+```
+step: Smooth, change and running total, on the monthly series
+```python
+monthly = sales.resample("ME").sum()
+print(monthly.rolling(3).mean().head(4).round(1).tolist())      # 3-month moving average (first 2 are NaN)
+print(monthly.diff().head(3).tolist())                          # change from the previous month
+print(monthly.cumsum().head(3).tolist())                        # running total
+```
+note: Old code with `"M"`, `"Q"` and `"Y"` fails in pandas 3: use `"ME"`, `"QE"` and `"YE"` ([[time-freq-aliases]]).
+note: **Largest month-on-month increase**: `monthly.diff().idxmax()` ([[which-biggest]]).
+mistake: `df.resample("ME").sum()` when the dates are a **column** -> `TypeError: Only valid with DatetimeIndex`. Use `df.set_index("date").resample("ME").sum()` or `resample("ME", on="date")`.
+see: time-resample, time-groupby-periods, time-rolling, time-shift-diff, time-cumulative, time-freq-aliases, err-resample-index, time-set-index
+
+=== which-encode | Turning text or categories into numbers: get_dummies, map, LabelEncoder or CountVectorizer?
+topic: start
+sub: Which one do I need?
+data: none
+level: Essential
+tags: turn text into numbers, convert categories to numbers, encode categorical, text to numbers for machine learning, one hot or label encoding, which encoder, get_dummies or CountVectorizer, categories for a model, words to numbers, yes no to 1 0, I do not know how to make text numeric
+ask: How do I convert categories to numbers for a model; How do I turn sentences into numbers; When do I use get_dummies
+plain: Models only accept numbers. **A column with a few categories** (fuel type) becomes 0/1 columns with `get_dummies`. **Ordered categories** (small, medium, large) are mapped to 1, 2, 3 with a dictionary. **A yes/no** column is mapped to 1/0. **The target labels** can stay as text for scikit-learn classifiers. **Whole sentences** go through `CountVectorizer` or `TfidfVectorizer`, which make one column per word.
+```python
+df = pd.DataFrame({"fuel": ["petrol", "diesel", "petrol"], "size": ["small", "large", "medium"], "auto": ["yes", "no", "yes"]})
+print(df)
+```
+step: A few unordered categories: one 0/1 column per category (one-hot)
+```python
+print(pd.get_dummies(df["fuel"], dtype=int))
+print(pd.get_dummies(df, columns=["fuel"], dtype=int).columns.tolist())
+```
+step: Ordered categories and yes/no: map with a dictionary
+```python
+df["size_num"] = df["size"].map({"small": 1, "medium": 2, "large": 3})
+df["auto01"] = df["auto"].map({"yes": 1, "no": 0})
+print(df[["size_num", "auto01"]])
+```
+step: Sentences: one column per word
+```python
+from sklearn.feature_extraction.text import CountVectorizer
+docs = ["the cat sat", "the dog sat down"]
+cv = CountVectorizer()
+m = cv.fit_transform(docs)
+print(cv.get_feature_names_out().tolist())
+print(m.toarray())
+```
+note: With **new data** use `cv.transform(...)` (not `fit_transform`) so the columns stay the same ([[text-fit-vs-transform]]).
+note: Scale the numbers as well when the model uses distances (KNN): [[enc-scale-mixed]].
+mistake: `LinearRegression().fit(df[["fuel"]], y)` -> `could not convert string to float`: encode the column first ([[err-str-to-float]]).
+see: enc-dummies, enc-ordinal, dtype-bool, text-countvectorizer, text-tfidf, enc-scale-mixed, err-str-to-float

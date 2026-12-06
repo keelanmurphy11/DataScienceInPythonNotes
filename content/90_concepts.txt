@@ -280,10 +280,28 @@ sub: Modelling concepts
 data: none
 level: Essential
 kind: guide
-tags: correlation vs causation, spurious correlation, confounding, association, causes, lurking variable, reverse causality, interpretation mistakes, cautious wording
+tags: correlation vs causation, spurious correlation, confounding, association, causes, lurking variable, reverse causality, interpretation mistakes, cautious wording, confounder, confounding factor, confounding variable, heatwave ice cream sunburn, third variable problem, reverse causality, correlation does not imply causation, chance correlation, ice cream and sunburn, ecological fallacy, response variable
 ask: Can we conclude that mileage causes lower prices?
+ask: What is a confounder?
 plain: A correlation (or a trend in a plot) shows an **association**, not a cause. Three reasons it can mislead: a **third factor** drives both (older cars have both higher mileage and lower prices), **reverse causality**, or **chance** (spurious pattern in a small sample).
 Use careful wording: "is associated with", "tends to", "suggests", not "causes", "proves".
+step: A confounder in numbers: a heatwave raises both ice cream sales and sunburn
+```python
+rng = np.random.default_rng(1)
+temp = rng.normal(25, 5, 300)                          # the confounder: daily temperature
+ice = 2.0 * temp + rng.normal(0, 4, 300)               # ice cream sales depend on temperature
+burn = 1.5 * temp + rng.normal(0, 4, 300)              # sunburn also depends on temperature, not on ice cream
+d = pd.DataFrame({"temp": temp, "ice_cream": ice, "sunburn": burn})
+print(d.corr().round(2))                                # ice cream and sunburn look strongly related
+```
+step: Hold the confounder roughly fixed: compare only days with a similar temperature
+```python
+band = d[(d["temp"] > 24) & (d["temp"] < 26)]
+print(len(band), "days between 24 and 26 degrees")
+print(band["ice_cream"].corr(band["sunburn"]).round(2))      # the link shrinks a lot once temperature is held about the same
+```
+note: The lecture's three explanations for an observed correlation: a **confounding factor** (the heatwave, which causes both), **reverse causality** (Y causes X), or **chance**. Only an experiment, or careful design, can show a cause.
+note: In the regression vocabulary, `X` is the **input variable** and `Y` the **response variable**; a model of Y on X describes how Y **varies with** X, not that X causes Y ([[model-linear]]).
 see: model-corr, def-challenges
 
 === def-pandas-types | pandas data types (dtypes) and what they mean
