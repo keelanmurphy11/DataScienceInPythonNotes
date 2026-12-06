@@ -5,7 +5,8 @@ data: clean
 level: Essential
 trouble: yes
 err: KeyError: 'Make'; KeyError: 'model'; KeyError: "None of [Index(['make', 'year'], dtype='object')] are in the [columns]"; KeyError after groupby; KeyError after reset_index
-tags: keyerror, key error, column not found, wrong column name, capital letters, spelling of column name, groupby key not a column, cannot find column, column does not exist, KeyError 0, KeyError None of index are in columns
+tags: keyerror, key error, column not found, wrong column name, capital letters, spelling of column name, groupby key not a column, cannot find column, column does not exist, KeyError 0, KeyError None of index are in columns, KeyError when selecting a column, KeyError column name, KeyError string
+ask: KeyError when selecting a column
 plain: pandas looked for a column (or row label) with **exactly that name** and did not find it. Causes, most common first:
 - **Spelling or capital letters** (`"Make"` vs `"make"`), or a stray space in the name.
 - **After `groupby`, the group keys are no longer columns**: they became the **index**, so `result["model"]` fails. Fix with `reset_index()` ([[group-reset-index]]).

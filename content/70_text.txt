@@ -76,8 +76,9 @@ see: text-countvectorizer, text-count-words, text-problems
 topic: text
 sub: Foundations
 data: text
-tags: word frequency, most common words, Counter, count words, top words overall, frequency table of words, which words appear most, word counts
+tags: word frequency, most common words, Counter, count words, top words overall, frequency table of words, which words appear most, word counts, count how many times each word appears in a string, word frequency in a sentence, Counter of words in a text, count words in a string, how many times does a word appear
 ask: Find the 10 most common words in the reviews
+ask: Count how many times each word appears in a string
 plain: Quick and no scikit-learn needed: lowercase everything, split, and count with `collections.Counter`.
 ```python
 from collections import Counter
@@ -159,8 +160,9 @@ see: text-countvectorizer, text-doc-freq
 topic: text
 sub: Document-term matrix
 data: text
-tags: how many terms, vocabulary size, how many unique words, term index, is a word in the vocabulary, count of a word in the corpus, how many documents contain a word, check a term
+tags: how many terms, vocabulary size, how many unique words, term index, is a word in the vocabulary, count of a word in the corpus, how many documents contain a word, check a term, which column is a word, column number of a word, column for a term
 ask: How many distinct terms are there? How many reviews contain the word "refund"?
+ask: Which column of the matrix is a given word?
 plain: Four common questions and one-line answers.
 ```python
 from sklearn.feature_extraction.text import CountVectorizer
@@ -363,6 +365,7 @@ sub: Weighting
 data: text
 tags: top terms in a document, most important words in review, highest tfidf terms, largest values in a row, keywords of a document, which words describe this review
 ask: Show the three most important terms in review 10
+ask: Which words matter most in a document?
 plain: Take that document's row of the matrix, label it with the terms, and sort.
 ```python
 from sklearn.feature_extraction.text import TfidfVectorizer
@@ -481,8 +484,9 @@ topic: text
 sub: Classification
 data: text
 level: Essential
-tags: text classification, classify reviews, sentiment classification, predict sentiment, train and test text, fit_transform train transform test, document classification, KNN text, decision tree text, naive bayes, Lab 8, classify reviews as positive or negative, positive or negative, classify text, sentiment analysis, spam or not spam
+tags: text classification, classify reviews, sentiment classification, predict sentiment, train and test text, fit_transform train transform test, document classification, KNN text, decision tree text, naive bayes, Lab 8, classify reviews as positive or negative, positive or negative, classify text, sentiment analysis, spam or not spam, classify news articles, predict the category of a document, topic classification, news article category, classify documents into categories, classify emails as spam, text categories, predict a label from text, train a text classifier
 ask: Build a classifier to predict the sentiment of a review and evaluate it
+ask: Train a classifier to predict the category of a news article
 plain: Split the **documents** first. Learn the vocabulary from the **training** documents only, then apply the **same** vectoriser to the test documents with `transform`.
 ```python
 from sklearn.model_selection import train_test_split

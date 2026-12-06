@@ -32,7 +32,8 @@ topic: py
 sub: The basics
 data: none
 level: Essential
-tags: variables, assignment, data types, int float string boolean, type(), isinstance, naming variables, equals sign, integer, text, true false, python types
+tags: variables, assignment, data types, int float string boolean, type(), isinstance, naming variables, equals sign, integer, text, true false, python types, valid variable name, reserved keywords, class is not allowed as a variable, dynamic typing, change type of a variable, None value, case sensitive, name starts with a number, invalid variable name, print hello world, print statement, hello world, print a message, print a value, display output with print
+ask: Print hello world
 plain: A **variable** is a name for a value: `price = 20`. The `=` means "store this value under this name", not "is equal to" (that is `==`). Basic types: **int** whole number, **float** decimal, **str** text, **bool** `True`/`False`.
 ```python
 count = 12            # int
@@ -49,20 +50,43 @@ total = count * price
 total = total + 5          # update the same variable
 print(round(total, 2))
 ```
+step: Types belong to values, so a variable can change type
+```python
+x = 5
+print(type(x).__name__)
+x = "five"                 # same name, now holds text
+print(type(x).__name__)
+print(int("145") + 1, float("1.325"), str(27) + "!")      # conversion functions
+```
 note: Names are case-sensitive (`Price` is not `price`), cannot start with a digit, and cannot contain spaces. Use `snake_case`.
+note: Names cannot be Python keywords (`class`, `if`, `for`, `def`, `None`, `True`...). `2score` and `my score` are not valid names; `score2` and `my_score` are.
+note: Not every string converts: `int("Hello")` raises `ValueError: invalid literal for int()`. `None` means "no value".
 see: py-operators, py-type-conversion
 
 === py-operators | Operators: arithmetic, comparison, and / or / not
 topic: py
 sub: The basics
 data: none
-tags: operators, arithmetic, modulo, floor division, power, comparison operators, equals ==, not equal !=, and or not, boolean logic, remainder, integer division, exponent
+tags: operators, arithmetic, modulo, floor division, power, comparison operators, equals ==, not equal !=, and or not, boolean logic, remainder, integer division, exponent, +=, *=, -=, /=, compound assignment, shortcut operators, increment a counter, add to a variable, operator precedence, order of operations, brackets in arithmetic, in operator, check if a value is in a list, membership, not in
 plain: Arithmetic: `+ - * /` plus **`//`** (whole-number division), **`%`** (remainder) and **`**`** (power). Comparisons give True/False: `== != < <= > >=`. Combine with **`and`**, **`or`**, **`not`** (for DataFrames use `&`, `|`, `~` instead, see [[filter-multiple]]).
 ```python
 print(7 / 2, 7 // 2, 7 % 2, 2 ** 3)
 print(5 == 5, 5 != 4, 3 >= 4)
 age, has_licence = 20, True
 print(age >= 18 and has_licence, age < 18 or not has_licence)
+```
+step: Shortcut operators: change a variable using its own value
+```python
+total = 10
+total += 50        # same as total = total + 50
+total *= 2         # double it
+total -= 20
+total /= 4         # division always gives a float
+print(total)
+```
+step: Brackets decide the order of operations
+```python
+print(4 + 10 / 2, (4 + 10) / 2)       # division happens before addition unless you use ( )
 ```
 mistake: Using `=` where you meant `==` in a condition (`if x = 5:` is a `SyntaxError`).
 see: filter-multiple, py-if
@@ -119,7 +143,8 @@ topic: py
 sub: Collections
 data: none
 level: Essential
-tags: lists, list, index, slice, append, sort, reverse, len, min max sum, nested list, negative index, first element last element, list functions, extend, remove, pop, difference between list and tuple, list vs tuple, tuple versus list
+tags: lists, list, index, slice, append, sort, reverse, len, min max sum, nested list, negative index, first element last element, list functions, extend, remove, pop, difference between list and tuple, list vs tuple, tuple versus list, reverse a list, join two lists, concatenate lists, list plus list, extend, index of an item, count items in a list, reversed order, slice with step, every second element, length of a list, len, number of items in a list, check if a value is in a list, in operator, membership test, count items
+ask: How many items are in a list?
 plain: A list is an ordered, changeable collection in `[ ]`. Index from 0; `-1` is the last item; `x[i:j]` is items i up to **but not including** j.
 ```python
 temps = [18.5, 21.0, 19.3, 22.1, 20.8]
@@ -140,6 +165,17 @@ step: Nested lists
 ```python
 monthly = [[102, 98, 110], [95, 120]]
 print(monthly[0][2], monthly[1][0])
+```
+step: More list operations: reverse, join two lists, find and count
+```python
+ages = [19, 22, 38, 25, 40]
+ages.reverse()                     # reverse in place (returns None)
+print(ages)
+grades = ["A", "B", "B+"]
+grades = grades + ["A-", "C"]      # + joins two lists into a new list
+grades.extend(["D"])               # or add several items in place
+print(grades, grades.index("B+"), grades.count("A"))
+print(ages[::-1], ages[::2], sorted(ages, reverse=True))     # slices with a step; a sorted copy
 ```
 mistake: `x = x.sort()` -> `sort()` changes the list in place and returns `None`, so `x` becomes `None`. Just call `x.sort()`, or use `x = sorted(x)`.
 mistake: `IndexError: list index out of range` -> the list is shorter than you think; check `len(x)`.
@@ -170,7 +206,7 @@ topic: py
 sub: Collections
 data: none
 level: Essential
-tags: set, unique values, remove duplicates from list, union, intersection, difference, membership, set operations, in operator, deduplicate, set difference
+tags: set, unique values, remove duplicates from list, union, intersection, difference, membership, set operations, in operator, deduplicate, set difference, set add, add to a set, remove duplicates from a list, unique values of a list, set membership, set length
 ask: Which values appear in both lists?
 plain: A set holds **unique** values with **no order** (so no indexing). `set(list)` removes duplicates. Combine with `union` (either), `intersection` (both) and `difference` (in x but not y).
 ```python
@@ -179,6 +215,14 @@ print(set(grades))
 x, y = {1, 2, 3, 4}, {3, 4, 5}
 print(x.intersection(y), x.union(y), x.difference(y))
 print(x & y, x | y, x - y)          # operator versions
+```
+step: Add a value, and check membership
+```python
+unique_grades = {"A", "B", "C"}
+unique_grades.add("D")             # sets are changeable; adding a duplicate does nothing
+unique_grades.add("A")
+print(sorted(unique_grades), "B" in unique_grades, len(unique_grades))
+print(set([3, 1, 3, 2, 1]))        # deduplicate a list
 ```
 note: Handy for data cleaning: values in a column that are **not** in your mapping = `set(df["col"]) - set(mapping)`. See [[card-find]].
 see: card-find, py-lists
@@ -245,8 +289,9 @@ topic: py
 sub: Control flow
 data: none
 level: Essential
-tags: for loop, while loop, range, enumerate, zip, loop over list, loop over columns, loop with index, break, continue, repeat, iterate, accumulate total
+tags: for loop, while loop, range, enumerate, zip, loop over list, loop over columns, loop with index, break, continue, repeat, iterate, accumulate total, break, continue, exit a loop early, skip an iteration, stop a while loop, loop with condition, range with step, range(2010, 2030, 5), loop through a list and add up, running total, sum with a for loop, accumulate
 ask: Loop over every column and print its data type
+ask: Loop through a list and add up the values
 plain: A `for` loop runs an **indented block** once per item. `range(n)` gives 0 to n-1. `enumerate` gives (index, item). `zip` walks two lists together. A `while` loop repeats as long as a condition is true.
 ```python
 names = ["Kate", "Mark", "Jane"]
@@ -271,6 +316,19 @@ n = 0
 while n < 3:
     print("n is", n)
     n += 1
+```
+step: Leave a loop early (break) or skip one round (continue)
+```python
+attempts = 1
+while attempts < 6:
+    if attempts == 2:
+        attempts += 1
+        continue                  # skip the rest of this round
+    if attempts == 4:
+        print("Limit reached, stopping")
+        break                     # leave the loop completely
+    print("Attempt", attempts)
+    attempts += 1
 ```
 note: Loop over a DataFrame's **columns** with `for col in df.columns:`, and use `df[col]` inside. See [[dtype-check]].
 mistake: Forgetting the **colon** or the **indent** -> `SyntaxError` / `IndentationError`. See [[err-indentation]].
@@ -322,7 +380,7 @@ sub: Functions
 data: none
 level: Essential
 trouble: yes
-tags: function, def, return, parameters, arguments, default argument, write a function, call a function, docstring, keyword argument, return multiple values, function that raises error
+tags: function, def, return, parameters, arguments, default argument, write a function, call a function, docstring, keyword argument, return multiple values, function that raises error, keyword arguments, named arguments, positional arguments, function returns None, call a function with names, arguments order, default return value, celsius to fahrenheit function
 ask: Write a function that cleans a categorical column; Define a function
 plain: `def name(parameters):` followed by an **indented** body. `return` sends a value back. Call it with brackets. A function that prints but does not `return` gives back `None`.
 ```python
@@ -348,6 +406,20 @@ def tidy(series):
     return series.str.strip().str.lower()
 
 pd.Series(["  Ford", "BMW "]).pipe(tidy)
+```
+step: Keyword arguments (by name) and the default return value
+```python
+def area(width, height):
+    return width * height
+
+print(area(5.5, 3.0), area(height=3.0, width=5.5))     # by position, or by name (any order)
+print(area(5.5, height=3.0))                           # positional ones must come first
+
+def shout(text):
+    print(text.upper())            # prints, but there is no return statement
+
+result = shout("hi")
+print(result)                      # None
 ```
 note: Variables made **inside** a function exist only inside it. Pass data in as arguments and send results out with `return`.
 mistake: Forgetting `return` -> the function gives back `None`. Printing inside is not returning.
@@ -409,7 +481,7 @@ topic: py
 sub: Jupyter and setup
 data: none
 level: Essential
-tags: import, as, alias, pd np plt, from import, ModuleNotFoundError, pip install, import pandas, standard imports, which imports do I need, import cell
+tags: import, as, alias, pd np plt, from import, ModuleNotFoundError, pip install, import pandas, standard imports, which imports do I need, import cell, import math, from math import sqrt, three ways to import, import module, alias, standard library, random os math modules, dot notation for modules
 err: ModuleNotFoundError: No module named
 plain: Put imports in the **first cell** and run it first. The usual set for this module:
 ```python noexec
@@ -425,6 +497,13 @@ from sklearn.linear_model import LinearRegression
 from sklearn.metrics import accuracy_score, confusion_matrix, classification_report
 from sklearn.feature_extraction.text import CountVectorizer, TfidfVectorizer
 ```
+step: Three ways to import
+```python
+import math                       # whole module: use math.sqrt(9)
+from math import sqrt, pi         # only some names: use sqrt(9)
+import numpy as np                # short alias: use np.sqrt(9)
+print(math.sqrt(9), sqrt(16), np.sqrt(25), round(pi, 3))
+```
 note: `import x as y` just gives the module a short name. `from m import f` lets you write `f` instead of `m.f`.
 note: If a cell says `NameError: name 'pd' is not defined`, you did not run the import cell (or the kernel restarted).
 mistake: `ModuleNotFoundError: No module named 'sklearn'` -> the package name to install is `scikit-learn`: `pip install scikit-learn`.
@@ -434,7 +513,8 @@ see: py-jupyter, err-modulenotfound, err-nameerror
 topic: py
 sub: Collections
 data: none
-tags: sorted, sort, sort list, reverse order, sort descending, key function, sort by length, sort list of tuples, sort list of dictionaries
+tags: sorted, sort, sort list, reverse order, sort descending, key function, sort by length, sort list of tuples, sort list of dictionaries, sort a list of numbers, sorted, list.sort
+ask: Sort a list of numbers
 plain: `sorted(x)` returns a **new** sorted list; `x.sort()` sorts **in place** and returns `None`. `reverse=True` for descending. `key=` says what to sort by.
 ```python
 x = [3, 1, 2]
@@ -506,7 +586,8 @@ see: copy-vs-view
 topic: py
 sub: The basics
 data: none
-tags: none, nan, null, missing value, isna, is None, np.nan, nan comparison, nan != nan, missing in python, empty value, pd.NA
+tags: none, nan, null, missing value, isna, is None, np.nan, nan comparison, nan != nan, missing in python, empty value, pd.NA, what does nan mean, not a number
+ask: What does NaN mean?
 plain: `None` is Python's "nothing". **`NaN`** (`np.nan`) is the float that pandas uses for a missing number. They are not equal to anything, even themselves, so test with `isna`, never `==`.
 ```python
 import numpy as np, pandas as pd
@@ -596,7 +677,8 @@ see: time-parse, time-between-dates
 topic: py
 sub: The basics
 data: none
-tags: random, seed, random.seed, random choice, random sample, numpy random, reproducible, shuffle, random_state, same result each time
+tags: random, seed, random.seed, random choice, random sample, numpy random, reproducible, shuffle, random_state, same result each time, random number between 1 and 10, random integer, randint, random choice
+ask: Generate a random number between 1 and 10
 plain: Set a **seed** and random results become repeatable, so your numbers match what you wrote in the Markdown. In pandas/sklearn the same idea is `random_state=42`.
 ```python
 import random

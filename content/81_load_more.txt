@@ -1,0 +1,130 @@
+=== load-html-scrape | Web scraping: download a page and pull out text with BeautifulSoup
+topic: load
+sub: Web data
+data: none
+tags: web scraping, scrape a web page, beautifulsoup, bs4, BeautifulSoup, html.parser, find_all, get_text, urllib.request, urlopen, response.read().decode(), extract text from h3 tags, extract titles from html, parse html, download html page, html tags, inspect page source, view source, scraping rules, robots, links href, html table to dataframe, pd.read_html
+ask: Extract all the book titles from a web page
+ask: Download the HTML of a page and print each line
+plain: **Scraping** = download a page's HTML, then pull the values you want out of its tags. Four steps: **(1) identify** the data in the page source (view source / inspect), **(2) collect** the page with `urllib.request.urlopen(url)`, **(3) extract** with a parser (BeautifulSoup is good with messy HTML), **(4) clean** the text. Here the HTML is a string, so it runs anywhere; the download version is in the next step.
+```python
+import bs4
+
+html = """<html><head><title>Book List</title></head>
+<body><h1>Book List</h1>
+<h2><font color="red">Lucene in Action</font></h2>
+<ul><li><i>Author:</i> Michael McCandless</li><li><i>Price:</i> 30.50</li></ul>
+<h2><font color="blue">Sophie's World</font></h2>
+<ul><li><i>Author:</i> Jostein Gaarder</li><li><i>Price:</i> 3.07</li></ul>
+</body></html>"""
+
+parser = bs4.BeautifulSoup(html, "html.parser")
+for match in parser.find_all("h2"):                 # every <h2> tag
+    print("Title:", match.get_text())               # the text inside it
+```
+step: The download part (needs internet, so it is not run here)
+```python noexec
+import urllib.request
+url = "http://mlg.ucd.ie/modules/python/products.html"
+response = urllib.request.urlopen(url)               # fetch the page, like a browser
+html = response.read().decode()                      # bytes -> text
+for line in html.strip().split("\n"):                # look at the raw HTML first
+    print(line)
+```
+step: Other things you can pull out, then build a table
+```python
+import pandas as pd
+rows = []
+for h2 in parser.find_all("h2"):
+    items = h2.find_next("ul").find_all("li")        # the list that follows each title
+    rows.append({"title": h2.get_text(),
+                 "author": items[0].get_text().replace("Author:", "").strip(),
+                 "price": float(items[1].get_text().replace("Price:", "").strip())})
+print(pd.DataFrame(rows))
+print(parser.title.get_text(), "|", len(parser.find_all("li")), "list items")
+```
+note: A link's address is an **attribute**: `a.get("href")` or `a["href"]`. A quick way to read HTML tables straight into DataFrames is `pd.read_html(url)` (needs `lxml`).
+note: The rules of scraping: check the site's terms and conditions, do not send too many requests, and expect your code to break when the site changes its layout. A **web API** (next entry) is the more reliable way to get data when one exists.
+mistake: Looking for tags that are not in the page source (they are added by JavaScript afterwards). Check with "view source".
+see: load-web-api, load-web-concepts, load-xml-etree
+
+=== load-web-api | Web APIs: call an endpoint, read the JSON or XML reply
+topic: load
+sub: Web data
+data: none
+tags: web api, api call, endpoint, query url, requests.get, params, json response, xml response, wikipedia api, world bank api, api key, authentication token, rate limit, urllib.request urlopen json, parse api response, response.json(), status code 200, nested json from api, namespace xml wb:
+ask: Retrieve data from a web API and extract one value
+plain: A **web API** is an official way to ask a site for data. You send a request to an **endpoint** (a URL, often with query parameters) and get back **JSON or XML**, which you parse with the tools from [[load-json-module]] and [[load-xml-etree]]. Many APIs have **rate limits** (a maximum number of calls) and some need a registered **key / token**. The calls need internet, so the reply is pasted in below to let you practise the parsing.
+```python noexec
+import requests, json
+url = "https://en.wikipedia.org/w/api.php"
+params = {"format": "json", "action": "query", "prop": "extracts",
+          "exintro": "true", "titles": "Belfield,_Dublin"}
+response = requests.get(url, params=params)         # builds ...api.php?format=json&action=query&...
+print(response.status_code)                          # 200 means OK
+data = response.json()                               # parsed JSON (dicts and lists)
+```
+step: Parse a JSON reply (nested dictionaries: go down one key at a time)
+```python
+import json
+reply = """{"batchcomplete": "", "query": {"normalized": [{"from": "Belfield,_Dublin", "to": "Belfield, Dublin"}],
+ "pages": {"918146": {"pageid": 918146, "ns": 0, "title": "Belfield, Dublin",
+ "extract": "<p><b>Belfield</b> is a small enclave in Dun Laoghaire-Rathdown, Ireland.</p>"}}}}"""
+data = json.loads(reply)
+print(data["query"]["pages"]["918146"]["title"])
+for page_id, page in data["query"]["pages"].items():     # the page number is a key: loop instead of typing it
+    print(page_id, "->", page["extract"])
+```
+step: Parse an XML reply (World Bank style: tags carry a namespace prefix)
+```python
+import xml.etree.ElementTree as ET
+xml_reply = """<wb:countries xmlns:wb="http://www.worldbank.org" page="1" pages="1" per_page="50" total="1">
+ <wb:country id="IRL"><wb:iso2Code>IE</wb:iso2Code><wb:name>Ireland</wb:name>
+ <wb:capitalCity>Dublin</wb:capitalCity><wb:longitude>-6.26749</wb:longitude></wb:country></wb:countries>"""
+root = ET.fromstring(xml_reply)                       # fromstring for text, parse for a file
+ns = {"wb": "http://www.worldbank.org"}                # tell ElementTree what "wb:" means
+country = root.find("wb:country", ns)
+print(country.attrib["id"], country.findtext("wb:name", namespaces=ns), country.findtext("wb:capitalCity", namespaces=ns))
+```
+note: Without `urllib`/`requests`, a CSV hosted online loads with `pd.read_csv(url)` ([[load-url]]). An API differs from a static file because you **ask for particular data** and the server builds the answer.
+note: Always look at the reply structure first (`print(data)` or `print(reply[:300])`), because every API lays out its JSON differently.
+see: load-json-nested, load-xml-more, load-html-scrape, load-web-concepts
+
+=== load-xml-more | XML in detail: attributes, root, children, findall and iter
+topic: load
+sub: JSON and XML
+data: none
+tags: xml attributes, price currency="eur", attrib, get attribute, root node, parent node, leaf node, child elements, findall, find, iter, xml tree, getroot, ElementTree.fromstring, xml declaration, tag text, tag name, xml to dataframe, nested xml, hierarchy of tags
+ask: Read an attribute of an XML tag
+plain: XML is a **tree**: the outermost tag is the **root**, tags that contain other tags are **parents**, and tags that hold only a value are **leaves**. A tag can also carry **attributes** (`<price currency="eur">`). `parse(file)` / `fromstring(text)` give the tree; `.find()` gets the first match, `.findall()` / `.iterfind()` all matches, `.findtext()` a child's text, `.attrib` the attributes.
+```python
+import xml.etree.ElementTree as ET
+xml_text = """<?xml version="1.0" encoding="UTF-8" ?>
+<booklist>
+<book><id>978-1933988177</id><name>Lucene in Action</name><genre>technology</genre><price currency="eur">30.5</price><pages>475</pages></book>
+<book><id>978-1857995879</id><name>Sophie's World</name><genre>fiction</genre><price currency="eur">3.07</price><pages>518</pages></book>
+</booklist>"""
+root = ET.fromstring(xml_text)                          # the root element (<booklist>)
+print(root.tag, "has", len(root), "children")
+for book in root.findall("book"):
+    price = book.find("price")                          # the <price> element itself
+    print(book.findtext("name"), "|", price.text, price.attrib["currency"], "|", price.get("currency"))
+```
+step: Walk every element, and list the tag names (leaves hold the values)
+```python
+print([child.tag for child in root[0]])                 # tags inside the first <book>
+print(sorted({el.tag for el in root.iter()}))           # every distinct tag in the file
+```
+step: One row per book, columns from the child tags, then a DataFrame
+```python
+import pandas as pd
+rows = []
+for book in root.findall("book"):
+    row = {child.tag: child.text for child in book}     # {"id": ..., "name": ..., ...}
+    row["currency"] = book.find("price").get("currency")
+    rows.append(row)
+df_books = pd.DataFrame(rows).astype({"price": float, "pages": int})
+df_books
+```
+note: With a file use `tree = ET.parse("products.xml"); root = tree.getroot()`. The first line (`<?xml version=... ?>`) is only a header and is ignored.
+note: `pd.read_xml("products.xml")` does the whole thing in one line for simple files: [[load-xml-pandas]].
+see: load-xml-etree, load-xml-pandas, load-web-api

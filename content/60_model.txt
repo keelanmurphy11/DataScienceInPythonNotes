@@ -25,7 +25,8 @@ see: model-xy, model-split, model-which
 topic: model
 sub: Foundations
 data: none
-tags: which model to use, choose algorithm, regression or classification, which metric, linear regression knn decision tree, evaluation measure, what to report, predict a category from numbers, predict a number from numbers, do I need regression or classification, what type of problem is this
+tags: which model to use, choose algorithm, regression or classification, which metric, linear regression knn decision tree, evaluation measure, what to report, predict a category from numbers, predict a number from numbers, do I need regression or classification, what type of problem is this, predict whether a customer will churn, binary classification problem, yes or no outcome, will this customer leave, will it happen or not, classification or regression for churn, predict whether
+ask: Predict whether a customer will churn
 plain: Match the **target** to the model and the report.
 - **Target is a number** (price): `LinearRegression`. Report coefficients, intercept, **R²**, **RMSE** or **MAE**.
 - **Target is a category, similarity-based:** `KNeighborsClassifier(n_neighbors=k)`. Scale the features. Report **accuracy**, **confusion matrix**, precision/recall.
@@ -145,8 +146,10 @@ see: model-linear, model-predict-new
 topic: model
 sub: Correlation and regression
 data: clean
-tags: predict new value, predict for a new car, model.predict, make a prediction, predict single value, new input, prediction for unseen data, what price for a car with 50000 km
+tags: predict new value, predict for a new car, model.predict, make a prediction, predict single value, new input, prediction for unseen data, what price for a car with 50000 km, predicted price for a house, predict y for a new x, what is the predicted value for, use the model to predict, predicted value for a given input, train a model then use it on new data, use a trained model on new data, apply the model to new data, predict for unseen cases, use the fitted model to predict, make predictions for new rows, new data after training
 ask: Predict the sale amount of a car with 50,000 km
+ask: Train a model and then use it on new data
+ask: What is the predicted price for a house of 120 square metres?
 plain: `predict` needs the **same columns, in the same order**, as the table you fitted on, and it needs a **table** (2D), even for one new case. A one-row DataFrame is the safest way.
 ```python
 from sklearn.linear_model import LinearRegression
@@ -170,8 +173,9 @@ see: model-linear, model-knn
 topic: model
 sub: Correlation and regression
 data: clean
-tags: r squared, r2, mean absolute error, MAE, RMSE, mean squared error, regression metrics, how good is the regression, residuals, prediction error, evaluate regression model
+tags: r squared, r2, mean absolute error, MAE, RMSE, mean squared error, regression metrics, how good is the regression, residuals, prediction error, evaluate regression model, how well does the model fit the data, how good is the fit, goodness of fit, model.score, fit quality, how well does the line fit
 ask: Evaluate the regression model on a test set
+ask: How well does the model fit the data?
 plain: Always judge a regression on **test** rows it did not see.
 - **R²:** share of variation explained. 1 is perfect, 0 no better than predicting the mean.
 - **MAE:** average size of the error, in the units of y (euros).
@@ -315,7 +319,9 @@ see: model-baseline, model-confusion, model-prf
 topic: model
 sub: Evaluation
 data: clean
-tags: baseline, majority class baseline, dummy model, compare with simple model, always predict most common, mean baseline, reference model, DummyClassifier, is my classifier better than guessing, better than random guessing, no skill baseline, is my model any good, compare to a dummy model
+tags: baseline, majority class baseline, dummy model, compare with simple model, always predict most common, mean baseline, reference model, DummyClassifier, is my classifier better than guessing, better than random guessing, no skill baseline, is my model any good, compare to a dummy model, baseline majority class accuracy, point of a baseline, why use a baseline, my classifier predicts only one class, classifier predicts the majority class, no better than guessing the most common class, is accuracy impressive, what accuracy should I beat
+ask: What is the point of a baseline?
+ask: Is 90 percent accuracy good? Compare with a baseline
 plain: A **baseline** is the simplest sensible prediction. For classification: always the most common class. For regression: always the mean of y. If your model does not beat it, it adds no value.
 ```python
 from sklearn.dummy import DummyClassifier, DummyRegressor
@@ -470,8 +476,9 @@ topic: model
 sub: Evaluation
 data: clean
 level: Essential
-tags: overfitting, underfitting, memorising training data, training vs test accuracy, gap between train and test, too complex model, generalise, max_depth too high, k too small, bias variance
+tags: overfitting, underfitting, memorising training data, training vs test accuracy, gap between train and test, too complex model, generalise, max_depth too high, k too small, bias variance, accuracy 100 percent on training but low on test, perfect training score but poor test score, train accuracy much higher than test accuracy, training accuracy 100 and test accuracy 70
 ask: Is the model overfitting? Explain
+ask: My training accuracy is 100% but my test accuracy is only 70%: what is wrong?
 plain: **Overfitting:** the model memorises the training data, shows high training accuracy but much lower test accuracy, because it learned the noise. **Underfitting:** the model is too simple and is poor on **both**. Compare train and test scores to see which.
 ```python
 from sklearn.model_selection import train_test_split
@@ -507,19 +514,40 @@ see: model-pipeline, model-xy
 topic: model
 sub: Evaluation
 data: clean
-tags: class imbalance, imbalanced classes, rare class, majority class, stratify, recall for minority, balanced accuracy, skewed classes
+tags: class imbalance, imbalanced classes, rare class, majority class, stratify, recall for minority, balanced accuracy, skewed classes, my classifier predicts only one class, model always predicts the same class, predicts the majority class every time, classifier only predicts one label, all predictions are the same, high accuracy but useless, accuracy is high but recall is zero, never predicts the rare class, class_weight balanced
+ask: My classifier predicts only one class, why?
 plain: If one class is much more common, accuracy rewards ignoring the rare one. Check the class proportions, use `stratify=y` when splitting, and look at **recall and F1 per class** rather than accuracy alone.
 ```python
 print(df["fuel_type"].value_counts(normalize=True).round(3))
 ```
+step: Check what the model actually predicts, and compare with the baseline
+```python
+from sklearn.model_selection import train_test_split
+from sklearn.dummy import DummyClassifier
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.metrics import classification_report
+y = (df["sale_amount"] > df["sale_amount"].quantile(0.95)).astype(int)        # a rare class: only 5 percent are 1
+X = df[["year", "mileage"]]
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.3, random_state=1, stratify=y)
+print(y.value_counts(normalize=True).round(2).to_dict())
+base = DummyClassifier(strategy="most_frequent").fit(X_train, y_train)
+print("baseline accuracy:", round(base.score(X_test, y_test), 3), "| predictions:", sorted(set(base.predict(X_test))))
+```
+step: Ask the model to take the rare class seriously (class_weight) and judge it by recall, not accuracy
+```python
+tree = DecisionTreeClassifier(max_depth=3, class_weight="balanced", random_state=1).fit(X_train, y_train)
+print(classification_report(y_test, tree.predict(X_test), zero_division=0))
+```
 note: In a 95% / 5% problem, "always predict the big class" is 95% accurate and useless.
+note: A model that always predicts the big class has the same accuracy as the **baseline** ([[model-baseline]]). If your accuracy only just matches it, the model has learned nothing about the rare class. Remedies: `class_weight="balanced"`, more data for the rare class, a different threshold, or judging by recall and F1 ([[model-prf]]).
 see: model-prf, model-baseline
 
 === model-classes-order | The order of classes in matrices, reports and probabilities (classes_)
 topic: model
 sub: Classification
 data: clean
-tags: classes_, class order, predict_proba, probabilities, which column is which class, label order, alphabetical order, confusion matrix order
+tags: classes_, class order, predict_proba, probabilities, which column is which class, label order, alphabetical order, confusion matrix order, class labels are encoded as numbers, labels encoded as numbers, LabelEncoder, 0 1 2 for classes, map numbers back to class names, decode predictions, inverse_transform labels, target stored as numbers, numeric labels, which class is 0, which number is which species
+ask: The class labels are encoded as numbers, which class is which?
 err: Confusion matrix reads the wrong way round
 plain: scikit-learn sorts the class labels **alphabetically** and keeps that order in `model.classes_`, in the rows and columns of `confusion_matrix`, and in the columns of `predict_proba`.
 ```python
@@ -529,6 +557,19 @@ print(knn.classes_)
 probs = knn.predict_proba(df[["year", "mileage"]].head(3))
 pd.DataFrame(probs, columns=knn.classes_).round(2)
 ```
+step: Classes stored as numbers: LabelEncoder keeps the mapping and can turn predictions back into names
+```python
+from sklearn.preprocessing import LabelEncoder
+from sklearn.tree import DecisionTreeClassifier
+le = LabelEncoder()
+y_num = le.fit_transform(df["fuel_type"])              # alphabetical: Diesel 0, Electric 1, Hybrid 2, Petrol 3
+print(dict(zip(le.classes_, le.transform(le.classes_))))
+tree = DecisionTreeClassifier(max_depth=3, random_state=1).fit(df[["year", "mileage"]], y_num)
+pred_num = tree.predict(df[["year", "mileage"]].head(5))
+print(pred_num)
+print(le.inverse_transform(pred_num))                    # numbers back to the real labels
+```
+note: Number codes only name the classes: `0, 1, 2` have **no order** unless the categories are really ordered ([[enc-ordinal]]). Most scikit-learn classifiers accept the text labels directly, so encoding the target is usually optional.
 see: model-confusion
 
 === model-compare | Compare two models fairly (KNN versus decision tree)

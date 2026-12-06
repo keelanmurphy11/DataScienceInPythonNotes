@@ -1,0 +1,103 @@
+=== py-percent-format | Percent formatting: "%s", "%d", "%.2f", and why "%%" prints a % sign
+topic: py
+sub: The basics
+data: none
+level: Essential
+tags: percent formatting, percent operator on strings, "%s" % value, %d, %.2f, %1.0f%%, percent sign in a string, why double percent, %% literal percent, autopct format string, autopct="%1.0f%%", autopct="%.2f%%", old style string formatting, printf style formatting, print("%s by %s" % (a, b)), format string with tuple, number of decimal places in a format string, format code table, incomplete format error, not all arguments converted
+ask: Explain autopct="%1.0f%%": why are there so many percent signs?
+ask: What does %.2f mean in a string?
+err: ValueError: incomplete format
+err: TypeError: not all arguments converted during string formatting
+plain: This is the **older way to put values into text**: `"text with codes" % values`. Each **code** starts with `%` and is replaced by a value: **`%s`** text, **`%d`** whole number, **`%f`** decimal number (`%.2f` = 2 decimal places). Several values go in a **tuple** `( )`. To print a real percent sign you write **`%%`**, because a single `%` always starts a code. That is why `autopct="%1.0f%%"` has so many: **`%1.0f`** is the number (minimum width 1, 0 decimal places) and **`%%`** is the percent sign.
+```python
+name, price, n = "Golf", 12850.5, 3
+print("%s costs %.2f euro" % (name, price))             # %s = text, %.2f = float with 2 decimals
+print("%d cars sold" % n)                                # %d = whole number (one value needs no tuple)
+print("%s has a %.1f%% share" % (name, 12.345))          # %% prints one literal % sign
+print("[%5.1f] [%-8s] [%08.2f]" % (3.14159, "left", 3.14159))   # width 5; left-aligned width 8; zero padded
+```
+step: Where you meet it: autopct on a pie chart
+Matplotlib works out each slice's percentage (0 to 100) and calls `autopct % pct` for every slice. So `autopct` is just a format string with one number code in it.
+```python
+for pct in [37.4999, 8.2, 100]:
+    print("%1.0f%%" % pct, "|", "%.1f%%" % pct, "|", "%.2f%%" % pct, "|", "%d%%" % pct)
+```
+step: The same thing written with an f-string (no doubling needed)
+```python
+pct = 37.4999
+print("%.1f%%" % pct, f"{pct:.1f}%")           # identical text; in an f-string a % is just a %
+```
+step: Where else the lectures use it
+```python
+n, a = "Lucene in Action", "Michael McCandless"
+print("%s by %s" % (n, a))                      # XML example: two values, so a tuple
+import numpy as np
+print("cos(D1,D2) = %.2f" % np.float64(0.1543))  # similarity printed to 2 decimals
+```
+note: Codes you need: `%s` text, `%d` integer (rounds down), `%f` / `%.2f` float, `%5.1f` width 5 with 1 decimal, `%e` scientific notation, `%%` a percent sign. `%1.0f` rounds to a whole number but stays a float code, so `37.5` gives `38`, while `%d` would cut it to `37`.
+note: For new code prefer the **f-string** (`f"{x:.2f}"`, [[py-fstrings]]). You must still read `%` codes, because `autopct` and older notebooks use them.
+mistake: `"%1.0f%" % 37` -> `"%1.0f%%" % 37`. A lone `%` at the end is read as the start of another code: `ValueError: incomplete format`.
+mistake: `"%s by %s" % ("a")` or `"%d" % (1, 2)` -> the number of values must match the number of codes: `TypeError: not enough arguments` / `not all arguments converted`.
+see: py-fstrings, plot-pie, text-cosine-hand
+
+=== py-slicing | Slicing: [start:stop:step] for lists, strings, tuples and Series
+topic: py
+sub: The basics
+data: none
+level: Essential
+tags: slicing, slice, [i:j], start stop step, stop is not included, first n items, last n items, [-3:], [::-1], reverse a list, reverse a string, every second item, [::2], iloc slice, head and tail with slicing, negative index
+ask: Show the first 3 and last 3 values
+plain: A slice `x[start:stop:step]` works the same on lists, strings, tuples and pandas objects (`.iloc`). **`start` is included, `stop` is not.** Leave a part out to mean "from the beginning" / "to the end". Negative numbers count from the end. Positions start at 0.
+```python
+x = [10, 20, 30, 40, 50, 60]
+print(x[1:4])        # positions 1, 2, 3
+print(x[:2])         # the first 2
+print(x[3:])         # from position 3 to the end
+print(x[-2:])        # the last 2
+print(x[::2])        # every second item
+print(x[::-1])       # reversed
+```
+step: Strings and tuples slice the same way
+```python
+campus = "Belfield"
+print(campus[0], campus[-1], campus[1:4], campus[3:], campus[::-1])
+gps = (53.349, -6.260)
+print(gps[0], gps[1], gps[:1])
+```
+step: pandas: positions with iloc (stop not included), labels with loc (stop included)
+```python
+s = pd.Series([75.77, 82.09, 73.12, 80.99], index=["Argentina", "Australia", "Brazil", "Canada"])
+print(s.iloc[0:2])                       # positions 0 and 1
+print(s.loc["Australia":"Brazil"])       # labels: both ends included!
+print(s.iloc[-2:])                       # the last two
+```
+mistake: Expecting the stop value to be included: `x[1:4]` has **3** items, not 4. (The exception is `.loc` with labels, which includes both ends.)
+mistake: Using `x[3]` on a list with fewer items -> `IndexError`. Slices never raise an error: `x[10:20]` is just `[]`.
+see: py-lists, py-strings, select-loc-iloc, series-basics
+
+=== py-show-output | Only the last line of a cell is shown: print() and display() for several outputs
+topic: py
+sub: Jupyter and setup
+data: cleandt
+level: Essential
+trouble: yes
+tags: only one output shown, only last line displays, show two dataframes in one cell, print two tables, display function, display(df), output of first line missing, cell shows only the last result, multiple outputs in one cell, where did my output go, print versus display, semicolon hides output, suppress output
+ask: I wrote two commands in one cell but only one output shows
+plain: A Jupyter cell **automatically shows only the value of its last line**. Earlier lines run but their results are thrown away. To see several results in one cell, wrap each in `print(...)` (plain text) or `display(...)` (a nicely formatted table), or use separate cells.
+```python
+from IPython.display import display
+
+df["fuel_type"].value_counts()                  # not shown: it is not the last line
+display(df["region"].value_counts())            # shown as a table
+display(df.groupby("fuel_type")["sale_amount"].mean().round(0))
+print("rows:", len(df))                          # print for plain text
+df.shape                                         # the last line is shown automatically
+```
+step: Hide the output of the last line with a semicolon (handy after a plot)
+```python
+df["mileage"].plot(kind="hist", bins=20);        # the ; hides the text repr of the plot object
+```
+note: `print(df)` gives plain text; `display(df)` (or the bare last line) gives the formatted HTML table.
+note: A function that **prints** is not the same as one that **returns**: only a returned value is shown or stored. See [[py-functions]].
+mistake: Writing `df.head()` twice in a cell and wondering why only one table appears. Use `display()` or split into two cells.
+see: py-jupyter, err-no-plot

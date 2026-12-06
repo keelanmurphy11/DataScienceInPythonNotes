@@ -143,7 +143,7 @@ topic: plot
 sub: Pandas plots
 data: cleandt
 level: Essential
-tags: histogram, distribution, hist, bins, spread of values, shape of data, frequency of values, distribution of age, distribution of mileage, skewed distribution, how are values spread
+tags: histogram, distribution, hist, bins, spread of values, shape of data, frequency of values, distribution of age, distribution of mileage, skewed distribution, how are values spread, rwidth, grid=False, hist with 10 bins, df.hist, Series.hist, histogram of life expectancy, bin edges, density, histogram of one column, hist method
 ask: Create a plot illustrating the age of the cars in the dataset
 plain: A histogram cuts the number line into **bins** and draws a bar for how many values fall in each. It shows the shape: where most values sit, how spread out they are, and whether there is a long tail. `bins=` sets how many bars.
 ```python
@@ -151,9 +151,24 @@ df["age"] = df["date"].dt.year - df["year"]
 ax = df["age"].plot(kind="hist", bins=18, edgecolor="white", title="Age of cars at time of sale",
                     xlabel="Age (years)", ylabel="Number of cars")
 ```
+step: The .hist() method (same chart) with a few more options
+```python
+ax = df["age"].hist(bins=10, figsize=(7, 5), color="green", grid=False, rwidth=0.9)
+plt.grid(axis="y")                      # horizontal grid lines only
+plt.title("Distribution of age")
+plt.xlabel("Age (years)")
+plt.ylabel("Count")
+plt.show()
+```
+step: Where the bars come from: the counts in each bin
+```python
+counts, edges = np.histogram(df["age"], bins=5)
+print(counts)          # how many values fall in each of the 5 bins
+print(edges.round(1))  # the 6 bin edges (5 bins, so 6 boundaries)
+```
 note: Too few bins hides the shape and too many makes it noisy. Try 10 to 30.
 note: For a whole-number variable with few values (age 0 to 18) a **bar chart of counts** is equally good: `df["age"].value_counts().sort_index().plot(kind="bar")`.
-see: plot-box, stats-mean-vs-median, new-age-at-sale
+see: plot-box, stats-mean-vs-median, new-age-at-sale, plot-world-frequency
 
 === plot-box | Box plot (spread, quartiles, outliers; compare groups)
 topic: plot
@@ -179,7 +194,7 @@ topic: plot
 sub: Pandas plots
 data: clean
 level: Essential
-tags: scatter plot, scatterplot, two numeric variables, relationship between two numbers, mileage vs price, correlation plot, kind scatter, x vs y, alpha transparency
+tags: scatter plot, scatterplot, two numeric variables, relationship between two numbers, mileage vs price, correlation plot, kind scatter, x vs y, alpha transparency, plot two columns against each other, one column against another, x against y, compare two numeric columns visually, relationship between two columns plot
 ask: Plot the relationship between mileage and sale amount
 plain: Each row is one dot, placed by two numbers. A cloud sloping down means a negative relationship; sloping up positive; a shapeless blob means none. With thousands of points use `alpha` (transparency) so overlaps show, and a small `s` (size).
 ```python
@@ -200,7 +215,7 @@ see: plot-scatter-regression, model-corr
 topic: plot
 sub: Pandas plots
 data: clean
-tags: regression line, line of best fit, trend line, scatter with line, fit a line, linear regression plot, lab 6, polyfit
+tags: regression line, line of best fit, trend line, scatter with line, fit a line, linear regression plot, lab 6, polyfit, overlay a trend line, add a trend line to a scatter plot, line of best fit on scatter, trendline, np.polyfit
 plain: Fit a straight line with `LinearRegression`, then draw the points and the line together on the same axes.
 ```python
 from sklearn.linear_model import LinearRegression
@@ -222,13 +237,29 @@ see: model-linear, plot-scatter
 topic: plot
 sub: Pandas plots
 data: clean
-tags: pie chart, share of whole, percentage slices, autopct, proportions plot, donut
+tags: pie chart, share of whole, percentage slices, autopct, proportions plot, donut, plt.pie, explode, startangle, pie labels, pie colours, wedge colours, autopct="%.2f%%", why percent twice in autopct, pie from value_counts, pie from lists, hide the y label on a pie, pie percentage format
+ask: Create a pie chart of the share of each category with percentages shown
 plain: Only for **a few slices** (2 to 5) that add to a whole. A sorted bar chart is almost always easier to read, so use a pie only if asked.
 ```python
 counts = df["fuel_type"].value_counts()
 ax = counts.plot(kind="pie", autopct="%1.0f%%", ylabel="", title="Share of sales by fuel type")
 ```
-see: plot-bar
+step: What the autopct text means (the doubled percent sign)
+`autopct` is a **format string** applied to each slice's percentage: `%1.0f` is the number (0 decimals) and `%%` is a literal `%` sign. More in [[py-percent-format]].
+```python
+counts.plot(kind="pie", autopct="%.1f%%", ylabel="", startangle=90, counterclock=False,
+            explode=[0.08] + [0] * (len(counts) - 1), figsize=(5, 5))   # pull out the first slice, start at the top
+```
+step: The same chart from plain lists with plt.pie (labels, colours, autopct)
+```python
+labels = list(counts.index)
+plt.figure(figsize=(5, 5))
+plt.pie(counts.values, labels=labels, autopct="%.2f%%", colors=["gold", "coral", "lightblue", "orchid", "green"][:len(labels)])
+plt.title("Share of sales by fuel type")
+plt.show()
+```
+note: A pie made with `df.plot(kind="pie")` shows the column name on the y-axis: remove it with `ylabel=""`. For plain lists see [[plot-plt-bar-pie]].
+see: plot-bar, plot-plt-bar-pie, py-percent-format
 
 === plot-multi-lines | Several lines on one plot (one call, or ax=ax)
 topic: plot
@@ -253,7 +284,8 @@ see: time-plot-multi, plot-subplots
 topic: plot
 sub: Pandas plots
 data: clean
-tags: subplots, side by side plots, multiple plots one figure, plt.subplots, grid of plots, two panels, ax=axes[0]
+tags: subplots, side by side plots, multiple plots one figure, plt.subplots, grid of plots, two panels, ax=axes[0], two plots next to each other, two charts side by side, show two plots at once, two plots in one figure, 1 row 2 columns, plt.subplot(1, 2, 1), two graphs together, plot beside each other, figure with two panels, plot two things together
+ask: Show two plots next to each other
 plain: `plt.subplots(rows, cols)` creates a figure with several axes. Tell each plot which axes to use with `ax=`.
 ```python
 fig, axes = plt.subplots(1, 2, figsize=(10, 3.5))
@@ -322,7 +354,7 @@ see: model-corr
 topic: plot
 sub: Basics
 data: none
-tags: plt.plot, matplotlib basics, plt.figure, pyplot style, x and y lists, plot list of numbers, plt.bar, plt.hist, plt.scatter
+tags: plt.plot, matplotlib basics, plt.figure, pyplot style, x and y lists, plot list of numbers, plt.bar, plt.hist, plt.scatter, plt.pie, plt.barh, plt.colorbar, plot from lists, matplotlib lecture examples, plt.show in same cell
 plain: Pandas `.plot()` calls matplotlib for you. You can also call matplotlib directly: `plt.plot`, `plt.bar`, `plt.hist`, `plt.scatter` each take your numbers, and you add labels with `plt.title`, `plt.xlabel`, `plt.ylabel`, then finish with `plt.show()`.
 ```python
 x = [1, 2, 3, 4]
@@ -336,7 +368,7 @@ plt.legend()
 plt.show()
 ```
 note: Each `plt.` call draws on the **current** figure. Start a fresh one with `plt.figure()`.
-see: plot-setup
+see: plot-setup, plot-plt-line-scatter, plot-plt-bar-pie, plot-axes-options
 
 === plot-savefig | Save a plot to a file
 topic: plot
@@ -357,7 +389,7 @@ topic: plot
 sub: Reading plots
 data: none
 level: Essential
-tags: plot looks wrong, plot problems, empty plot, no plot, labels overlap, legend hides data, plots merged, two plots in one, wrong order, bars in odd order, no numeric data to plot, graph not showing, make the plot bigger, rotate x axis labels, figure too small, cut off labels
+tags: plot looks wrong, plot problems, empty plot, no plot, labels overlap, legend hides data, plots merged, two plots in one, wrong order, bars in odd order, no numeric data to plot, graph not showing, make the plot bigger, rotate x axis labels, figure too small, cut off labels, limit the plot to the first 20 rows, plot only some rows, too many bars, plot only the top 20, head(20).plot, plot a subset of rows
 err: TypeError: no numeric data to plot; Axes object printed instead of plot
 plain: Quick fixes for the usual plotting problems.
 mistake: Text such as `<Axes: title={'center': ...}>` appears under the plot -> harmless. End the cell with `plt.show()` or put `;` after the last line to hide it.
@@ -372,3 +404,4 @@ mistake: Stacked bars look broken with negative numbers -> stacked bars need all
 mistake: Dates shown as numbers on the x axis -> convert the column with `pd.to_datetime` and make it the index.
 mistake: Plot is too small or too crowded -> `figsize=(10, 5)`.
 see: plot-labels, plot-setup
+

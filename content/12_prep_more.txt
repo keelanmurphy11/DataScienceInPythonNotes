@@ -1,0 +1,147 @@
+=== scale-minmax-world | Min-max normalisation by hand and with MinMaxScaler (life expectancy example)
+topic: prep
+sub: Binning and scaling
+data: world
+level: Essential
+tags: min max normalisation, normalise a column, rescale to 0 and 1, MinMaxScaler, fit_transform, X minus Xmin over Xmax minus Xmin, formula, normalised life expectancy, data_min_, data_max_, inverse_transform, undo scaling, scaler.transform, fit on training only, normalise two columns, feature scaling example, common scale, rescale values to range 0 to 1, scale a DataFrame column
+ask: Normalise the life expectancy values to the range 0 to 1
+ask: Rescale a feature using its minimum and maximum
+plain: **Min-max normalisation** rescales a column to **0 to 1**: `X' = (X - Xmin) / (Xmax - Xmin)`. The smallest value becomes **0**, the largest **1**, everything else falls proportionally between. It puts features measured in different units on a **common scale** so that none dominates (important for KNN and for comparing regression coefficients).
+```python
+x = df["Life Exp"]
+x_min, x_max = x.min(), x.max()
+print(x_min, x_max)                                   # Chad 49.81 and Japan 84.36
+norm = (x - x_min) / (x_max - x_min)                  # the formula, for the whole column at once
+print(pd.DataFrame({"Country": df["Country"], "Life Exp": x, "Norm Life Exp": norm.round(4)}).head(6))
+```
+step: The same with scikit-learn's MinMaxScaler
+```python
+from sklearn.preprocessing import MinMaxScaler
+scaler = MinMaxScaler()
+scaled = scaler.fit_transform(df[["Life Exp"]])       # needs a 2D table: double brackets; returns a NumPy array
+print(scaled[:6].round(4).ravel())
+print(scaler.data_min_, scaler.data_max_)             # what it learned from the data
+df["Norm Life Exp"] = scaled.round(4)                 # put it back as a column
+print(df[["Country", "Norm Life Exp"]].head(3))
+```
+step: Several columns at once, and getting the original values back
+```python
+cols = ["Population", "Life Exp"]
+scaler2 = MinMaxScaler()
+both = pd.DataFrame(scaler2.fit_transform(df[cols]), columns=cols)     # a DataFrame again, with the column names
+print(both.describe().loc[["min", "max"]])            # every column now runs from 0 to 1
+print(scaler2.inverse_transform(both)[:2].round(2))   # back to the original units
+```
+step: Scale new data with the numbers learned from the training data
+```python
+train, test = df.iloc[:15], df.iloc[15:]
+sc = MinMaxScaler().fit(train[["Life Exp"]])          # learn min and max from TRAIN only
+print(sc.transform(test[["Life Exp"]])[:4].round(3).ravel())    # test values can fall outside 0 to 1
+```
+note: `fit` learns the minimum and maximum; `transform` applies them; `fit_transform` does both. Use **`fit` on the training data only** and `transform` on the test data, otherwise information leaks from the test set ([[model-leakage]]).
+note: Min-max is **sensitive to outliers**: one huge value squashes everything else towards 0. Standardising (`StandardScaler`, mean 0 and standard deviation 1) is the alternative ([[scale-standard]]).
+note: `fit_transform` returns a **NumPy array**: the column names and the index are lost unless you wrap it in `pd.DataFrame(..., columns=...)`.
+mistake: `MinMaxScaler().fit_transform(df["Life Exp"])` (a Series) -> `ValueError: Expected 2D array`. Use `df[["Life Exp"]]`.
+see: scale-minmax, scale-standard, model-startup-regression, model-pipeline, enc-scale-mixed
+
+=== enc-scale-mixed | Prepare mixed data for a classifier: scale the numbers, one-hot encode the categories
+topic: prep
+sub: Encoding categories
+data: none
+level: Essential
+tags: scale and encode, normalise and one hot encode, prepare data for classification, numeric and categorical features, get_dummies, pd.get_dummies(df), embarked, age and fare, MinMaxScaler fit_transform, combine scaled and dummy columns, concat axis=1, titanic preprocessing, dummy features, 0 or 1 columns, categorical to numeric, column per category, preprocessing before knn
+ask: Convert the categorical feature into dummy features
+ask: Normalise age and fare to the range 0 to 1
+plain: Classifiers need **numbers on a similar scale**. Two standard steps: **(1) normalise** each numeric feature to 0 to 1 (`MinMaxScaler`); **(2) one-hot encode** each categorical feature into **dummy columns** with 0/1 (`pd.get_dummies`). Then join them side by side.
+```python
+passengers = pd.DataFrame({
+    "age": [22, 38, 35, 35, 14, 24, 47, 45, 36, 30],
+    "fare": [7.25, 71.28, 53.10, 8.05, 30.07, 83.16, 15.00, 8.05, 7.50, 13.00],
+    "embarked": ["Southampton", "Cherbourg", "Southampton", "Queenstown", "Southampton",
+                 "Cherbourg", "Southampton", "Southampton", "Southampton", "Southampton"]})
+from sklearn.preprocessing import MinMaxScaler
+num = passengers[["age", "fare"]]
+num_scaled = pd.DataFrame(MinMaxScaler().fit_transform(num), columns=num.columns).round(2)
+print(num_scaled.head(4))                              # age 22 -> 0.24, fare 7.25 -> 0.00, ...
+```
+step: One-hot encoding: one 0/1 column per category
+```python
+dummies = pd.get_dummies(passengers["embarked"], prefix="embarked", dtype=int)
+print(dummies.head(4))
+print(pd.get_dummies(passengers[["embarked"]], dtype=int).columns.tolist())    # same names via the DataFrame form
+```
+step: Combine into the final feature table X
+```python
+X = pd.concat([num_scaled, dummies], axis=1)
+print(X.head(4))
+print(X.shape)                                         # 10 cases, 2 numeric + 3 dummy columns
+```
+step: The whole DataFrame at once with get_dummies (it encodes the text columns and leaves numbers alone)
+```python
+print(pd.get_dummies(passengers, dtype=int).head(3))
+```
+note: Why not simply 1, 2, 3 for the three ports? That would tell the model that Queenstown is "between" the others. Dummy columns carry **no order**. (Use numbers only for genuinely **ordered** categories: [[enc-ordinal]].)
+note: With **n** categories you get **n** dummy columns; `drop_first=True` removes one (it is implied by the others), which linear regression sometimes needs.
+note: In pandas 3 `get_dummies` returns `True/False` columns by default; add **`dtype=int`** to get 0 and 1.
+mistake: Encoding the training data and the new data **separately** gives different columns (a category missing from the new data). Reindex: `new_X.reindex(columns=X.columns, fill_value=0)`.
+see: enc-dummies, enc-ordinal, scale-minmax, scale-minmax-world, model-titanic-tree, model-knn-by-hand
+
+=== new-transform-features | Transform features: log, square root, square, flags (yes/no), interactions
+topic: prep
+sub: New columns (feature engineering)
+data: clean
+tags: feature engineering, derive new features, log transform, np.log1p, skewed data, square root, squared feature, polynomial feature, binary flag column, is high mileage, np.where flag, interaction feature, product of two columns, combine columns, transform a column, new column from existing columns, make a yes no feature, make price per kilometre, indicator feature, boolean to integer
+ask: Create a new feature that is 1 if mileage is above 100000 and 0 otherwise
+ask: Reduce the skew of a column with a log transform
+plain: **Feature engineering** = building new columns that make the pattern easier to see or learn. Typical transformations: **flags** (yes/no from a condition), **log or square root** (pull in a long right tail), **squares** (curved relationships), and **combinations** (ratio, product) of existing columns.
+```python
+df["high_mileage"] = (df["mileage"] > 100000).astype(int)          # flag: True/False -> 1/0
+df["is_diesel"] = np.where(df["fuel_type"] == "Diesel", 1, 0)       # another way to make a flag
+print(df[["mileage", "high_mileage", "fuel_type", "is_diesel"]].head(4))
+print(df["high_mileage"].value_counts())
+```
+step: Log and square root to reduce a long right tail
+```python
+df["log_sale"] = np.log1p(df["sale_amount"])                        # log(1 + x): safe when x can be 0
+df["sqrt_mileage"] = np.sqrt(df["mileage"])
+print(df[["sale_amount", "log_sale", "mileage", "sqrt_mileage"]].describe().round(2).loc[["mean", "50%", "std"]])
+print("skew before and after:", round(df["sale_amount"].skew(), 2), round(df["log_sale"].skew(), 2))
+```
+step: Combine columns: ratio, product (interaction) and square
+```python
+df["km_per_year"] = (df["mileage"] / (df["year"].max() - df["year"] + 1)).round(0)    # a ratio
+df["mileage_x_year"] = df["mileage"] * df["year"]                                      # an interaction (product)
+df["mileage_sq"] = df["mileage"] ** 2                                                  # a squared term
+print(df[["mileage", "year", "km_per_year", "mileage_sq"]].head(3))
+```
+note: Always check **what the new column looks like** (`describe`, `head`, `value_counts`) before using it. Features built from the **target** (for example from `sale_amount` when predicting `sale_amount`) leak the answer ([[model-leakage]]).
+note: A log transform needs values **above zero** (use `np.log1p` for zero-or-more). The result is on a different scale: remember to transform predictions back with `np.expm1` if you predict a logged target.
+note: Other useful features: age from a date ([[new-age-at-sale]]), ratios ([[new-ratio-features]]), date parts ([[time-dt-parts]]), text length ([[text-length]]), bins ([[bin-cut]]).
+see: new-ratio-features, new-age-at-sale, bin-cut, col-create, model-xy
+
+=== new-decade-bins | Group years into decades (or any number into steps of 10): floor division and cut
+topic: prep
+sub: New columns (feature engineering)
+data: clean
+level: Essential
+tags: decade, group years into decades, count per decade, films each decade, floor division, // 10 * 10, round down to the nearest ten, bin years, year to decade, every five years, five year bins, group numbers into steps, bins of equal width, pd.cut with range, labels for bins, count cars per decade of manufacture
+ask: Count the number of films released each decade
+ask: Group the years into 5-year bands
+plain: To round a number **down to the start of its band**, use floor division: `(year // 10) * 10` gives 1987 → 1980. Then count or group on the new column. `pd.cut` with `bins=range(...)` does the same with labelled intervals.
+```python
+df["decade"] = (df["year"] // 10) * 10                 # 2013 -> 2010, 2007 -> 2000
+print(df["decade"].value_counts().sort_index())          # how many rows in each decade
+print(df.groupby("decade")["sale_amount"].mean().round(0))
+df["decade"].value_counts().sort_index().plot(kind="bar", title="Cars by decade of manufacture")
+plt.show()
+```
+step: Another band width, and the same with pd.cut (labelled intervals)
+```python
+df["five_year"] = (df["year"] // 5) * 5
+print(df["five_year"].value_counts().sort_index())
+bands = pd.cut(df["year"], bins=range(1995, 2031, 5), right=False)       # [1995, 2000), [2000, 2005), ...
+print(bands.value_counts().sort_index())
+```
+note: For **dates** use the date parts instead: `df["date"].dt.year // 10 * 10` ([[time-dt-parts]]). `// 10` needs a **number**: a year stored as text must be converted first ([[dtype-to-numeric]]).
+note: `value_counts().sort_index()` keeps the decades in order; plain `value_counts()` sorts by size.
+see: bin-cut, bin-qcut, freq-table, time-dt-parts

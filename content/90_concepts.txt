@@ -190,8 +190,9 @@ sub: Modelling concepts
 data: none
 level: Essential
 kind: guide
-tags: supervised learning, unsupervised learning, classification, regression, clustering, labelled data, target variable, predictive modelling, types of machine learning, descriptive vs predictive
+tags: supervised learning, unsupervised learning, classification, regression, clustering, labelled data, target variable, predictive modelling, types of machine learning, descriptive vs predictive, difference between classification and regression, classification versus regression, classification vs regression, predict a category versus a number
 ask: Distinguish classification and regression
+ask: What is the difference between classification and regression?
 plain: **Supervised learning:** training data includes the **target** (the right answer), and the model learns to predict it. **Unsupervised learning:** no target; the aim is to find structure (for example **clustering** groups similar cases).
 - **Classification:** the target is a **category** (fuel type, spam or not, sentiment).
 - **Regression:** the target is a **number** (sale price).

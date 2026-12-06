@@ -1,0 +1,250 @@
+=== time-rainfall-lecture | The lecture's rainfall table: load, plot, select a date or range, resample to quarters
+topic: time
+sub: Reading time series
+data: none
+level: Essential
+tags: rainfall.csv, monthly rainfall, date and rainfall columns, parse_dates date, set_index date, df.loc exact date, partial matching on dates, slice by month, from a date onwards, resample QE sum, resample QE mean, quarterly total, quarterly average, total rainfall per quarter, plot time series pandas, ax.set_ylabel, ax.set_xlabel, ylabel rainfall mm, one observation, range of observations, lecture time series example, Met Eireann, two column time series
+ask: Load the rainfall data and plot it
+ask: Get the rainfall for March 2025
+ask: Calculate the total rainfall per quarter
+plain: A time series file usually has **one column of timestamps and one of values**. Load it with `parse_dates=` so the dates are real dates (otherwise they are text), make the date column the **index**, and then everything date-aware works: plotting, `.loc` with dates (including **partial dates** like `"2025-06"`), and `resample`.
+```python
+df = pd.read_csv("rainfall.csv")
+print(df.dtypes)                                    # date is text (str) by default
+df = pd.read_csv("rainfall.csv", parse_dates=["date"])
+df = df.set_index("date")                           # the date becomes the row index
+print(df.head(3))
+print(df.index.dtype)
+```
+step: Plot the series
+```python
+ax = df["rainfall"].plot(figsize=(10, 5), color="darkgreen")
+ax.set_ylabel("Rainfall (mm)")
+ax.set_xlabel("Month")
+plt.show()
+```
+step: One observation, a range, and everything from a date onwards
+```python
+print(df.loc["2025-03-01"])                        # one observation by exact date (a Series: the row)
+print(df.loc["2025-03", "rainfall"])               # the month by partial date (a Series with one value)
+print(df.loc["2025-06":"2025-09"])                 # a range by slicing; partial dates; both ends included
+print(df.loc["2025-10-01":])                       # from this date to the end
+print(df.loc[:"2025-02"])                          # from the start up to the end of February
+```
+step: Downsample: monthly to quarterly (needs an aggregation function)
+```python
+print(df["rainfall"].resample("QE").sum())         # total rainfall per quarter (QE = quarter end)
+print(df["rainfall"].resample("QE").mean().round(1))    # average monthly rainfall in each quarter
+print(df["rainfall"].resample("QE").agg(["sum", "mean", "max"]).round(1))
+```
+step: Questions you are likely to be asked about this table
+```python
+print("wettest month:", df["rainfall"].idxmax().strftime("%B"), df["rainfall"].max())
+print("driest month:", df["rainfall"].idxmin().strftime("%B"), df["rainfall"].min())
+print("months above 80 mm:", (df["rainfall"] > 80).sum())
+print("total for the year:", df["rainfall"].sum().round(1))
+print(df["rainfall"].rolling(3).mean().round(1).head(5))     # 3-month moving average
+```
+note: **Without `parse_dates`** the date column is text and `df.loc["2025-06":"2025-09"]` or `resample` fail ([[err-resample-index]]). Convert later with `pd.to_datetime(df["date"])` ([[time-parse]]).
+note: `"ME"` = month end, `"QE"` = quarter end, `"YE"` = year end, `"MS"` = month start (pandas 3; the old `"M"`, `"Q"`, `"Y"` raise an error: [[err-future-m]]).
+note: Exact-date `.loc["2025-03-01"]` on a DataFrame returns the **row** as a Series; to get just the number use `df.loc["2025-03-01", "rainfall"]`.
+mistake: `df.loc["2025-06":"2025-09"]` on an **unsorted** index may raise `KeyError`; sort first with `df.sort_index()`.
+see: time-read-parse-dates, time-set-index, time-select-dates, time-resample, time-rolling, time-peak
+
+=== time-names-lecture | Multivariate time series: baby names per year (several columns on one plot, peaks, comparison)
+topic: time
+sub: Reading time series
+data: none
+level: Essential
+tags: names.csv, baby names, Caoimhe Chloe Olivia, birth count by year, multivariate time series, several series one plot, plot dataframe all columns, parse_dates year, index_col year, year index, peak year of each name, idxmax per column, compare popularity, rolling mean of names, correlation between series, most popular name, when did a name peak, plot with legend, set_xlabel birth count
+ask: Plot the popularity of the three names over time
+ask: In which year was each name most popular?
+ask: Which two names have the most similar pattern?
+plain: A **multivariate** time series is a DataFrame with **the timestamp as the index and one column per series**. `df.plot()` draws every numeric column as its own line with a legend: ideal for comparing series. `parse_dates=["year"]` turns the year column into dates and `index_col="year"` makes it the index.
+```python
+df = pd.read_csv("names.csv", parse_dates=["year"], index_col="year")
+print(df.head())
+ax = df.plot(figsize=(9, 5))
+ax.set_xlabel("Year")
+ax.set_ylabel("Birth Count")
+plt.show()
+```
+step: Peaks and totals for each series
+```python
+print(df.idxmax())                                  # the date of the maximum for each column
+print(df.idxmax().dt.year)                          # just the year
+print(df.max())                                     # the size of each peak
+print(df.sum())                                     # total births over the period
+print(df.loc["2024-01-01"])                         # every name in one year
+print(df.loc["2000":"2010"].mean().round(1))        # average per name over a range of years
+```
+step: Compare series: which moves together? Smooth to see the trend
+```python
+print(df.corr().round(2))                           # correlation between each pair of names
+print(df.rolling(5).mean().round(1).tail(3))        # 5-year moving average of every column
+ax = df.rolling(5).mean().plot(figsize=(9, 5))
+ax.set_ylabel("Birth Count (5-year average)")
+plt.show()
+```
+step: One plot per series, or one series on its own
+```python
+df.plot(subplots=True, figsize=(9, 6), title="Names over time")
+plt.show()
+df["Olivia"].plot(figsize=(8, 3), color="purple")
+plt.show()
+```
+note: The index holds **dates** even though the file has plain years (1964 becomes `1964-01-01`). To print only the year use `.dt.year` on a column or `.index.year` on the index.
+note: Several series with **different scales** are hard to compare on one axis. Use `subplots=True`, a second y-axis ([[plot-secondary-axis]]), or normalise each to 100 at the start ([[time-compare-two]]).
+mistake: `df.plot(x="year", y="Olivia")` is fine when year is a column, but with `index_col="year"` the index is already the x-axis.
+see: time-plot-multi, time-compare-two, time-rolling, time-describe, plot-multi-lines
+
+=== time-stationary | Stationary or not? Compare the mean and variance of two halves, rolling mean and spread, differencing
+topic: time
+sub: Stationarity and exploring
+data: none
+level: Essential
+trouble: yes
+tags: stationary time series, non-stationary, stationarity, constant mean, constant variance, summary statistics over time, compare first half and second half, mean and variance of each half, airline passengers, daily births, trend makes a series non stationary, rolling mean and rolling standard deviation, differencing, diff to remove trend, log transform to stabilise variance, adf test, augmented dickey fuller, adfuller, statsmodels, is my time series stationary, how to check stationarity
+ask: Is this time series stationary?
+ask: Calculate the mean and variance for the first half and second half of the series
+ask: Make a non-stationary series stationary
+plain: A series is **stationary** if its properties **do not depend on when you look**: the **mean** and **variance** stay broadly the same over time. A series with a **trend** (rising mean) or **growing swings** is **non-stationary**. Quick check: split the series into two halves and compare their **mean and variance**; also plot a **rolling mean and spread**.
+```python
+births = pd.read_csv("births.csv", parse_dates=["date"], index_col="date")["births"]       # daily births: no trend
+air = pd.read_csv("airline.csv", parse_dates=["month"], index_col="month")["passengers"]   # monthly passengers: trend
+for name, s in [("births", births), ("airline", air)]:
+    half = len(s) // 2
+    first, second = s.iloc[:half], s.iloc[half:]
+    print(f"{name}: first half mean={first.mean():.1f} var={first.var():.1f} | second half mean={second.mean():.1f} var={second.var():.1f}")
+```
+step: By dates instead of positions (January to June versus July to December)
+```python
+print(births.loc["1959-01":"1959-06"].agg(["mean", "var"]).round(1).tolist())
+print(births.loc["1959-07":"1959-12"].agg(["mean", "var"]).round(1).tolist())
+print(air.loc["1949":"1954"].agg(["mean", "var"]).round(1).tolist())     # first six years
+print(air.loc["1955":"1960"].agg(["mean", "var"]).round(1).tolist())     # last six years
+```
+step: Look at it: the series with its rolling mean and rolling standard deviation
+```python
+fig, axes = plt.subplots(1, 2, figsize=(12, 4))
+for ax, (name, s, w) in zip(axes, [("Daily births (roughly stationary)", births, 30), ("Airline passengers (non-stationary)", air, 12)]):
+    s.plot(ax=ax, label="series", alpha=0.6)
+    s.rolling(w).mean().plot(ax=ax, label="rolling mean", color="red")
+    s.rolling(w).std().plot(ax=ax, label="rolling std", color="black")
+    ax.set_title(name)
+    ax.legend()
+plt.tight_layout()
+plt.show()
+```
+step: Make a non-stationary series stationary: take differences (and a log for growing swings)
+```python
+diff = air.diff().dropna()                      # change from month to month removes the trend
+logdiff = np.log(air).diff().dropna()           # log first: the swings stop growing with the level
+for name, s in [("original", air), ("differenced", diff), ("log + differenced", logdiff)]:
+    half = len(s) // 2
+    print(f"{name:18s} mean {s.iloc[:half].mean():8.3f} -> {s.iloc[half:].mean():8.3f}   var {s.iloc[:half].var():9.4f} -> {s.iloc[half:].var():9.4f}")
+```
+step: A formal test (needs statsmodels, so it is not run here)
+```python noexec
+from statsmodels.tsa.stattools import adfuller
+stat, p_value = adfuller(air)[:2]
+print(p_value)        # p < 0.05: reject "not stationary" -> the series looks stationary
+```
+note: What to say: "The mean and variance of the airline series **change a lot between the two halves** (it grows, and the swings grow), so it is **non-stationary**. The daily births series has similar mean and variance in both halves, so it is **approximately stationary**."
+note: A **trend** changes the mean; **seasonality** and growing swings change the pattern/variance. Both break stationarity. **Differencing** (`s.diff()`) removes a trend; `s.diff(12)` removes a yearly cycle in monthly data.
+note: Why it matters: many forecasting methods assume stationarity. Statistics (like a mean) computed on a non-stationary series depend on **which period** you used.
+mistake: Calling a series stationary because it looks flat in one plot. Compare the **numbers** for several periods.
+see: time-concepts, time-describe, time-rolling, time-shift-diff, time-decompose, time-explore-questions
+
+=== time-explore-questions | Exploring a time series: the standard questions and the code for each
+topic: time
+sub: Stationarity and exploring
+data: none
+level: Essential
+tags: explore time series, questions to ask, regular intervals, irregular, time span, number of observations, which time scale, long term trend, seasonal pattern, variability over time, does variation increase, outliers abrupt changes, missing observations, infer_freq, date range of the series, how many observations, check for gaps, short term versus long term, first look at time series data, time series checklist, is the data regularly spaced, regularly spaced observations, equal intervals, evenly spaced dates, irregular timestamps, same gap between rows
+ask: Describe the time series: time span, frequency and number of observations
+ask: Is the data recorded at regular intervals?
+ask: Does the series show a trend or a seasonal pattern?
+ask: Are there any missing observations?
+plain: A good first look at any time series answers a fixed list of questions. Each has a one-line check. The example is monthly airline passengers (1949 to 1960).
+```python
+s = pd.read_csv("airline.csv", parse_dates=["month"], index_col="month")["passengers"]
+print("span:", s.index.min().date(), "to", s.index.max().date())          # what time span?
+print("observations:", len(s))                                              # how many?
+print("frequency:", pd.infer_freq(s.index))                                 # regular intervals? ('MS' = month start)
+print("sorted:", s.index.is_monotonic_increasing, "| duplicates:", s.index.duplicated().sum())
+print("gaps in the index:", s.index.to_series().diff().dt.days.value_counts().to_dict())   # 28 to 31 days only: regular
+print("missing values:", s.isna().sum())
+```
+step: Which time scale? Compare monthly and yearly views
+```python
+print(s.resample("YE").mean().round(1).head(4))
+fig, axes = plt.subplots(1, 2, figsize=(12, 3.5))
+s.plot(ax=axes[0], title="Monthly")
+s.resample("YE").mean().plot(ax=axes[1], title="Yearly average", marker="o")
+plt.tight_layout()
+plt.show()
+```
+step: Trend (rolling mean), seasonality (average by calendar month) and variability (rolling spread)
+```python
+trend = s.rolling(12).mean()
+season = s.groupby(s.index.month).mean().round(1)
+spread = s.rolling(12).std()
+print(season)                                          # July and August highest: yearly seasonality
+print("spread of first and last year:", spread.iloc[11].round(1), spread.iloc[-1].round(1))   # spread grows
+s.plot(figsize=(8, 3.5), label="monthly", alpha=0.6)
+trend.plot(label="12-month average", color="red")
+plt.legend()
+plt.show()
+```
+step: Outliers, abrupt changes and missing months
+```python
+z = (s - s.rolling(12, center=True).mean()) / s.rolling(12, center=True).std()
+print(z.abs().sort_values(ascending=False).head(3).round(2))                # biggest departures from the local level
+print(s.pct_change().abs().sort_values(ascending=False).head(3).round(3))   # biggest month-to-month jumps
+full = pd.date_range(s.index.min(), s.index.max(), freq="MS")
+print("missing months:", len(full.difference(s.index)))
+```
+note: **Short-term versus long-term**: a series can fall for a few months (volatility) but rise strongly over decades. Always say over **what period** a trend holds.
+note: If observations are **irregular** (not evenly spaced) you may need to resample first ([[time-resample]]). **Missing** observations: ask *why* they are missing (holiday, sensor failure) before filling them ([[ts-missing-dates]]).
+note: Words to use: **trend**, **seasonal pattern**, **peaks and troughs**, **variability increasing**, **outlier**, **change point**, **missing observations**.
+see: time-describe, time-concepts, time-stationary, time-find-gaps, time-decompose, time-peak
+
+=== time-moving-average-lecture | Moving average by hand: the 3-month sales table and window sizes
+topic: time
+sub: Rolling and changes
+data: none
+level: Essential
+tags: moving average, simple moving average, rolling mean, window size 3, 3 month moving average, calculate moving average by hand, overlapping windows, roll the window forward, first values are NaN, rolling(3).mean(), larger window smoother, 7 day 30 day 90 day moving average, google stock close, smooth short term variations, underlying trend, monthly sales 1913 2523 3008
+ask: Calculate the 3-month moving average of the sales
+ask: What happens to the moving average when the window gets larger?
+plain: A **simple moving average** replaces each value with the **average of the last `window` observations**. The window **rolls forward one step at a time**, so the first `window - 1` values have no result (`NaN`). `series.rolling(window).mean()`. A **larger window** gives a **smoother** series (but reacts more slowly and loses more points at the start).
+```python
+sales = pd.Series([1913, 2523, 3008, 3047, 3286, 2987, 2849, 2600, 3184, 3207, 3707, 4419],
+                  index=["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"])
+ma3 = sales.rolling(3).mean()
+print(pd.DataFrame({"Sales": sales, "Moving Average (3 Months)": ma3.round(2)}))
+print((1913 + 2523 + 3008) / 3, (2523 + 3008 + 3047) / 3)        # the first two averages by hand
+```
+step: Larger windows are smoother
+```python
+table = pd.DataFrame({"sales": sales, "ma3": sales.rolling(3).mean(), "ma5": sales.rolling(5).mean()})
+print(table.round(1))
+table.plot(figsize=(8, 4), marker="o", title="Sales and moving averages")
+plt.show()
+```
+step: On a time series with a date index (daily stock prices)
+```python
+idx = pd.date_range("2024-01-01", periods=60, freq="D")
+close = pd.Series(100 + np.cumsum(np.random.default_rng(3).normal(0, 1.5, 60)), index=idx, name="Close")
+close_df = pd.DataFrame({"Close": close})
+for w in [7, 30]:
+    close_df[f"ma{w}"] = close_df["Close"].rolling(w).mean()
+print(close_df.dropna().head(3).round(2))
+close_df.plot(figsize=(9, 4), title="Closing price: 7-day and 30-day moving averages")
+plt.show()
+```
+note: `rolling(3)` counts **observations**, not days. With daily data `rolling(3)` is a 3-day average; with monthly data it is a 3-month average. For a time-based window use `rolling("7D")` (needs a date index).
+note: `min_periods=1` fills the start with the average of what is available instead of `NaN`; `center=True` places the average in the **middle** of the window instead of at its end.
+mistake: Expecting a value for the first two months with `rolling(3)` -> they are `NaN` by design ([[time-rolling-options]]).
+see: time-rolling, time-rolling-plot, time-rolling-options, time-describe, time-stationary

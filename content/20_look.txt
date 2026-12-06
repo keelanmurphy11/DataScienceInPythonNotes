@@ -60,8 +60,9 @@ topic: look
 sub: Inspect
 data: raw
 level: Essential
-tags: first look, inspect data, head, tail, shape, info, describe, explore dataset, look at data, what is in my data, data overview, df.head, how many rows, show first rows, show the first few rows, display first rows, first 5 rows, view the data, see the data, preview the data, print the dataframe, what does df.shape return, number of rows and columns, how many rows and columns
+tags: first look, inspect data, head, tail, shape, info, describe, explore dataset, look at data, what is in my data, data overview, df.head, how many rows, show first rows, show the first few rows, display first rows, first 5 rows, view the data, see the data, preview the data, print the dataframe, what does df.shape return, number of rows and columns, how many rows and columns, row count of a dataframe, number of rows, len(df), how many rows in the dataframe, count the rows, number of columns, size of the dataframe, dimensions of the data
 ask: Download and load the dataset; Display the first few rows
+ask: How many rows and columns does the dataframe have?
 plain: Right after loading, run these. They tell you the size, the columns, the types, what the values look like and where values are missing.
 ```python
 df.shape                      # (rows, columns)
@@ -184,7 +185,7 @@ topic: look
 sub: Filter
 data: clean
 level: Essential
-tags: filter rows, select rows where, boolean indexing, boolean mask, condition, rows matching, df[df["col"] == x], keep rows, subset rows, where column equals, greater than
+tags: filter rows, select rows where, boolean indexing, boolean mask, condition, rows matching, df[df["col"] == x], keep rows, subset rows, where column equals, greater than, countries with life expectancy over 80, rows where a number is greater than, over 80, above a value, below a threshold, filter by a number
 ask: Filter the dataset to only include cars sold in the Leinster region
 plain: A comparison on a column gives a column of True/False (a **mask**). Putting the mask inside `df[...]` keeps only the rows that are True. Read it as "the rows of df where region equals Leinster".
 step: The mask on its own
@@ -303,7 +304,8 @@ see: filter-isin, freq-table, time-monthly-by-category
 topic: look
 sub: Sort and rank
 data: clean
-tags: sort_values, sort by column, descending, ascending, order by, largest first, sort two columns, sort the table, highest to lowest
+tags: sort_values, sort by column, descending, ascending, order by, largest first, sort two columns, sort the table, highest to lowest, sort the countries by population, sort rows by a column, order the table by a column, rank countries by value, sort countries by population descending, sort by population
+ask: Sort the countries by population
 err: TypeError: DataFrame.sort_values() missing 1 required positional argument: 'by'
 plain: `sort_values(by=...)` orders the rows. It returns a new table. The default is smallest first, so add `ascending=False` for largest first.
 ```python
@@ -342,8 +344,9 @@ topic: look
 sub: Sort and rank
 data: clean
 trouble: yes
-tags: idxmax, idxmin, which has the highest, name of the maximum, label of the largest, highest average fuel type, group with the highest mean, argmax, which category is largest
+tags: idxmax, idxmin, which has the highest, name of the maximum, label of the largest, highest average fuel type, group with the highest mean, argmax, which category is largest, row with the maximum value, row with the largest value, row with the minimum value, idxmax
 ask: Which fuel type has the highest average sale amount?
+ask: Get the whole row with the maximum value
 plain: `max()` returns the **value** of the largest number. `idxmax()` returns the **label** (the index entry) where it happens. After a `groupby` the labels are the group names, so `idxmax()` tells you **which group** won.
 ```python
 avg = df.groupby("fuel_type")["sale_amount"].mean()
@@ -389,7 +392,7 @@ see: col-conditional, apply-map, new-age-at-sale
 topic: look
 sub: New columns
 data: clean
-tags: np.where, if else column, conditional column, flag column, label rows, change values where, loc assignment, high low category, based on condition
+tags: np.where, if else column, conditional column, flag column, label rows, change values where, loc assignment, high low category, based on condition, add a column that is 1 if, new column 1 if over else 0, flag column from a condition, add a column based on a condition
 ask: Label each sale as "high" if above 20000, otherwise "low"
 plain: `np.where(condition, value_if_true, value_if_false)` picks one of two values for every row. For **several** categories use `pd.cut` (see [[bin-cut]]) or chain `np.select`.
 ```python
@@ -505,8 +508,9 @@ topic: group
 sub: Counting
 data: clean
 level: Essential
-tags: value_counts, frequency table, count per category, how many of each, counts of each value, tally, frequency of values, number of rows per group, count rows, number of each category, count each category, frequency of each value, how many of each fuel type
+tags: value_counts, frequency table, count per category, how many of each, counts of each value, tally, frequency of values, number of rows per group, count rows, number of each category, count each category, frequency of each value, how many of each fuel type, which director has made the most films, mode of a column, most common value, which category appears most, most frequent value in a column, how many films per director, which value occurs most often, number of customers by gender
 ask: Report the number of sales from each region; Investigate how many cars of each make were sold
+ask: Which category appears most often in a column?
 plain: `value_counts()` counts how many rows have each distinct value and sorts the biggest first.
 ```python
 df["region"].value_counts()

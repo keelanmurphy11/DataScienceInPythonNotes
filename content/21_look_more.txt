@@ -1,0 +1,159 @@
+=== series-basics | Series: create (list, labels, dict), statistics, loc/iloc access, filter, sort
+topic: look
+sub: Series and DataFrame basics
+data: none
+level: Essential
+tags: pandas series, create a series, pd.Series, series with index labels, series from dictionary, series index, series values, series statistics, series min max mean median std sum, series describe, series loc, series iloc, access series by label, access series by position, series slicing, filter a series, sort a series, sort_values, sort_index, top n series, series versus list, series versus dataframe, one dimensional
+ask: Create a Series from a list with country names as the index
+ask: Select the values of a Series where the value is above 80
+plain: A **Series** is one column of data: a list of values of **one type**, each with a **label** (the index). Without labels you get positions 0, 1, 2. **`.loc[label]`** selects by **label**, **`.iloc[position]`** by **position**. Every column of a DataFrame is a Series.
+```python
+values = [75.77, 82.09, 73.12, 80.99]
+labels = ["Argentina", "Australia", "Brazil", "Canada"]
+life = pd.Series(values, labels)                     # values first, then the index labels
+print(life)
+print(pd.Series(values).index)                       # no labels given: default index 0, 1, 2, ...
+print(pd.Series({"Argentina": 75.77, "Australia": 82.09}))    # from a dictionary: keys become the index
+```
+step: Statistics on a Series
+```python
+print(life.min(), life.max(), life.mean(), life.median(), life.sum())
+print(round(life.std(), 4))
+print(life.describe())                  # count, mean, std, min, quartiles, max in one go
+```
+step: Access values by label (loc) and by position (iloc)
+```python
+print(life.loc["Argentina"])                          # one value by label
+print(life.loc[["Brazil", "Argentina"]])              # several labels (comes back in the order you ask)
+print(life.iloc[0], life.iloc[3])                     # by position
+print(life.iloc[0:2])                                 # positions 0 and 1 (stop not included)
+print(life.iloc[1:])
+```
+step: Filter with a condition, and sort
+```python
+print(life > 80)                                      # True/False for every value
+print(life.loc[life > 80])                            # keep only the True ones
+print(life.sort_values())                             # smallest first
+print(life.sort_values(ascending=False).head(2))      # top 2
+print(life.sort_index())                              # alphabetical by label
+```
+note: A Series has an index, a list does not. That is how `df.groupby(...)["x"].mean()` can show group names next to the numbers.
+note: `.loc` with a **label slice** (`"Argentina":"Brazil"`) includes both ends; `.iloc` slices exclude the stop.
+mistake: `life["Brazil"]` works, but `life[0]` is ambiguous in new pandas. Be explicit: `life.loc["Brazil"]` or `life.iloc[0]`.
+see: series-modify, select-loc-iloc, access-single-value, sort-values, py-slicing
+
+=== series-modify | Change values in a Series or DataFrame (loc and iloc assignment)
+topic: look
+sub: Series and DataFrame basics
+data: none
+tags: modify series values, change a value in a series, assign with loc, assign with iloc, replace one value, update values by label, update values by position, set several values at once, change a cell in a dataframe, df.loc[row, col] = value, change value where condition, add a new value to a series, drop a value from a series, edit one cell, overwrite a value
+ask: Change the life expectancy of Argentina to 80
+plain: Use the same `.loc[ ]` / `.iloc[ ]` you use to read, but put it on the **left of `=`**. `loc` takes labels, `iloc` positions. Give a list on the right to set several values at once.
+```python
+life = pd.Series([75.77, 82.09, 73.12, 80.99], ["Argentina", "Australia", "Brazil", "Canada"])
+life.loc["Argentina"] = 80                        # by label
+life.iloc[2] = 75.2                               # by position (Brazil)
+print(life)
+life.loc[["Brazil", "Canada"]] = [76.1, 81.2]     # several labels, several new values
+life.iloc[0:2] = [76.0, 82.4]                     # a slice of positions
+print(life)
+```
+step: Change values that meet a condition
+```python
+life.loc[life < 77] = 77                          # cap the low values
+print(life)
+```
+step: Add and remove entries
+```python
+life.loc["Chile"] = 80.2                          # a new label adds an entry
+life = life.drop("Australia")                     # drop returns a new Series (assign it back!)
+print(life)
+```
+step: The same idea in a DataFrame: row label (or condition) first, then the column
+```python
+world = pd.read_csv("world_data.csv", index_col="Country")
+world.loc["Ireland", "Population"] = 4.71              # one cell
+world.loc[world["Life Exp"] > 84, "Language"] = "Japanese (top)"   # all rows meeting a condition
+print(world.loc[["Ireland", "Japan"], ["Population", "Language"]])
+```
+note: These change the Series or DataFrame **in place**. If you want to keep the original, work on a copy: `x = x.copy()` ([[copy-vs-view]]).
+mistake: `life.loc["Brazil"] = 5` on a **copy** you made with a filter does not change the original ([[err-setting-with-copy]]).
+see: series-basics, access-single-value, col-conditional, copy-vs-view
+
+=== access-single-value | One value, one row, one column: loc[row, col], iloc[row, col], columns and index as lists
+topic: look
+sub: Series and DataFrame basics
+data: none
+level: Essential
+tags: access a single value in a dataframe, df.loc[row, column], df.iloc[row, column], loc and iloc with two arguments, get one cell, select one row as a series, select several rows, list of column names, list(df.columns), list(df.index), df.index, df.columns.tolist(), index_col, set a column as index, row by label, row by position, df.shape, rows and columns count, at, iat
+ask: Get the life expectancy of Egypt
+ask: Print the list of column names
+plain: With a **row index** (here the country name) you can address any cell: `df.loc[row_label, column_label]` or, by **position**, `df.iloc[row_number, column_number]`. A row on its own comes back as a **Series**; several rows as a DataFrame. `index_col=` on loading makes a column the row index.
+```python
+df = pd.read_csv("world_data.csv", index_col="Country")      # Country column becomes the row index
+print(df.shape)                                              # (rows, columns): 21 countries, 5 other columns
+print(list(df.columns))                                      # column names as a list
+print(list(df.index)[:6])                                    # row labels as a list
+print(df.loc["Egypt", "Life Exp"], df.loc["Mexico", "Landlocked"])    # one value by labels
+print(df.iloc[19, 0], df.iloc[18, 4])                        # one value by positions (row 19, column 0)
+```
+step: One row (a Series) and several rows
+```python
+print(df.loc["Spain"])                                       # the whole row, by label
+print(df.iloc[0])                                            # the first row, by position
+print(df.loc[["Spain", "Ireland"]])                          # several rows by label
+print(df.iloc[0:2])                                          # several rows by position
+```
+step: Whole columns, and rows and columns together
+```python
+print(df["Population"].head(3))                              # one column: a Series
+print(df[["Region", "Population"]].head(3))                  # several columns: a DataFrame
+print(df.loc["Chad":"Egypt", ["Region", "Life Exp"]])        # a block of rows and chosen columns
+print(df.at["Spain", "Population"], df.iat[19, 1])           # fast single-cell versions
+```
+note: Row **labels are what the index holds**. With the default index the labels are just 0, 1, 2 and `loc` and `iloc` look alike, which is a common source of confusion ([[select-loc-iloc]]).
+mistake: `df.loc[19, 0]` (positions inside loc) -> use `df.iloc[19, 0]`, or labels with `loc`.
+mistake: `df.loc["Spain", "Population"]` when "Country" is a normal column (default index) -> `KeyError`. Set the index first: `df.set_index("Country")`.
+see: select-loc-iloc, index-set-reset, series-basics, df-what-is
+
+=== df-world-summary | DataFrame statistics: describe, mean, std, sum, count (numeric columns only)
+topic: look
+sub: Statistics
+data: world
+tags: dataframe statistics, describe dataframe, mean of every column, std of every column, sum of every column, numeric columns only, numeric_only, describe only numeric columns, mean fails with text columns, summary of a dataframe, population statistics, summarise numeric columns
+ask: Compute the mean and standard deviation of each numeric column
+plain: `df.describe()` summarises the **numeric columns** (count, mean, std, min, quartiles, max). For single statistics call `df.mean()`, `df.std()`, `df.sum()`. A DataFrame that also has **text columns** needs `numeric_only=True` (in pandas 3 a bare `df.mean()` raises `TypeError`).
+```python
+print(df.describe().round(2))
+```
+step: One statistic for every numeric column
+```python
+print(df.mean(numeric_only=True).round(2))
+print(df.std(numeric_only=True).round(2))
+print(df.sum(numeric_only=True).round(2))
+print(df.select_dtypes("number").max())          # the same idea: pick the numeric columns first
+```
+step: Text columns have their own summary
+```python
+print(df.select_dtypes(exclude="number").describe())      # count, unique, top, freq for the text columns
+```
+note: The mean of a column is only meaningful if the column is a **number**: `Landlocked` (Yes/No) needs counting, not averaging ([[freq-table]]).
+mistake: `df.mean()` on a table with text columns -> `TypeError: Could not convert string ... to numeric`. Add `numeric_only=True`.
+see: stats-basic, stats-describe-explained, err-groupby-text
+
+=== df-transpose | Transpose: swap rows and columns (df.T)
+topic: look
+sub: Series and DataFrame basics
+data: world
+tags: transpose a dataframe, df.T, .T, swap rows and columns, flip a table, rows become columns, columns become rows, transposed describe, describe().T, wide to long view of one row, turn a table on its side
+ask: Transpose a DataFrame
+plain: `df.T` flips the table: **rows become columns and columns become rows**. It is mainly used to make a wide result easier to read, for example `df.describe().T` (one row per column of your data) or to view one record down the page.
+```python
+small = df.set_index("Country").loc[["Ireland", "Japan", "Spain"], ["Population", "Life Exp", "Language"]]
+print(small)
+print(small.T)                                     # countries across the top, the measures down the side
+print(df.describe().T.round(2))                    # one row per numeric column: easier to read than 8 wide columns
+```
+note: `.T` is an **attribute**: no brackets. After a transpose all columns may become `object` (mixed text and numbers), so numeric calculations may need `.astype(float)`.
+note: Do not confuse with `pivot` ([[pivot-table]]), which **summarises** a table into a grid; `.T` only flips it.
+see: df-world-summary, stats-describe-explained, pivot-table, access-single-value

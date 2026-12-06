@@ -53,10 +53,13 @@
   var STOP = {};
   ("a an the and or of to in on for with from by is are was were be it its this that these those how do does did i me my we you your can could should would what which when where why who whom into onto as at if then than so not no about also just get got make use using want need one ones some any each per vs via df pd np plt please help there their them they am been being have has had will shall may might must").split(" ").forEach(function (w) { STOP[w] = 1; });
   var AGG = { "start-quick-lookup": 1, "start-topic-index": 1, "time-recipes-index": 1, "recipe-group-plot": 1, "recipe-time-series": 1 };
+  var ACTION = {};   /* the verbs that name an operation: matching one of these in a title or tag is worth more than matching a dataset noun */
+  ("sort filter group plot merge join average mean median count sum total drop remove delete fill replace rename select convert split load read save write predict classify train scale normalise encode resample roll smooth correlate regress tokenise vectorise similar loop parse clean rank pivot stack concat transpose cumulative shift difference slice index reshape bin cut compare tabulate format round").split(" ").forEach(function (w) { ACTION[stem(w)] = 1; });
   var WEAK = {};
   "show find want need use using give tell create calculate compute check see display".split(" ").forEach(function (w) { WEAK[stem(w)] = 1; });
   function stem(w) {
     if (w.length <= 3) return w;
+    w = w.replace(/iz(e|ed|es|ing|ation|ations)$/, "is$1").replace(/isations?$/, "is");   /* tokenisation, normalization -> tokenis, normalis */
     if (/ies$/.test(w) && w.length > 4) w = w.slice(0, -3) + "y";
     else if (/sses$/.test(w)) w = w.slice(0, -2);
     else if (/(ss|us|is)$/.test(w)) { /* keep */ }
@@ -98,9 +101,11 @@
     addField(i, toks(e.ex.join(" ")), W.ask);
     addField(i, toks(e.fn.join(" ")), W.fn);
     addField(i, toks(topicBy[e.tp].name + " " + (e.sub || "")), W.topic);
-    addField(i, toks(e.pl + " " + e.xt), W.body);
+    var bt = toks(e.pl + " " + e.xt);
+    addField(i, bt, W.body / (1 + 0.35 * Math.log(1 + bt.length / 200)));   /* long pages mention more words by chance: damp the body weight */
   });
-  var N = E.length, vocab = Object.keys(inv);
+  var N = E.length, vocab = Object.keys(inv), bodyOnly = {};
+  vocab.forEach(function (t) { var mx = 0, a = inv[t]; for (var k = 0; k < a.length; k++) if (a[k][1] > mx) mx = a[k][1]; if (mx <= W.body) bodyOnly[t] = 1; });   /* words that only ever appear in running text, never in a title, tag or question: dataset nouns such as "genre" or "director" */
   D.syn.forEach(function (line) {
     var ws = line.split(" ").map(function (w) { return stem(w); });
     ws.forEach(function (w) { (synMap[w] = synMap[w] || []); ws.forEach(function (v) { if (v !== w && synMap[w].indexOf(v) < 0) synMap[w].push(v); }); });
@@ -146,7 +151,8 @@
     var seen = {}, terms = [];
     toks(raw).forEach(function (t) { if (!seen[t]) { seen[t] = 1; terms.push(t); } });
     var fuzzyNote = [];
-    var tw = terms.map(function (t) { return WEAK[t] ? 0.4 : (/^\d+$/.test(t) ? 0.3 : 1); });   /* filler verbs ("show", "find") count for less */
+    var tw = terms.map(function (t) { return WEAK[t] ? 0.4 : (/^\d+$/.test(t) ? 0.3 : (bodyOnly[t] || !inv[t] ? 0.5 : 1)); });   /* filler verbs ("show", "find") and words that never appear in a title or tag count for less */
+    var exact = terms.filter(function (t) { return inv[t]; }).length;   /* other words that match exactly make a fuzzy guess less likely to be needed */
     var cands = terms.map(function (t) {
       var c = [{ t: t, w: 1 }];
       if (!inv[t]) {
@@ -154,7 +160,7 @@
         var sfx = ["g", "ing", "s", "ed", "e", "es", "ion"].map(function (x) { return stem(t + x); }).filter(function (x, k, a) { return inv[x] && a.indexOf(x) === k; });
         sfx.forEach(function (v) { c.push({ t: v, w: 0.85 }); });
         var p = sfx.length ? [] : prefixes(t); p.forEach(function (v) { c.push({ t: v, w: 0.72 }); });
-        if (!p.length && !sfx.length && t.length >= 4) { var f = fuzzy(t); f.forEach(function (v) { c.push({ t: v, w: 0.62 }); }); if (f.length) fuzzyNote.push([t, f[0]]); }
+        if (!p.length && !sfx.length && t.length >= 4) { var f = fuzzy(t); f.forEach(function (v) { c.push({ t: v, w: exact >= 2 ? 0.3 : 0.62 }); }); if (f.length) fuzzyNote.push([t, f[0]]); }
         if (sfx.length) fuzzyNote.push([t, sfx[0]]);
       }
       (synMap[t] || []).forEach(function (v) { if (inv[v]) c.push({ t: v, w: 0.5 }); });
@@ -167,7 +173,7 @@
         var arr = inv[c.t]; if (!arr) return;
         var id = idf(c.t);
         for (var k = 0; k < arr.length; k++) {
-          var s = c.w * arr[k][1] * id * tw[ti], i = arr[k][0];
+          var s = c.w * arr[k][1] * id * tw[ti] * (ACTION[c.t] && arr[k][1] >= W.fn ? 1.35 : 1), i = arr[k][0];
           if (!(i in best) || s > best[i]) best[i] = s;
         }
       });
@@ -175,6 +181,7 @@
     });
     var qn = Math.max(tw.reduce(function (a, b) { return a + b; }, 0), 1), qt = " " + toks(raw).join(" ") + " ", wantSet = /\b(set|sets|exercise|project|practice|walkthrough|walk|task|session)\b/i.test(raw), lq = raw.toLowerCase().replace(/[^a-z0-9_ ]+/g, " ").replace(/\s+/g, " ").trim();
     var errCls = (raw.match(/[A-Za-z]+(?:Error|Warning|Exception)/g) || []).map(function (x) { return x.toLowerCase(); });
+    var errIntent = errCls.length > 0 || /error|warn|exception|traceback|fail|wrong|not work|\bnot\b|n't|not found|not defined|not exist|doesn|does not|do not|did not|isn't|isnt|won't|wont|can't|cant|cannot|unexpected|invalid|why|fix|mismatch|no attribute|has no|bug|broken|crash|stuck|problem|issue|mistake|missing 1|argument|unhashable|disappear/i.test(raw);
     var list = [];
     for (var i in scores) {
       var e = E[i], s = scores[i], cov = matched[i] / qn;
@@ -199,6 +206,8 @@
       }
       if (AGG[e.id] && qn >= 2 && !/sample|whole|everything|all the|map|coverage|overview|recipe|paper|template/i.test(raw)) s *= 0.72;   /* overview pages should not beat the one specific recipe */
       if (e.kind === "walkthrough" && !wantSet) s *= 0.55;   /* worked practice solutions rank below the recipes unless asked for */
+      if (e.pr) s *= 1.15;                                    /* the most commonly needed recipes win near-ties */
+      if (e.tp === "err" && !errIntent) s *= 0.8;             /* error pages only lead when the query sounds like a problem */
       if (e.id === lq.replace(/ /g, "-")) s += 60;
       list.push({ e: e, s: s, m: matched[i], cov: cov });
     }

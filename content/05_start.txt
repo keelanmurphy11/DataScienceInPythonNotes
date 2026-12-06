@@ -94,6 +94,8 @@ plain: Find the job, open the entry. Searching the same words in the box works t
 - Save a DataFrame: [[load-save-csv]]
 - See the shape, columns, types, first rows: [[look-first]], [[dtype-check]]
 - Summary statistics: [[stats-describe-explained]], [[stats-characterise]]
+- One column (Series), one value, transpose: [[series-basics]], [[access-single-value]], [[df-transpose]]
+- Web page, web API, XML to a table (concepts and code): [[load-html-scrape]], [[load-web-api]], [[load-xml-more]]
 **Clean**
 - Percentage of rows with missing values: [[missing-pct-rows]]
 - Drop or fill missing values: [[missing-drop]], [[missing-fill-mean]], [[missing-choose]]
@@ -102,6 +104,8 @@ plain: Find the job, open the entry. Searching the same words in the box works t
 - Too many unique values (case, spaces, typos): [[card-what]], [[card-find]], [[card-clean-str]], [[card-mapping]], [[card-before-after]]
 - Outliers: [[out-iqr]], [[out-handle]]
 - Bins, scaling, dummy variables: [[bin-cut]], [[scale-minmax]], [[enc-dummies]]
+- Normalise to 0 to 1 (formula and MinMaxScaler), scale and encode together: [[scale-minmax-world]], [[enc-scale-mixed]]
+- New features: flags, log, ratios, decades: [[new-transform-features]], [[new-ratio-features]], [[new-decade-bins]]
 - The standard cleaning order: [[clean-pipeline]]
 **Select, count, group**
 - Pick columns or rows, filter, sort: [[select-columns]], [[filter-multiple]], [[filter-isin]], [[sort-values]]
@@ -109,7 +113,7 @@ plain: Find the job, open the entry. Searching the same words in the box works t
 - Count each category, top 10: [[freq-table]], [[freq-topn]]
 - Average, total or count per group: [[group-mean-by]], [[group-agg-named]], [[group-total-by-region]]
 - Two categories against each other: [[crosstab-basic]], [[crosstab-percent]], [[pivot-table]]
-- Join two tables: [[merge-basic]], [[merge-concat]]
+- Join two tables: [[merge-basic]], [[merge-concat]], [[merge-join-types]], [[merge-after-groupby]]
 - Group, plot and cross-tabulate patterns: [[recipe-group-plot]]
 **Dates and time series**
 - Turn text into dates, fix formats: [[time-parse]], [[time-format-codes]], [[time-parse-formats]]
@@ -118,20 +122,29 @@ plain: Find the job, open the entry. Searching the same words in the box works t
 - Monthly totals, per category: [[time-resample]], [[time-monthly-count]], [[time-monthly-by-category]]
 - Rolling average, cumulative totals, changes: [[time-rolling]], [[time-cumulative]], [[time-shift-diff]]
 - Every date task in one index: [[time-recipes-index]]
+- Lecture 11 examples (rainfall, names, moving average, stationarity): [[time-rainfall-lecture]], [[time-names-lecture]], [[time-moving-average-lecture]], [[time-stationary]]
 - Filter, resample, roll in order: [[recipe-time-series]]
 **Plot**
 - Pick a chart: [[plot-choose]]; bar, histogram, scatter, box, line: [[plot-bar]], [[plot-hist]], [[plot-scatter]], [[plot-box]], [[plot-line]]
 - Titles, labels, legend: [[plot-labels]]
+- plt.plot, plt.bar, plt.pie, axes and options: [[plot-plt-line-scatter]], [[plot-plt-bar-pie]], [[plot-axes-options]], [[plot-pie]]
+- Plot straight from a DataFrame (pandas .plot), subplots: [[plot-pandas-sales]], [[plot-world-frequency]], [[plot-subplots]]
 **Model**
 - Correlation, regression, KNN, tree: [[model-corr]], [[model-linear]], [[model-knn]], [[model-tree]]
 - Train/test split, accuracy, baseline, confusion matrix: [[model-split]], [[model-accuracy]], [[model-baseline]], [[model-confusion]]
 - Cross-validation, choose k, pipelines: [[model-cv]], [[model-choose-k]], [[model-pipeline]]
+- Lecture examples (tips, startup, penguins, Titanic): [[model-tips-regression]], [[model-startup-regression]], [[model-penguins-knn]], [[model-titanic-tree]], [[model-other-classifiers]]
+- By hand: KNN distance, accuracy, confusion matrix, precision and recall: [[model-knn-by-hand]], [[model-eval-by-hand]]
+- Class order, labels as numbers, imbalance, saving a model: [[model-classes-order]], [[model-imbalance]], [[load-pickle]]
 **Text**
 - Text to numbers, TF-IDF, similarity, classify: [[text-countvectorizer]], [[text-tfidf]], [[text-similarity]], [[text-classify]]
+- Term frequency across a corpus, options of the vectoriser, fit versus transform: [[text-term-frequency-corpus]], [[text-vectorizer-options]], [[text-fit-vs-transform]]
+- Why text is hard (the jaguar example), common text tasks: [[text-challenges-jaguar]], [[text-common-tasks]]
 **Files and Python**
 - JSON, XML, the csv module, open(): [[load-json-module]], [[load-xml-etree]], [[csv-module]], [[load-file-open]]
 - Lists, dicts, loops, functions: [[py-lists]], [[py-dicts]], [[py-loops]], [[py-functions]]
-- Got an error: [[py-errors-first-aid]]
+- Slicing, % formatting, showing output: [[py-slicing]], [[py-percent-format]], [[py-show-output]]
+- Got an error: [[py-errors-first-aid]]; duplicate labels, shapes not aligned, format codes, empty train set: [[err-duplicate-labels]], [[err-shapes-not-aligned]], [[err-format-code]], [[err-zero-samples]]
 see: start-habits, start-topic-index
 
 === start-topic-index | Topic index: every topic and its main entries
@@ -150,6 +163,7 @@ plain: Every topic in one place, grouped the way the lectures are.
 - **Modelling (Lectures 8 and 9):** [[model-corr]], [[model-linear]], [[model-linear-multiple]], [[model-split]], [[model-knn]], [[model-tree]], [[model-confusion]], [[model-cv]], [[model-overfit]]
 - **Text mining (Lecture 10):** [[text-countvectorizer]], [[text-stopwords]], [[text-tfidf]], [[text-similarity]], [[text-classify-pipeline]]
 - **Dates and time series (Lecture 11):** [[time-types]], [[time-parse]], [[time-dt-all]], [[time-timedelta]], [[time-resample]], [[time-rolling]], [[time-concepts]], [[time-recipes-index]]
+- **Lecture examples by hand:** [[model-knn-by-hand]], [[model-eval-by-hand]], [[text-challenges-jaguar]], [[time-moving-average-lecture]], [[time-stationary]]
 - **Practice:** worked solutions to the practice sets in "Worked practice questions".
 note: Web APIs and HTML scraping are covered as concepts only: [[load-web-concepts]].
 see: start-quick-lookup

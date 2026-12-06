@@ -1,0 +1,189 @@
+=== err-duplicate-labels | ValueError: cannot reindex on an axis with duplicate labels
+topic: err
+sub: pandas errors
+data: none
+level: Essential
+err: ValueError: cannot reindex on an axis with duplicate labels; cannot reindex from a duplicate axis; duplicate index; InvalidIndexError: Reindexing only valid with uniquely valued Index objects
+tags: duplicate index labels, duplicate labels, repeated index, index has duplicates, concat then assign column, concat index 0 1 0 1, reset_index drop True, ignore_index True, cannot assign Series after concat, reindex duplicate, index not unique, is_unique, after pd.concat the index repeats, combined dataframes index
+ask: cannot reindex on an axis with duplicate labels
+ask: Why do I get an error after joining two DataFrames with concat
+ask: How do I check whether the index has duplicates
+plain: pandas lines values up by **index label**. After `pd.concat([a, b])` both tables keep their own labels (`0, 1, 0, 1`), so the index now has **repeated labels** and pandas cannot decide which row a new value belongs to. Give the table a clean **0, 1, 2, ...** index with `reset_index(drop=True)` (or `ignore_index=True` in `concat`).
+```python
+a = pd.DataFrame({"x": [1, 2]})
+b = pd.DataFrame({"x": [3, 4]})
+c = pd.concat([a, b])
+print(c.index.tolist(), c.index.is_unique)            # [0, 1, 0, 1] False: duplicates
+```
+```python raises
+c["z"] = pd.Series([5, 6, 7, 8], index=[0, 0, 1, 1])
+```
+step: Fix: renumber the rows (then everything lines up again)
+```python
+c = pd.concat([a, b], ignore_index=True)              # fresh 0..n-1 index straight away
+print(c.index.tolist(), c.index.is_unique)
+c["z"] = [5, 6, 7, 8]
+print(c)
+```
+step: The same fix on a table that already has the repeated labels
+```python
+d = pd.concat([a, b])
+d = d.reset_index(drop=True)                           # drop=True throws the old labels away instead of keeping them as a column
+print(d.index.tolist())
+```
+note: `df.index.is_unique` is the quick test; `df.index.duplicated().sum()` counts the repeats. Rows that are repeated **on purpose** (the same key in several rows) are not the problem: it is assigning or reindexing by label that fails.
+note: `reset_index(drop=True)` after `sort_values`, `filter`, `concat`, `drop_duplicates` and `groupby` is a good habit before you assign a new column from another Series. ([[group-reset-index]])
+mistake: `df.reset_index()` without `drop=True` -> the old index becomes an extra **index** column. Use `reset_index(drop=True)` when you do not need the old labels.
+see: err-length-mismatch, err-merge, group-reset-index, dup-exact, merge-concat
+
+=== err-shapes-not-aligned | ValueError: shapes not aligned / operands could not be broadcast together
+topic: err
+sub: Python errors
+data: none
+level: Essential
+err: ValueError: operands could not be broadcast together with shapes (3,) (2,); shapes (2,3) and (2,3) not aligned; matmul: Input operand 1 has a mismatch in its core dimension; ValueError: all the input array dimensions except for the concatenation axis must match exactly
+tags: shapes not aligned, broadcast error, operands could not be broadcast together, arrays different length, numpy shape mismatch, matrix multiplication shapes, matmul mismatch, dot product wrong shape, array sizes differ, shape of an array, .shape, transpose, reshape, add two arrays of different lengths, np.dot error, vector length mismatch, cosine similarity shape error
+ask: shapes not aligned
+ask: operands could not be broadcast together with shapes
+ask: Why can't I add two NumPy arrays
+plain: NumPy combines arrays **element by element**, so the shapes must match (or one must be a single number or a column that can be **broadcast**). For a matrix product `A @ B` the **number of columns of A must equal the number of rows of B**. Print `.shape` of both sides: the numbers in the message tell you which sizes disagree.
+```python
+a = np.array([1, 2, 3])
+b = np.array([1, 2])
+print(a.shape, b.shape)                                 # (3,) and (2,): different lengths
+```
+```python raises
+print(a + b)
+```
+```python
+m = np.array([[1, 2, 3], [4, 5, 6]])
+print(m.shape, m.T.shape)                               # (2, 3) and (3, 2)
+```
+```python raises
+print(m @ m)                                            # (2,3) @ (2,3): 3 columns but only 2 rows
+```
+```python raises
+print(np.dot(m, m))                                     # np.dot gives the older wording of the same problem
+```
+step: Fix 1: make the lengths match (check where the arrays come from, a filter applied to one of them only is the usual cause)
+```python
+b = np.array([1, 2, 3])
+print(a + b)
+print(np.array([1, 2, 3]) * 10)                        # a single number is always fine (broadcast)
+```
+step: Fix 2: transpose or reshape so the inner sizes agree
+```python
+print(m @ m.T)                                         # (2,3) @ (3,2) -> (2,2)
+print(m.T @ m)                                         # (3,2) @ (2,3) -> (3,3)
+print(m.reshape(3, 2).shape, m.reshape(-1).shape)      # reshape(-1) flattens to one dimension
+```
+step: Row to column, for comparing one vector with many rows
+```python
+col = np.array([10, 20]).reshape(-1, 1)                # shape (2, 1): a column
+print(m + col)                                          # (2,3) + (2,1): the column is repeated across
+```
+note: Rule for broadcasting: compare shapes from the **right**; each pair of sizes must be equal or one of them must be **1**. `(2,3)` with `(3,)` works, `(2,3)` with `(2,)` does not.
+note: scikit-learn's `cosine_similarity` and the text matrices already return the right shapes: `cosine_similarity(A)` is `n x n` for `n` documents ([[text-similarity]]).
+note: A pandas **Series** added to a Series with different labels does not raise: it aligns on the index and gives `NaN` where labels are missing. That is the pandas version of this problem.
+see: err-length-mismatch, err-xy-size, err-expected-2d, err-inconsistent-samples, text-similarity
+
+=== err-format-code | ValueError: Unknown format code 'f' for object of type 'str' (and %d / :d errors)
+topic: err
+sub: Python errors
+data: none
+level: Essential
+err: ValueError: Unknown format code 'f' for object of type 'str'; ValueError: Unknown format code 'd' for object of type 'float'; TypeError: %d format: a real number is required, not str; TypeError: must be real number, not str; TypeError: only 0-dimensional arrays can be converted to Python scalars
+tags: unknown format code, format code f for str, format code d for float, f-string format error, f string error, format a string as a number, percent format error, %d format a real number is required, :.2f on text, format spec, convert to float before formatting, formatting a NumPy array, only 0-dimensional arrays, format a Series, round and print
+ask: ValueError: Unknown format code 'f' for object of type 'str'
+ask: TypeError: only 0-dimensional arrays can be converted to Python scalars
+ask: Why does my f-string format fail
+plain: A **format code** says what kind of value to expect: `f` is a decimal number, `d` is a whole number, `s` is text. The error means the **value does not match the code**: a string with `:.2f` (convert it with `float(...)` first), a float with `:d` (use `:.0f` or `int(...)`), or a whole **array/Series** where a single number was needed (pick one element or use `.item()`).
+```python raises
+price = "12.5"                                          # text, not a number
+print(f"{price:.2f}")
+```
+```python raises
+print(f"{3.14159:d}")
+```
+```python raises
+print("%d" % "5")
+```
+step: Fixes: convert to the right type first, or use the code that matches the value
+```python
+price = "12.5"
+print(f"{float(price):.2f}")                           # text -> float, then 2 decimal places
+print(f"{3.14159:.0f}")                                # a float with no decimals
+print(f"{int(3.9):d}")                                 # int() drops the decimals (3), then :d is fine
+print("%d" % 5, "%.1f" % 2.34, "%s" % "text")          # %d whole, %f decimal, %s text
+```
+step: With NumPy and pandas results: take **one number** out before formatting
+```python
+vals = np.array([[0.4, 0.9]])
+```
+```python raises
+print("%.2f" % vals)
+```
+```python
+print("%.2f" % vals[0, 1])                             # one element
+print(f"{vals[0, 1]:.2f}  {vals.max():.2f}  {vals.mean():.3f}")
+sim = pd.Series([0.123456, 0.9])
+print(f"{sim.iloc[0]:.2f}", sim.round(2).tolist())     # a Series: pick an element or round the whole thing
+```
+note: Common codes: `:.2f` 2 decimals, `:,` thousands separator, `:.1%` percentage (multiplies by 100), `:>8` right-align, `:08.3f` zero-padded. More in [[py-fstrings]] and [[py-percent-format]].
+note: Values read from a CSV can be **text** if the column has a stray symbol: `df["price"].dtype` is `object`/`str`, so `f"{x:.2f}"` fails until you convert ([[dtype-to-numeric]]).
+note: `"%.2f" % array` stopped working for arrays with newer NumPy: index the element or use an f-string.
+see: py-fstrings, py-percent-format, dtype-to-numeric, err-str-to-float, plot-pie
+
+=== err-zero-samples | ValueError: the resulting train set will be empty / n_neighbors greater than n_samples
+topic: err
+sub: scikit-learn errors
+data: none
+level: Essential
+err: ValueError: With n_samples=0, test_size=0.3 and train_size=None, the resulting train set will be empty; ValueError: Expected n_neighbors <= n_samples_fit; Found array with 0 sample(s) (shape=(0, 4)) while a minimum of 1 is required; InvalidParameterError: The 'test_size' parameter of train_test_split must be a float in the range (0.0, 1.0)
+tags: train set will be empty, n_samples=0, zero samples, empty dataframe, found array with 0 samples, minimum of 1 is required, n_neighbors greater than samples, too few rows to split, test_size error, filter removed all rows, dropna removed everything, after dropna no rows left, empty after filtering, split empty data, test_size must be between 0 and 1, k larger than training set
+ask: ValueError: With n_samples=0, test_size=0.3, the resulting train set will be empty
+ask: Found array with 0 sample(s) while a minimum of 1 is required
+ask: Expected n_neighbors <= n_samples_fit
+plain: The model or the split received **no rows** (or too few). Almost always an earlier step **removed everything**: a filter condition that matches nothing, a `dropna()` on a table where every row has a gap, or a typo in a category name. Print `.shape` after each step to find where the rows disappear.
+```python
+data = pd.DataFrame({"a": [1, 2, 3, 4], "b": [None, None, None, None], "y": [0, 1, 0, 1]})
+print(data.shape)
+clean = data.dropna()                                   # every row has a gap in b, so every row goes
+print(clean.shape)                                      # (0, 3): nothing left
+```
+```python raises
+from sklearn.model_selection import train_test_split
+train_test_split(clean, test_size=0.3)
+```
+step: Fix: find the step that empties the table, then drop the useless column or fill the gaps
+```python
+print(data.isna().sum())                                # b is empty everywhere
+clean = data.drop(columns="b").dropna()                 # remove the column, not the rows
+print(clean.shape)
+X, y = clean[["a"]], clean["y"]
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.5, random_state=1)
+print(len(X_train), len(X_test))
+```
+step: Too few training rows for the number of neighbours
+```python
+from sklearn.neighbors import KNeighborsClassifier
+knn = KNeighborsClassifier(n_neighbors=10).fit([[1], [2], [3]], [0, 1, 0])
+```
+```python raises
+knn.predict([[1.5]])
+```
+```python
+knn = KNeighborsClassifier(n_neighbors=3).fit([[1], [2], [3]], [0, 1, 0])      # k must not exceed the number of training rows
+print(knn.predict([[1.5]]))
+```
+step: `test_size` must be a fraction between 0 and 1 (or a whole number of rows)
+```python raises
+train_test_split(X, y, test_size=30)
+```
+```python
+print([len(p) for p in train_test_split(X, y, test_size=0.25, random_state=1)])    # 0.25 = 25 percent for testing
+```
+note: A filter such as `df[df["species"] == "gentoo"]` returns **0 rows** if the real label is `"Gentoo"` (capital). Check with `df["species"].unique()` ([[card-find]]).
+note: With very small data, use fewer neighbours or a smaller `test_size`; with tiny samples use cross validation instead of one split ([[model-cv]]).
+note: `ValueError: Found array with 0 sample(s)` can also come from predicting with an **empty** new table: print `new_data.shape` first.
+see: model-split, model-choose-k, missing-drop, filter-boolean, err-inconsistent-samples, err-not-fitted

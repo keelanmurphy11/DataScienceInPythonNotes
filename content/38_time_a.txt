@@ -91,7 +91,8 @@ data: orders
 level: Essential
 trouble: yes
 kind: recipe
-tags: messy dates, mixed date formats, format mixed, errors coerce, NaT, dayfirst, ambiguous dates, 03/04/2025, two digit year, date and time in separate columns, find unparseable dates, bad dates, date parsing fails, parse day month year, dd/mm/yyyy, find which dates failed, combine date and time columns
+tags: messy dates, mixed date formats, format mixed, errors coerce, NaT, dayfirst, ambiguous dates, 03/04/2025, two digit year, date and time in separate columns, find unparseable dates, bad dates, date parsing fails, parse day month year, dd/mm/yyyy, find which dates failed, combine date and time columns, my dates are in different formats, mixed date formats
+ask: My dates are in different formats
 err: ValueError: time data doesn't match format; ValueError: unconverted data remains
 plain: Real files mix layouts, contain `n/a`, or write `03/04/2025` (3 April or March 4?). These are the tools for each case. The orders file below has dates written **day/month/year**.
 step: 1. Look at the text first. Day-first text confuses pandas' guess
@@ -182,7 +183,7 @@ data: none
 level: Essential
 trouble: yes
 kind: recipe
-tags: combine year month day, year column to date, to_datetime year month day columns, create date from columns, year to datetime, separate year month columns, ISO week to date, Period from year and month, year only date, build a date
+tags: combine year month day, year column to date, to_datetime year month day columns, create date from columns, year to datetime, separate year month columns, ISO week to date, Period from year and month, year only date, build a date, convert year column to datetime, year to date, integer year to datetime
 plain: When the year, month and day sit in **separate columns**, pass those columns to `to_datetime` as a small table. The column names must be `year`, `month`, `day` (hour, minute, second also work).
 step: 1. Year, month, day columns
 ```python

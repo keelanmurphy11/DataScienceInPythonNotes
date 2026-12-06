@@ -19,8 +19,10 @@ topic: group
 sub: groupby
 data: clean
 level: Essential
-tags: groupby, group by, average per group, mean per category, total per category, sum by category, count by group, average sale amount by region, aggregate by category, summarise by group, per group, for each category, group by and mean, group by mean, mean per group, groupby mean, mean of each category, group by and sum, group by and count, sum per group
+tags: groupby, group by, average per group, mean per category, total per category, sum by category, count by group, average sale amount by region, aggregate by category, summarise by group, per group, for each category, group by and mean, group by mean, mean per group, groupby mean, mean of each category, group by and sum, group by and count, sum per group, plot the average for each category, average rating for each genre, mean score per class, average by day of the week, average tip by day, average of a column for each group, mean of a number for each category, average per weekday, median of each group, median per group, median by category, groupby median, maximum per group, minimum per group, largest in each group, std per group, any statistic for each group, count per group
 ask: Calculate the average sale amount for each fuel type; Find the total sales per region
+ask: Find the median of each group
+ask: Plot the average rating for each genre
 plain: `groupby("category")` splits the table into one piece per category. Pick the **number column** you care about in square brackets, then say what to compute: `mean()`, `sum()`, `count()`, `min()`, `max()`, `median()`. Read it from left to right: "group by region, take sale_amount, average it".
 ```python
 df.groupby("region")["sale_amount"].mean()
@@ -46,8 +48,9 @@ sub: groupby
 data: clean
 level: Essential
 trouble: yes
-tags: agg, named aggregation, multiple statistics, count mean sum per group, summary table by group, groupby agg tuples, num_sales, several aggregations, custom column names
+tags: agg, named aggregation, multiple statistics, count mean sum per group, summary table by group, groupby agg tuples, num_sales, several aggregations, custom column names, median of each group, median and mean per group, min and max per group, several statistics for each group, agg with a list, agg(['mean','median'])
 ask: For each model, report the number of sales, the average sale amount and the total
+ask: Find the median and maximum of each group
 plain: `agg` with **named aggregation** builds a summary table. Each argument is `new_name=("column", "function")`. The function can be text (`"count"`, `"mean"`, `"sum"`, `"min"`, `"max"`, `"median"`, `"std"`) or a function.
 ```python
 summary = df.groupby("model").agg(
@@ -141,8 +144,9 @@ see: crosstab-basic, pivot-table
 topic: group
 sub: groupby
 data: clean
-tags: percentage of total, share of total, proportion of sales, percent contribution, fraction of whole, what percent each region, normalize, percent of sales per region
+tags: percentage of total, share of total, proportion of sales, percent contribution, fraction of whole, what percent each region, normalize, percent of sales per region, what percentage of customers are female, percentage of rows in each category, proportion of each category, percent of each category, value_counts normalize=True, normalize=True, percentage of customers, share of customers
 ask: What proportion of the total sale amount comes from each region?
+ask: What percentage of customers are female?
 plain: Divide each category's total by the grand total. Multiply by 100 for percent.
 ```python
 totals = df.groupby("region")["sale_amount"].sum()
@@ -196,8 +200,9 @@ topic: group
 sub: Two categories
 data: clean
 level: Essential
-tags: crosstab, cross tabulation, contingency table, two categorical columns, relationship between two categories, count combinations, model by transmission, counts for each pair, how two categories relate
+tags: crosstab, cross tabulation, contingency table, two categorical columns, relationship between two categories, count combinations, model by transmission, counts for each pair, how two categories relate, number of each category in each group, count of each fuel type in each region, counts by two columns, table of counts for two columns, count combinations of two columns, how many of each in each, rows are one category columns are another
 ask: Investigate the relationship between the model and the transmission of the cars
+ask: Display the number of cars of each fuel type in each region
 plain: `pd.crosstab(rows, columns)` makes a grid. Each cell is the number of rows that have **that row value and that column value together**. It is the standard way to see how two categorical features relate.
 ```python
 top10 = df["model"].value_counts().head(10).index
@@ -362,8 +367,9 @@ topic: look
 sub: Statistics
 data: clean
 level: Essential
-tags: mean, median, mode, min, max, std, sum, count, quantile, percentile, summary statistics, descriptive statistics, average of a column, standard deviation, variance
+tags: mean, median, mode, min, max, std, sum, count, quantile, percentile, summary statistics, descriptive statistics, average of a column, standard deviation, variance, add up the values in a column, sum of a column, total of a column, sum a column, maximum and minimum of a column, largest value, smallest value, highest value, lowest value, max and min, column total, biggest and smallest
 ask: Report the mean and median sale amount
+ask: Add up the values in a column; Find the maximum and minimum of a column
 plain: Each is a method on a column. On the whole table add `numeric_only=True` so text columns are skipped.
 ```python
 s = df["sale_amount"]

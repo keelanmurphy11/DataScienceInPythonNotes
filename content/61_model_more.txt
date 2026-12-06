@@ -1,0 +1,385 @@
+=== model-tips-regression | Regression example: predict the tip from the total bill (correlation, fit, predict, residuals)
+topic: model
+sub: Correlation and regression
+data: tips
+level: Essential
+tags: restaurant tips, tips dataset, total_bill and tip, predict the tip, simple linear regression example, corr matrix of two columns, pearson correlation 0.676, moderately strong positive, intercept and slope, model.intercept_, model.coef_[0], equation of the line, tip = intercept + slope * total_bill, predict for new bills, new_bills, residual, actual minus predicted, residual errors, scatter with line, 244 meals, regression walkthrough
+ask: Can we predict the tip amount from the total bill?
+ask: Calculate the residuals of the model
+ask: What is the predicted tip for a 50 euro meal?
+plain: Steps: **(1) look**: scatter plot and `corr()`; **(2) fit**: `LinearRegression().fit(X, y)` with `X` as a **DataFrame** (double brackets) and `y` a Series; **(3) read** the intercept and slope; **(4) predict** with `predict()`; **(5) check** the residuals (actual minus predicted). The numbers below come from the practice copy of the tips data.
+```python
+print(df[["total_bill", "tip"]].corr().round(3))                # symmetric matrix; the off-diagonal value is the correlation
+df.plot(kind="scatter", x="total_bill", y="tip", title="Tip against total bill", figsize=(6, 4))
+plt.show()
+```
+step: Fit the model and read the equation
+```python
+from sklearn.linear_model import LinearRegression
+model = LinearRegression()
+X = df[["total_bill"]]            # DataFrame: 2D, double brackets
+y = df["tip"]                     # Series
+model.fit(X, y)
+print("Intercept:", round(model.intercept_, 3))
+print("Slope:", round(model.coef_[0], 3))
+print(f"tip = {model.intercept_:.3f} + {model.coef_[0]:.3f} x total_bill")
+```
+step: Predict for new bills (a table with the same column name)
+```python
+new_bills = pd.DataFrame({"total_bill": [10, 20, 50]})
+print(model.predict(new_bills).round(2))
+print((model.intercept_ + model.coef_[0] * 50).round(2))      # the same 50 euro prediction by hand
+```
+step: Residuals: actual minus predicted
+```python
+result = df[["total_bill", "tip"]].copy()
+result["predicted"] = model.predict(X).round(2)
+result["residual"] = (result["tip"] - result["predicted"]).round(2)
+print(result.head(6))
+print("mean residual:", round(result["residual"].mean(), 6), "| R squared:", round(model.score(X, y), 3))
+```
+step: Draw the fitted line over the points
+```python
+plt.figure(figsize=(6, 4))
+plt.scatter(df["total_bill"], df["tip"], alpha=0.5)
+plt.plot(df["total_bill"], model.predict(X), color="red")
+plt.xlabel("Total bill")
+plt.ylabel("Tip")
+plt.title("Linear regression: tip from total bill")
+plt.show()
+```
+note: A positive correlation of about 0.7 is moderately strong: higher bills tend to come with higher tips, but with a lot of variability (the points do not sit on the line). **Correlation is not causation** ([[def-correlation-causation]]).
+note: The **slope** is the expected change in tip for each extra euro of bill; the **intercept** is the predicted tip at a bill of 0 (often meaningless on its own).
+note: `model.predict([[10], [20]])` also works but prints a feature-names warning when the model was fitted on a DataFrame ([[err-feature-names]]). Use a one-column DataFrame to avoid it.
+mistake: `X = df["total_bill"]` (1D) -> `ValueError: Expected 2D array`. Use `df[["total_bill"]]` ([[err-expected-2d]]).
+see: model-linear, model-corr, model-predict-new, model-regression-metrics, plot-scatter-regression, model-startup-regression
+
+=== model-startup-regression | Regression example: predict a startup's profit from R&D, Admin and Marketing (simple, multiple, normalised)
+topic: model
+sub: Correlation and regression
+data: startup
+level: Essential
+tags: startup profit, 50 startups, R&D spending, admin spending, marketing spending, predict profit, multiple linear regression example, coefficients for each feature, which spending matters most, compare coefficients, correlation with profit, strongest relationship, normalise features, MinMaxScaler regression, fit_transform, X_normalised, coefficients comparable, interpret coefficient one euro, holding other features constant, model.coef_[0], f-string intercept
+ask: Which type of spending has the strongest relationship with profit?
+ask: Build a model to predict profit from R&D, Admin and Marketing
+ask: Which feature has the biggest effect on profit?
+plain: First **explore** (which input is related to the target?), then **fit a simple model** with the best input, then a **multiple regression** with all inputs. Each coefficient is the expected change in profit for a **one-unit increase** in that feature **holding the others constant**. To compare features measured on different scales, **normalise** them first.
+```python
+print(df.corr().round(3)["Profit"])                   # correlation of every column with Profit
+```
+step: Simple linear regression: profit from R&D only
+```python
+from sklearn.linear_model import LinearRegression
+model = LinearRegression()
+X = df[["R&D"]]
+y = df["Profit"]
+model.fit(X, y)
+print("Intercept:", round(model.intercept_, 3))
+print("Slope:", round(model.coef_[0], 3))
+new_spend = pd.DataFrame({"R&D": [0, 20000, 120000]})
+print(model.predict(new_spend).round(0))              # predicted profit for these R&D amounts
+```
+step: Multiple linear regression: all three spending columns
+```python
+X = df[["R&D", "Admin", "Marketing"]]
+y = df["Profit"]
+model = LinearRegression()
+model.fit(X, y)
+print(f"Intercept: {model.intercept_:.3f}")
+print(f"R&D: {model.coef_[0]:.3f}")
+print(f"Admin: {model.coef_[1]:.3f}")
+print(f"Marketing: {model.coef_[2]:.3f}")
+print(dict(zip(X.columns, model.coef_.round(3))))     # all the coefficients in one line
+```
+step: Normalise the features (min-max, 0 to 1) so the coefficients are comparable
+```python
+from sklearn.preprocessing import MinMaxScaler
+scaler = MinMaxScaler()
+X_normalised = scaler.fit_transform(X)               # a NumPy array of values between 0 and 1
+model_n = LinearRegression()
+model_n.fit(X_normalised, y)
+print(dict(zip(X.columns, model_n.coef_.round(0))))  # profit change for the full range of each feature
+print(X_normalised.min(axis=0), X_normalised.max(axis=0))
+```
+note: **Reading the coefficients:** a large positive coefficient means profit rises strongly with that spend; a coefficient near zero means little effect; a negative one means profit falls as that spend rises (holding the others fixed). Here R&D clearly dominates.
+note: The three columns are all in euros, so raw coefficients are comparable here. If the features had different units (euros, years, number of staff) the raw coefficients would reflect the **scale**, not the importance, so normalise first ([[scale-minmax]]).
+note: `fit_transform` learns the minimum and maximum from the data **and** rescales in one step. For a train/test split, fit the scaler on the training data only, then `transform` the test data ([[model-pipeline]]).
+see: model-linear-multiple, model-linear, model-predict-new, scale-minmax, scale-minmax-world, model-regression-metrics
+
+=== model-penguins-knn | KNN and decision tree on penguins: fit, predict, split, accuracy, confusion matrix, cross-validation
+topic: model
+sub: Classification
+data: penguins
+level: Essential
+tags: penguins dataset, classify species, KNeighborsClassifier n_neighbors=3, fit and predict, predict a new penguin, new input same features, model.predict(q)[0], DecisionTreeClassifier penguins, multiclass classification, three species, Adelie Gentoo Chinstrap, train_test_split test_size=0.2, 80 20 split, y_pred, list(y_pred[:4]), accuracy_score, f-string accuracy, confusion_matrix multiclass, cross_val_score cv=5, mean accuracy, lecture classification workflow, same workflow for any classifier
+ask: Use a KNN classifier to predict the species of a penguin
+ask: Train on 80% of the data and evaluate on the remaining 20%
+ask: Apply 5-fold cross-validation and report the mean accuracy
+plain: The workflow is the same for **every scikit-learn classifier**: **(1)** choose the feature columns `X` and the target `y`; **(2) `fit`** a model on training data; **(3) `predict`** labels for new inputs; **(4) evaluate** on data the model has **not** seen. With 3 species (more than 2 classes) this is **multiclass** classification.
+```python
+from sklearn.neighbors import KNeighborsClassifier
+cols = ["bill_length_mm", "bill_depth_mm", "flipper_length_mm", "body_mass_g"]
+X = df[cols]                       # 4 numeric descriptive features
+y = df["species"]                  # the target label
+print(list(y.unique()))
+model = KNeighborsClassifier(n_neighbors=3)       # k = 3 neighbours
+model.fit(X, y)
+q = pd.DataFrame([[51.0, 15.6, 235.0, 5400.0]], columns=cols)    # a new penguin: same 4 features, same order
+print(model.predict(q)[0])
+```
+step: The same prediction with a plain list (works, but warns because the model was fitted on named columns)
+```python warn
+q_list = [[51.0, 15.6, 235.0, 5400.0]]
+print(model.predict(q_list)[0])
+```
+step: A decision tree uses exactly the same fit and predict calls
+```python
+from sklearn.tree import DecisionTreeClassifier
+tree = DecisionTreeClassifier(random_state=0)
+tree.fit(X, y)
+print(tree.predict(q)[0])
+```
+step: Hold-out evaluation: 80% train, 20% test
+```python
+from sklearn.model_selection import train_test_split
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=1)
+model = KNeighborsClassifier(n_neighbors=3)
+model.fit(X_train, y_train)
+y_pred = model.predict(X_test)                    # labels for the unseen test cases
+print(list(y_pred[:4]))
+print(list(y_test[:4]))                           # compare with the actual labels
+print(len(X_train), "train rows,", len(X_test), "test rows")
+```
+step: Accuracy and confusion matrix
+```python
+from sklearn.metrics import accuracy_score, confusion_matrix
+acc = accuracy_score(y_test, y_pred)
+print(f"Accuracy: {acc:.3f}")
+cm = confusion_matrix(y_test, y_pred)
+print(cm)                                          # rows = actual, columns = predicted, in alphabetical class order
+print(pd.DataFrame(cm, index=["Actual " + c for c in model.classes_], columns=["Pred " + c for c in model.classes_]))
+```
+step: 5-fold cross-validation on the full data (a more reliable estimate)
+```python
+from sklearn.model_selection import cross_val_score
+scores = cross_val_score(KNeighborsClassifier(n_neighbors=3), X, y, cv=5, scoring="accuracy")
+print(scores.round(3))
+print(f"Mean accuracy: {scores.mean():.3f}")
+```
+note: Fitting and predicting on the **same** data tells you how well the model memorised, not how well it generalises. Always evaluate on held-out data or with cross-validation ([[model-overfit]]).
+note: **KNN is "lazy"**: `fit` just stores the data and the work happens at prediction time. A **decision tree is "eager"**: it builds its rules during `fit`, so predicting is fast.
+note: Accuracy is the same on every run only if you fix `random_state`. Without it each run gives a slightly different split and score.
+see: model-knn, model-tree, model-split, model-confusion, model-cv, model-knn-by-hand, model-eval-by-hand
+
+=== model-knn-by-hand | KNN by hand: Euclidean distance, nearest neighbours, majority vote (and kneighbors, weights, scaling)
+topic: model
+sub: Classification
+data: penguins
+level: Essential
+trouble: yes
+tags: euclidean distance, distance between two cases, feature space, similarity based classification, nearest neighbours, majority voting, neighbour votes, kneighbors, predict_proba, weights distance, n_neighbors=1, manhattan distance, scale features before knn, body_mass_g dominates, lazy learner, no model built, how does knn work, how does knn choose, calculate distance, sqrt of sum of squared differences, argsort
+ask: Calculate the Euclidean distance between two penguins
+ask: How does KNN decide which class to predict?
+ask: Which are the 3 nearest neighbours of a new case?
+plain: **Euclidean distance** = square root of the **sum of squared differences** across the features: `sqrt((q1 - p1)² + (q2 - p2)² + ...)`. KNN computes the distance from the new case to **every** training case, takes the **k smallest**, and the class with the **most votes** among those k wins.
+```python
+import numpy as np
+p = np.array([193, 3450])        # penguin x4: flipper_length_mm, body_mass_g (Adelie)
+q = np.array([215, 4800])        # penguin x15 (Gentoo)
+print((193 - 215) ** 2, (3450 - 4800) ** 2)                 # 484 and 1,822,500
+print(np.sqrt(((p - q) ** 2).sum()).round(1))               # 1350.2
+```
+step: Distance from a new penguin to every penguin in the data, then the 3 nearest
+```python
+from collections import Counter
+cols = ["bill_length_mm", "bill_depth_mm", "flipper_length_mm", "body_mass_g"]
+X, y = df[cols], df["species"]
+new = np.array([51.0, 15.6, 235.0, 5400.0])
+dist = np.sqrt(((X.values - new) ** 2).sum(axis=1))        # one distance per training case
+nearest = np.argsort(dist)[:3]                              # positions of the 3 smallest distances
+print(nearest, dist[nearest].round(1))
+print(y.iloc[nearest].tolist())                             # their labels (the votes)
+print(Counter(y.iloc[nearest]).most_common(1)[0])           # majority vote
+```
+step: scikit-learn gives the same answer (kneighbors returns distances and positions)
+```python
+from sklearn.neighbors import KNeighborsClassifier
+model = KNeighborsClassifier(n_neighbors=3).fit(X, y)
+q = pd.DataFrame([new], columns=cols)
+distances, positions = model.kneighbors(q, n_neighbors=3)
+print(distances.round(1), positions)
+print(model.predict(q)[0], model.predict_proba(q))         # proportion of the k votes per class
+print(model.classes_)
+```
+step: Options that change the answer: k, vote weighting, distance measure
+```python
+for params in [dict(n_neighbors=1), dict(n_neighbors=3), dict(n_neighbors=15),
+               dict(n_neighbors=5, weights="distance"), dict(n_neighbors=5, metric="manhattan")]:
+    m = KNeighborsClassifier(**params).fit(X, y)
+    print(params, "->", m.predict(q)[0])
+```
+step: Features on different scales: the big numbers dominate the distance
+```python
+a, b = X.iloc[0], X.iloc[1]
+print((a - b) ** 2)                                         # squared differences per feature: body mass dwarfs the rest
+from sklearn.preprocessing import MinMaxScaler
+Xs = MinMaxScaler().fit_transform(X)
+print(((Xs[0] - Xs[1]) ** 2).round(4))                      # after scaling every feature counts comparably
+```
+note: **Small k** follows noise (overfits), **large k** blurs the classes (underfits); with k = 1 the training accuracy is always 100%. Choose k by cross-validation ([[model-choose-k]]).
+note: Ties between classes are rare when k is odd for two classes. `weights="distance"` lets closer neighbours count more.
+note: KNN is a **lazy** learner: `fit` only stores the training cases; all the work happens at `predict` time, so it gets slow with many cases.
+mistake: Not scaling features before KNN -> body mass (thousands) swamps bill depth (tens). Scale first, ideally inside a pipeline ([[model-pipeline]]).
+see: model-knn, model-penguins-knn, model-choose-k, scale-minmax, model-pipeline
+
+=== model-eval-by-hand | Accuracy, confusion matrix, precision and recall by hand (TP, FP, FN, TN, and multiclass)
+topic: model
+sub: Evaluation
+data: none
+level: Essential
+trouble: yes
+tags: accuracy by hand, calculate accuracy, correct predictions divided by total, confusion matrix by hand, TP FP FN TN, true positive, false positive, false negative, true negative, precision by hand, recall by hand, F1 by hand, positive class, count correct predictions, multiclass confusion matrix accuracy, diagonal of the matrix, accuracy from confusion matrix, per class recall, per class precision, 10 test cases, lecture titanic accuracy 0.7
+ask: Calculate the accuracy from a table of true and predicted labels
+ask: Fill in the confusion matrix for these predictions
+ask: Calculate precision and recall from the confusion matrix
+plain: **Accuracy** = correct predictions / total predictions. A **confusion matrix** counts the outcomes: **TP** (predicted Yes, was Yes), **FN** (predicted No, was Yes), **FP** (predicted Yes, was No), **TN** (predicted No, was No). The class you care about is the **positive class**. Work case by case, then count.
+```python
+true = ["No", "Yes", "No", "Yes", "No", "Yes", "No", "Yes", "No", "Yes"]
+pred = ["No", "Yes", "Yes", "Yes", "No", "No", "No", "Yes", "Yes", "Yes"]
+cases = pd.DataFrame({"true": true, "pred": pred})
+cases["correct"] = cases["true"] == cases["pred"]
+def outcome(t, p):
+    return {("Yes", "Yes"): "TP", ("Yes", "No"): "FN", ("No", "Yes"): "FP", ("No", "No"): "TN"}[(t, p)]
+cases["outcome"] = [outcome(t, p) for t, p in zip(true, pred)]
+print(cases)
+print("accuracy =", cases["correct"].sum(), "/", len(cases), "=", cases["correct"].mean())
+print(cases["outcome"].value_counts())
+```
+step: Put the counts in a confusion matrix (actual in rows, predicted in columns)
+```python
+from sklearn.metrics import confusion_matrix
+print(confusion_matrix(true, pred, labels=["Yes", "No"]))          # [[TP, FN], [FP, TN]] when Yes comes first
+print(confusion_matrix(true, pred))                                # default order is alphabetical: No, then Yes
+tn, fp, fn, tp = confusion_matrix(true, pred).ravel()              # in the default order: TN, FP, FN, TP
+print(tp, fn, fp, tn)
+```
+step: Precision, recall and F1 by hand
+```python
+precision = tp / (tp + fp)           # of the cases predicted Yes, how many really were Yes
+recall = tp / (tp + fn)              # of the cases that really were Yes, how many did we find
+f1 = 2 * precision * recall / (precision + recall)
+print(round(precision, 3), round(recall, 3), round(f1, 3))
+from sklearn.metrics import precision_score, recall_score, f1_score
+print(round(precision_score(true, pred, pos_label="Yes"), 3), round(recall_score(true, pred, pos_label="Yes"), 3), round(f1_score(true, pred, pos_label="Yes"), 3))
+```
+step: A multiclass matrix: accuracy is the diagonal divided by everything; recall and precision per class
+```python
+import numpy as np
+cm = np.array([[23, 2, 0],
+               [7, 5, 0],
+               [5, 1, 24]])
+classes = ["Adelie", "Chinstrap", "Gentoo"]
+print("accuracy =", np.trace(cm), "/", cm.sum(), "=", round(np.trace(cm) / cm.sum(), 3))
+print(pd.DataFrame({"recall": (np.diag(cm) / cm.sum(axis=1)).round(3),         # diagonal / row total
+                    "precision": (np.diag(cm) / cm.sum(axis=0)).round(3)},     # diagonal / column total
+                   index=classes))
+```
+note: **Rows are the actual classes, columns the predicted classes** (scikit-learn). Everything on the **diagonal** is correct. A perfect classifier gives a pure diagonal matrix.
+note: Memory aid: **precision** looks down a **column** (everything predicted as that class); **recall** looks along a **row** (everything that actually is that class).
+note: The default class order is **alphabetical**, so "No" comes before "Yes" and the matrix is `[[TN, FP], [FN, TP]]`, not the textbook layout. Pass `labels=[...]` to choose the order ([[model-classes-order]]).
+mistake: Reading the matrix transposed. Check the order: `model.classes_` or `labels=`.
+see: model-accuracy, model-confusion, model-prf, model-classes-order, model-penguins-knn
+
+=== model-titanic-tree | Decision tree by hand and in sklearn: the 12-passenger example (rules, dummies, predict)
+topic: model
+sub: Classification
+data: none
+level: Essential
+tags: titanic, decision tree example, 12 passengers, ticket_class gender age survived, tree rules, get_dummies gender, export_text, plot_tree, predict a passenger, classify with the tree, follow the rules, split on gender, split on age, eager learner, best feature to split, pure subsets, as few nodes as possible, one hot encode before tree, predict survived
+ask: Build a decision tree to predict whether a passenger survives
+ask: Use the tree to classify a new passenger
+ask: Show the rules of the decision tree
+plain: A decision tree learns **if/then rules**: each node tests one feature and the branches lead to smaller groups until each group has (nearly) one class. Scikit-learn trees need **numbers**, so text columns such as `gender` are first turned into 0/1 **dummy** columns (`get_dummies`). A good tree classifies the training data correctly using **as few nodes as possible**.
+```python
+titanic = pd.DataFrame({
+    "ticket_class": [3, 1, 1, 3, 1, 3, 3, 2, 2, 3, 3, 2],
+    "gender": ["Male", "Female", "Female", "Male", "Male", "Male", "Female", "Female", "Male", "Male", "Male", "Male"],
+    "age": [22, 38, 35, 35, 54, 2, 27, 14, 47, 45, 36, 30],
+    "survived": ["No", "Yes", "Yes", "No", "No", "Yes", "Yes", "Yes", "No", "No", "No", "No"]})
+X = pd.get_dummies(titanic[["ticket_class", "gender", "age"]], columns=["gender"], dtype=int)
+y = titanic["survived"]
+print(X.head(3))
+```
+step: Fit the tree and print its rules
+```python
+from sklearn.tree import DecisionTreeClassifier, export_text
+tree = DecisionTreeClassifier(random_state=0)
+tree.fit(X, y)
+print(export_text(tree, feature_names=list(X.columns)))
+print("training accuracy:", tree.score(X, y))
+```
+step: Classify new passengers (their columns must match X exactly)
+```python
+q = pd.DataFrame({"ticket_class": [1, 3], "gender": ["Male", "Female"], "age": [45, 30]})
+q_X = pd.get_dummies(q, columns=["gender"], dtype=int).reindex(columns=X.columns, fill_value=0)
+print(q_X)
+print(tree.predict(q_X))                            # follow the rules by hand to check it
+```
+step: Draw the tree
+```python
+from sklearn.tree import plot_tree
+plt.figure(figsize=(9, 5))
+plot_tree(tree, feature_names=list(X.columns), class_names=list(tree.classes_), filled=True)
+plt.show()
+```
+step: The same rules written as a plain Python function (what "following the tree" means)
+```python
+def predict_by_rules(gender, age):
+    if gender == "Female":
+        return "Yes"
+    return "Yes" if age <= 12 else "No"
+print(predict_by_rules("Male", 45), predict_by_rules("Female", 30))
+```
+note: In the lecture tree, **gender** is the first split (women survive), then **age ≤ 12** among men (a boy aged 2 survives). Your fitted tree may split in a different order, but it should separate the same cases.
+note: A tree classifying every training case correctly may be **overfitting** on real data. Limit the depth (`max_depth=3`) and evaluate on test data ([[model-overfit]]).
+mistake: Passing the text column `gender` straight to the tree -> `ValueError: could not convert string to float: 'Male'`. Encode it with `get_dummies` first ([[err-str-to-float]]).
+mistake: The new case has different columns than the training table (for example only `gender_Male`). Use `.reindex(columns=X.columns, fill_value=0)`.
+see: model-tree, enc-dummies, model-penguins-knn, model-overfit, text-tree-words
+
+=== model-other-classifiers | Other classifiers: same fit and predict (logistic regression, naive Bayes, random forest, SVM)
+topic: model
+sub: Classification
+data: penguins
+tags: other classifiers, logistic regression, LogisticRegression, naive bayes, GaussianNB, random forest, RandomForestClassifier, support vector machine, SVC, neural network, MLPClassifier, which classifier, compare several algorithms, loop over models, same api, fit predict score, model dictionary, classification algorithms list, lazy and eager learners, number of cases and features
+ask: Compare several classification algorithms on the same data
+ask: Which other classifiers exist in scikit-learn?
+plain: The lectures use **KNN** and **decision trees**, but every scikit-learn classifier follows the same pattern: create the object, **`fit(X_train, y_train)`**, **`predict(X_test)`**. That means you can swap the algorithm by changing **one line** and compare them with the same cross-validation.
+```python
+from sklearn.model_selection import cross_val_score
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.linear_model import LogisticRegression
+from sklearn.naive_bayes import GaussianNB
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.svm import SVC
+
+cols = ["bill_length_mm", "bill_depth_mm", "flipper_length_mm", "body_mass_g"]
+X, y = df[cols], df["species"]
+models = {
+    "KNN (k=5)":           make_pipeline(StandardScaler(), KNeighborsClassifier(n_neighbors=5)),
+    "Decision tree":       DecisionTreeClassifier(max_depth=4, random_state=0),
+    "Logistic regression": make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000)),
+    "Naive Bayes":         GaussianNB(),
+    "Random forest":       RandomForestClassifier(n_estimators=100, random_state=0),
+    "SVM":                 make_pipeline(StandardScaler(), SVC()),
+}
+for name, m in models.items():
+    scores = cross_val_score(m, X, y, cv=5)
+    print(f"{name:20s} {scores.mean():.3f}  (+/- {scores.std():.3f})")
+```
+note: What they are in one line each: **logistic regression** a straight-line boundary that outputs probabilities; **naive Bayes** class probabilities from feature distributions; **random forest** many decision trees voting; **SVM** the boundary with the widest margin; **neural network** layers of learned weights (`MLPClassifier`).
+note: What decides which algorithm is practical: the **number of cases N**, the **number of features D**, the **number of classes M**, and how well that type of model is known to work for the problem. Methods that use distances (KNN, SVM, logistic regression) need **scaled** features; trees do not.
+note: **Lazy** learners (KNN) store the data and do the work at prediction time; **eager** learners (trees, logistic regression) build a model during `fit`.
+see: model-knn, model-tree, model-compare, model-pipeline, model-penguins-knn

@@ -24,8 +24,30 @@ from pygments.formatters import HtmlFormatter
 SUB_ORDER = {
     "time": ["Start here", "Dates basics", "Formats and parsing", "Date parts and arithmetic", "Time zones and calendars",
              "Selecting by date", "Grouping by time", "Resampling", "Rolling and changes", "Reading time series",
-             "Analysis with dates", "Prediction with dates", "Plotting time series", "Use cases"],
+             "Analysis with dates", "Stationarity and exploring", "Prediction with dates", "Plotting time series", "Use cases"],
 }
+
+# The recipes a student reaches for most often (the sample-exam style tasks plus the core lecture operations).
+# They get a small boost in the search ranking so that, when many entries match, the most likely answer comes first.
+LIKELY = set("""
+load-tsv load-url load-read-csv load-check load-options load-json-module load-xml-etree csv-module load-file-open load-excel
+missing-pct-rows missing-drop missing-count missing-fill-mean missing-which-rows dup-exact dup-subset dtype-to-numeric dtype-astype dtype-check
+card-what card-find card-clean-str card-mapping card-before-after out-iqr bin-cut scale-minmax scale-minmax-world enc-dummies new-age-at-sale str-ops
+look-first select-columns select-loc-iloc filter-boolean filter-multiple filter-isin filter-retained sort-values sort-topn col-create col-conditional
+rename-drop index-set-reset freq-table freq-topn series-basics access-single-value df-build
+group-mean-by group-agg-named group-total-by-region group-multiple-keys group-reset-index group-object crosstab-basic crosstab-percent crosstab-plot
+pivot-table merge-basic merge-join-types stats-basic
+time-parse time-read-parse-dates time-set-index time-select-dates time-resample time-monthly-count time-monthly-by-category time-rolling time-rolling-plot
+time-plot-multi time-dt-parts time-describe time-peak time-rainfall-lecture time-names-lecture time-stationary time-moving-average-lecture time-explore-questions
+plot-line plot-bar plot-barh plot-hist plot-box plot-scatter plot-pie plot-labels plot-savefig plot-plt-line-scatter plot-plt-bar-pie plot-pandas-sales
+plot-axes-options plot-bar-grouped plot-multi-lines plot-fixes plot-world-frequency
+model-xy model-corr model-linear model-linear-multiple model-predict-new model-regression-metrics model-split model-knn model-tree model-accuracy
+model-confusion model-cv model-pipeline model-overfit model-tips-regression model-startup-regression model-penguins-knn model-knn-by-hand model-eval-by-hand
+text-countvectorizer text-what-is-dtm text-stopwords text-min-df text-ngrams text-tfidf text-similarity text-classify text-classify-pipeline
+text-classify-new text-vocab-questions text-term-frequency-corpus text-challenges-jaguar
+py-lists py-dicts py-loops py-functions py-fstrings py-strings py-slicing py-sets py-tuples py-percent-format
+def-workflow def-four-vs def-abt def-feature-types def-supervised def-correlation-causation
+""".split())
 
 TOPICS = [
     ("start", "Basics and quick lookup", "Habits that prevent most mistakes, the setup cell, version differences, a quick lookup by task and an index of every topic."),
@@ -192,7 +214,18 @@ FIXTURE_FILES = {
     "orders.csv": "orders_practice.csv",
     "stock_alpha.csv": "stock_alpha.csv",
     "stock_beta.csv": "stock_beta.csv",
+    "world_data.csv": "world_data.csv",
+    "penguins.csv": "penguins.csv",
+    "tips.csv": "tips.csv",
+    "startup.csv": "startup.csv",
+    "names.csv": "names.csv",
+    "rainfall.csv": "rainfall.csv",
+    "births.csv": "births.csv",
+    "airline.csv": "airline.csv",
 }
+# data: <kind> in a content file loads df from one of these files (read_csv, no parsing)
+FILE_KINDS = {"world": "world_data.csv", "penguins": "penguins.csv", "tips": "tips.csv", "startup": "startup.csv",
+              "names": "names.csv", "rain": "rainfall.csv", "births": "births.csv", "airline": "airline.csv"}
 _mods = {}
 
 
@@ -231,6 +264,8 @@ def make_ns(kind):
     elif kind == "stocks":
         ns["alpha"] = pd.read_csv("stock_alpha.csv")
         ns["beta"] = pd.read_csv("stock_beta.csv")
+    elif kind in FILE_KINDS:
+        ns["df"] = pd.read_csv(FILE_KINDS[kind])
     elif kind == "none":
         pass
     else:
@@ -303,7 +338,8 @@ def run_block(code, ns, opts):
 import atexit
 CHAINS = {}   # chain id -> dict(ns=..., work=Path): entries of one chain share a namespace and a working folder
 atexit.register(lambda: [shutil.rmtree(c['work'], ignore_errors=True) for c in CHAINS.values()])
-ALL_DATA = ["cars_clean.tsv", "cars_practice.tsv", "orders_practice.csv", "reviews_practice.csv", "stock_alpha.csv", "stock_beta.csv"]
+ALL_DATA = ["cars_clean.tsv", "cars_practice.tsv", "orders_practice.csv", "reviews_practice.csv", "stock_alpha.csv", "stock_beta.csv",
+            "world_data.csv", "penguins.csv", "tips.csv", "startup.csv", "names.csv", "rainfall.csv", "births.csv", "airline.csv"]
 
 
 def new_workdir():
@@ -465,7 +501,7 @@ def build_entry(e, report):
         "tags": tags, "ex": asks, "er": err, "pl": plain_txt, "xt": extra,
         "fn": extract_funcs(codes), "tr": one("trouble") == "yes", "lv": one("level"),
         "see": see, "html": "".join(sections), "snip": first_snip, "nc": n_code,
-        "kind": one("kind", "entry"),
+        "kind": one("kind", "entry"), "pr": 1 if e["id"] in LIKELY else 0,
     }
 
 
@@ -583,6 +619,8 @@ def main():
         if (n + 1) % 25 == 0:
             print(f"  ran {n+1}/{len(entries)}", flush=True)
     idset = set(ids)
+    for l in sorted(LIKELY - idset):
+        report.append(f"BROKEN LIKELY -> {l}")
     for t in LINKS_SEEN:
         if t not in idset:
             report.append(f"BROKEN LINK -> {t}")

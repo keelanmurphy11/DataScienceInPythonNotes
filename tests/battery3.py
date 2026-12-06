@@ -42,7 +42,7 @@ Q = [
 ("rare words weigh more", ["text-tfidf"]),
 ("find the most similar review", ["text-similarity"]),
 ("lower case and remove punctuation", ["text-clean-regex", "text-preprocess-choose"]),
-("fit_transform vs transform", ["text-classify-new", "text-countvectorizer", "model-pipeline"]),
+("fit_transform vs transform", ["text-fit-vs-transform", "text-classify-new", "text-countvectorizer", "model-pipeline"]),
 ("parse json string", ["load-json-module"]),
 ("get a value out of nested json", ["load-json-nested"]),
 ("find all tags in xml", ["load-xml-etree"]),

@@ -189,7 +189,7 @@ topic: load
 sub: JSON and XML
 data: none
 level: Essential
-tags: json, json.loads, json.dumps, json.load, json.dump, parse json, python dictionary to json, json string, convert json, nested data, load json file, semi structured data
+tags: json, json.loads, json.dumps, json.load, json.dump, parse json, python dictionary to json, json string, convert json, nested data, load json file, semi structured data, json.load, json.dump, read json file, write json file, json true false null python true false none, json types to python types, dumps vs dump, loads vs load, with open json, pretty print json, json indent, indent=2, json.dumps indent, format json nicely
 ask: Parse the JSON data; Convert the data to JSON
 plain: JSON is text built from **objects** (like Python dictionaries) and **arrays** (like lists). The `json` module converts between the two.
 - `json.loads(text)`: JSON **string** to Python (`s` = string).
@@ -216,6 +216,17 @@ with open("products.json", "w") as f:
     json.dump(products, f)
 with open("products.json") as f:
     print(json.load(f))
+```
+step: Straight to and from a file: json.load and json.dump (no "s")
+```python
+import json
+books = [{"id": 43, "name": "iPhone 16", "brand": "Apple"}, {"id": 87, "name": "Galaxy S25", "brand": "Samsung"}]
+with open("products.json", "w") as f:
+    json.dump(books, f, indent=2)                # write Python data into a file as JSON
+with open("products.json") as f:
+    back = json.load(f)                          # read the file back into lists and dicts
+print(back == books, type(back).__name__, back[0]["name"])
+print(json.dumps({"ok": True, "missing": None, "pair": (1, 2)}))     # True -> true, None -> null, tuple -> array
 ```
 note: JSON strings use **double quotes**. Python `None`, `True`, `False` become `null`, `true`, `false`.
 mistake: `json.load(text)` on a string -> use `json.loads` for strings, `json.load` for files.
@@ -323,8 +334,9 @@ see: load-xml-etree
 topic: load
 sub: Saving
 data: none
-tags: pickle, to_pickle, read_pickle, pkl, save dataframe with types, save model, binary format, preserve dtypes, serialise, pickle.dump, pickle.load
+tags: pickle, to_pickle, read_pickle, pkl, save dataframe with types, save model, binary format, preserve dtypes, serialise, pickle.dump, pickle.load, save the trained model, save a fitted model, load a saved model, save model to file, reuse a trained classifier, pickle a model, store the model, joblib, dump the model, predict later without retraining
 ask: Save the DataFrame in pickle format
+ask: Save a trained model to a file and load it again
 plain: **Pickle** stores Python objects in a binary file. A DataFrame saved with `to_pickle` comes back **exactly** as it was (dtypes, index, dates), unlike CSV, which turns everything into text. Pickle files are not human-readable and are Python-only.
 ```python
 import pandas as pd
@@ -342,6 +354,17 @@ with open("obj.pkl", "wb") as f:           # 'wb' = write binary
     pickle.dump(obj, f)
 with open("obj.pkl", "rb") as f:           # 'rb' = read binary
     print(pickle.load(f))
+```
+step: Save a trained model and reuse it later (no retraining)
+```python
+import pickle
+from sklearn.neighbors import KNeighborsClassifier
+knn = KNeighborsClassifier(n_neighbors=3).fit(df[["year", "mileage"]], df["fuel_type"])
+with open("model.pkl", "wb") as f:
+    pickle.dump(knn, f)                                  # write the fitted model
+with open("model.pkl", "rb") as f:
+    loaded = pickle.load(f)                              # read it back: ready to predict
+print(loaded.predict(pd.DataFrame({"year": [2018], "mileage": [60000]})))
 ```
 note: Only unpickle files you trust: pickle can run arbitrary code.
 see: load-save-csv, load-formats-compare
@@ -400,7 +423,7 @@ topic: load
 sub: Python file tools
 data: none
 level: Essential
-tags: open file, read file, readlines, readline, write file, append mode, with open, close file, strip newline, text file, file modes r w a
+tags: open file, read file, readlines, readline, write file, append mode, with open, close file, strip newline, text file, file modes r w a, readline, read one line, open and close a file, file modes r w a, read mode write mode append mode, strip newline, with open as f
 ask: Read the lines of the text file into a list
 plain: `open(name, mode)`: mode `"r"` read, `"w"` write (**overwrites**), `"a"` append. Reading: `read()` whole file as one string, `readline()` one line, `readlines()` all lines as a list. Lines end with `"\n"`: remove with `strip()`. Always close the file: `with` does it automatically.
 ```python
@@ -422,6 +445,13 @@ step: One string, then split into lines
 with open("out.txt") as f:
     text = f.read()
 print(text.split("\n"))
+```
+step: One line at a time
+```python
+with open("out.txt") as f:
+    first = f.readline()           # the first line only
+    second = f.readline()          # then the next one
+print(repr(first), repr(second.strip()))
 ```
 mistake: Opening in `"w"` mode on an existing file wipes it. Use `"a"` to add.
 mistake: Forgetting `"\n"` when writing -> everything on one line.

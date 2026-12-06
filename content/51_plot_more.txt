@@ -1,0 +1,264 @@
+=== plot-plt-line-scatter | plt.plot and plt.scatter from lists: markers, colours, axis limits, point size, colour scale
+topic: plot
+sub: Plain matplotlib
+data: none
+level: Essential
+tags: plt.plot, plt.scatter, plt.figure, plt.show, x and y lists, line plot from lists, scatter plot from lists, marker, markersize, color, xlim, ylim, plt.xlim, plt.ylim, s=, c=, cmap, colorbar, plt.colorbar, colour points by value, goals for vs against, exchange rate plot, figsize, point size, point colour, marker shape, RdYlGn, matplotlib scatter options, steps to create a plot
+ask: Plot the exchange rate for each day as a line chart
+ask: Draw a scatter plot of goals for versus goals against
+ask: Colour the points of a scatter plot by a third variable
+plain: The four steps in a notebook cell: **(1) `plt.figure()`** create the figure, **(2) `plt.plot(x, y)`** add the plot, **(3)** customise (`plt.title`, `plt.xlabel`, `plt.ylabel`), **(4) `plt.show()`**. All four must be in the **same cell**. `plt.plot` joins the points with a line; `plt.scatter` draws separate points.
+```python
+data = [0.847, 0.851, 0.849, 0.851, 0.844]
+days = ["Mon", "Tue", "Wed", "Thu", "Fri"]
+plt.figure()
+plt.plot(days, data)                 # x values first, then y values
+plt.ylabel("Exchange Rate (EUR/USD)")
+plt.xlabel("Day")
+plt.title("Euro per 1 US Dollar")
+plt.show()
+```
+step: Markers, colour and the range of each axis
+```python
+x = [0.0, 0.2, 0.4, 0.6, 0.8, 1.0]
+y = [1.5, 1.3, 1.9, 2.1, 0.3, 0.4]
+plt.figure()
+plt.plot(x, y, color="darkgreen", marker="o")            # marker on every point
+plt.plot(x, [v / 2 for v in y], color="darkorange", marker="+", markersize=14)   # a second line; bigger marker
+plt.xlim(0, 1)                                           # x-axis from 0 to 1
+plt.ylim(0, 2.5)                                         # y-axis from 0 to 2.5
+plt.show()
+```
+step: Scatter plot: two numbers, one point per row
+```python
+goals_for = [56, 56, 48, 42, 43, 38, 29, 25, 18]
+goals_against = [21, 25, 31, 35, 45, 41, 30, 39, 51]
+plt.figure(figsize=(7, 6))                               # (width, height) in inches
+plt.scatter(goals_for, goals_against, s=180, c="darkblue", marker="^")   # s = size, c = colour
+plt.xlabel("Goals For")
+plt.ylabel("Goals Against")
+plt.title("Goals For vs. Against")
+plt.show()
+```
+step: Colour the points by a third variable with a colour scale (cmap) and a colour bar
+```python
+diff = [f - a for f, a in zip(goals_for, goals_against)]    # goal difference for each team
+plt.figure(figsize=(7, 6))
+scatter = plt.scatter(goals_for, goals_against, s=100, c=diff, cmap="RdYlGn", marker="o")
+plt.colorbar(scatter, label="Goal Difference")            # the scale needs the object that scatter returned
+plt.xlabel("Goals For")
+plt.ylabel("Goals Against")
+plt.title("Goals For vs. Against")
+plt.show()
+```
+note: `c=` takes **one colour name** or a **list of numbers** (with `cmap=`). `s=` is the point size, `marker=` the shape (`"o"` circle, `"^"` triangle, `"x"`, `"+"`, `"s"` square).
+note: Lists must be the **same length**, otherwise `ValueError: x and y must be the same size` ([[err-xy-size]]).
+mistake: `plt.colorbar(label=...)` without saving the scatter first -> `scatter = plt.scatter(...)` then `plt.colorbar(scatter, ...)`.
+mistake: Calling `plt.title(...)` in a different cell from the plot -> the title goes on a new empty figure.
+see: plot-plt-bar-pie, plot-matplotlib-basics, plot-scatter, plot-axes-options, plot-savefig
+
+=== plot-plt-bar-pie | plt.bar, plt.barh and plt.pie from lists (labels, colours, bar_label, tight_layout)
+topic: plot
+sub: Plain matplotlib
+data: none
+level: Essential
+tags: plt.bar, plt.barh, plt.pie, vertical bar chart from lists, horizontal bar chart from lists, pie chart from lists, city population share, cities and populations, labels colors autopct, bar_label, plt.bar_label, padding, plt.xticks, plt.grid axis y, plt.tight_layout, bar width, bar colour, movie ratings bar chart, explode, startangle, pie percentages, matplotlib bar chart
+ask: Draw a bar chart of the population of each city
+ask: Create a pie chart showing the share of each city
+ask: Use a horizontal bar chart when labels are long
+plain: With plain matplotlib you give the **labels** and the **values** as two lists: `plt.bar(labels, values)` (vertical), `plt.barh(labels, values)` (horizontal; better for long names), `plt.pie(values, labels=labels)` (shares of a whole).
+```python
+cities = ["Belfast", "Cork", "Dublin", "Galway", "Limerick"]
+pops = [345, 224, 592, 85, 102]
+plt.figure(figsize=(5, 4.5))
+plt.bar(cities, pops, color="coral")
+plt.ylabel("Population (thousands)")
+plt.title("City Populations")
+plt.show()
+```
+step: Horizontal bars (tight_layout makes room for long labels)
+```python
+plt.figure(figsize=(5, 4.5))
+plt.barh(cities, pops, color="navy")
+plt.xlabel("Population (thousands)")
+plt.title("City Populations")
+plt.tight_layout()
+plt.show()
+```
+step: Pie chart: values, labels, colours and the percentage text (autopct)
+```python
+plt.figure(figsize=(8, 6))
+colors = ["gold", "coral", "lightblue", "orchid", "green"]
+plt.pie(pops, labels=cities, colors=colors, autopct="%.2f%%")      # %.2f%% = 2 decimals and a % sign
+plt.title("City Population Share")
+plt.show()
+```
+step: Extras for pies: pull a slice out (explode), choose where it starts
+```python
+plt.figure(figsize=(6, 5))
+plt.pie(pops, labels=cities, autopct="%1.0f%%", startangle=90, explode=[0, 0, 0.1, 0, 0])   # slice 3 (Dublin) pulled out
+plt.title("Dublin highlighted")
+plt.show()
+```
+step: Finishing touches on a bar chart: numbers on the bars, grid, limits, tick labels
+```python
+stars = list(range(1, 11))
+counts = [2, 4, 18, 71, 150, 190, 169, 102, 48, 3]
+plt.figure(figsize=(11, 3.5))
+bars = plt.bar(stars, counts, width=0.8, color="green")
+plt.xlabel("Stars", fontsize=12)
+plt.ylabel("Number of Ratings", fontsize=12)
+plt.bar_label(bars, padding=3, fontsize=9)       # write each bar's value above it
+plt.title("Movie Ratings", fontsize=13)
+plt.xticks(stars)                                # one tick per star value
+plt.grid(axis="y", alpha=0.3)                    # faint horizontal grid lines only
+plt.ylim(0, 210)
+plt.show()
+```
+note: `autopct="%.2f%%"` is a **format string**: `%.2f` is the number with 2 decimals and `%%` prints a % sign ([[py-percent-format]]). Use `"%1.0f%%"` for whole numbers.
+note: Pie charts are **not suitable for many categories**: stick to 2 to 5 slices.
+note: In pandas the same charts are `s.plot(kind="bar")`, `kind="barh"`, `kind="pie"` ([[plot-bar]], [[plot-pie]]).
+mistake: `plt.bar(pops, cities)` (values first) -> labels first, then values: `plt.bar(cities, pops)`.
+see: plot-plt-line-scatter, plot-pie, plot-bar, plot-barh, py-percent-format, plot-axes-options
+
+=== plot-axes-options | Axis limits, grid, ticks, fonts, line styles, colours and figure size (quick reference)
+topic: plot
+sub: Basics
+data: none
+level: Essential
+tags: xlim, ylim, plt.xlim, plt.ylim, axis range, axis limits, start y axis at zero, grid, plt.grid, alpha, tick labels, plt.xticks, rotation, rotate labels, fontsize, linewidth, linestyle, dashed line, colour names, color, figsize, plot size, tight_layout, plt.style.use, style, ggplot, legend location, loc, plt.legend, set_xlim, ax.set_title, ax.set_xlabel, customise the plot, change chart appearance, chart options cheat sheet, gridlines, add gridlines, grid lines, legend position, legend location, move the legend, legend loc
+ask: Change the range of the y-axis
+ask: Make the figure bigger
+ask: Rotate the x-axis labels
+plain: Almost every option has two forms: the **`plt.` function** after the plot (`plt.ylim(0, 100)`) or the **keyword inside the plot call** (`.plot(ylim=(0, 100))`). Pandas plots return an **Axes** object (`ax`) and the same options exist there as `ax.set_ylim(...)`.
+```python
+months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"]
+a = [120, 135, 150, 148, 170, 190]
+b = [90, 100, 95, 120, 125, 160]
+plt.figure(figsize=(8, 4))                                       # (width, height) in inches
+plt.plot(months, a, color="darkgreen", linewidth=2.5, marker="o", label="Product A")
+plt.plot(months, b, color="tomato", linestyle="--", marker="s", label="Product B")   # dashed line
+plt.ylim(0, 220)                                                  # y-axis range
+plt.xlim(-0.5, 5.5)                                               # x-axis range (categories sit at 0, 1, 2 ...)
+plt.grid(axis="y", alpha=0.3)                                     # light horizontal grid
+plt.xticks(rotation=45, fontsize=11)                              # rotate and resize tick labels
+plt.title("Monthly sales", fontsize=14)
+plt.xlabel("Month", fontsize=12)
+plt.ylabel("Units", fontsize=12)
+plt.legend(loc="upper left")                                      # legend uses the label= of each line
+plt.tight_layout()                                                # stop labels being cut off
+plt.show()
+```
+step: The same options on a pandas plot (keyword form), then through the Axes
+```python
+sales = pd.DataFrame({"A": a, "B": b}, index=months)
+ax = sales.plot(figsize=(8, 4), color=["darkgreen", "tomato"], linewidth=2, ylim=(0, 220),
+                title="Monthly sales", grid=True, style=["-", "--"])      # style = line style per column
+ax.set_xlabel("Month")
+ax.set_ylabel("Units")
+ax.legend(loc="upper left", title="Product")
+```
+note: Common colour names: `"red"`, `"darkgreen"`, `"navy"`, `"coral"`, `"teal"`, `"orange"`, `"maroon"`, `"gold"`, `"lightblue"`, `"orchid"`; or hex strings like `"#1f77b4"`. A **list** of colours (`color=[...]`) colours several series or bars in order.
+note: Line styles: `"-"` solid, `"--"` dashed, `":"` dotted, `"-."` dash-dot. Markers: `"o"`, `"s"`, `"^"`, `"x"`, `"+"`, `"*"`.
+note: A bar chart's y-axis should start at **0** ([[plot-fixes]]); a line chart can zoom with `ylim`.
+mistake: `plt.xlim(...)` before the plot call on a pandas plot -> it applies to the previous figure. Put it **after** the plot, in the same cell.
+see: plot-labels, plot-fixes, plot-annotate, plot-savefig, plot-plt-line-scatter
+
+=== plot-pandas-sales | Pandas plot kinds on one table: line, scatter, bar, barh, grouped and stacked bars
+topic: plot
+sub: Pandas plots
+data: none
+level: Essential
+tags: pandas plot, df.plot, kind=line, kind=scatter, kind=bar, kind=barh, stacked=True, multiple bars, plot all columns, one column plot, linewidth, width=0.8, color list, iPad iPhone sales, monthly sales plot, plot a column, plot a dataframe, plot index on x axis, scatter two columns, plot customise with plt, product sales
+ask: Plot the iPad column as a line chart with a title
+ask: Plot every column of the DataFrame as separate bars
+ask: Make a stacked bar chart of the columns
+plain: `df["col"].plot(kind=...)` plots one column and `df.plot(kind=...)` plots **all numeric columns**. The **index is the x-axis** (so dates or labels go on the index). The default `kind` is `"line"`. After the pandas call you can still add `plt.xlabel`, `plt.ylim`, `plt.title`.
+```python
+months = pd.period_range("2025-01", periods=12, freq="M").strftime("%b")
+df = pd.DataFrame({"iPad":   [420, 450, 510, 480, 530, 610, 680, 700, 760, 820, 900, 980],
+                   "iPhone": [820, 790, 860, 910, 940, 1010, 1100, 1180, 1250, 1320, 1360, 1390],
+                   "Mac":    [200, 210, 190, 220, 250, 240, 260, 280, 300, 320, 310, 340]}, index=months)
+df["iPad"].plot(figsize=(9, 6), title="Product Sales", linewidth=2.5, color="maroon")
+plt.show()
+```
+step: Customise a pandas plot with plain matplotlib calls, in the same cell
+```python
+df["iPad"].plot(figsize=(11, 5), linewidth=2, color="darkgreen")
+plt.xlabel("Date", fontsize=14)
+plt.ylabel("Unit Sales per Month", fontsize=14)
+plt.ylim(0, 1000)
+plt.title("iPad Sales", fontsize=16)
+plt.show()
+```
+step: Every column as its own line
+```python
+df.plot(figsize=(10, 6), title="Product Sales", linewidth=2.5)
+plt.ylim(0, 1400)
+plt.ylabel("Unit Sales per Month")
+plt.show()
+```
+step: Scatter of two columns (kind="scatter" needs x= and y=)
+```python
+df.plot(kind="scatter", figsize=(7, 5), marker="x", color="red", s=70, x="iPad", y="iPhone")
+plt.title("iPhone vs iPad Sales")
+plt.xlim(0, 1100)
+plt.ylim(0, 1500)
+plt.show()
+```
+step: One column as bars (each row is a bar; the label is the row index), then barh
+```python
+df["iPad"].plot(kind="bar", figsize=(7, 5), color="maroon", title="Monthly Sales")
+plt.ylabel("Unit Sales per Month")
+plt.show()
+df["iPad"].plot(kind="barh", figsize=(6, 5), color="coral", width=0.8, title="Monthly Sales")
+plt.show()
+```
+step: Several columns as grouped bars, or stacked bars
+```python
+df.plot(kind="bar", figsize=(7, 4.5), title="Monthly Sales", width=0.8, color=["darkred", "orange", "teal"])
+plt.ylabel("Unit Sales per Month")
+plt.show()
+df.plot(kind="bar", stacked=True, figsize=(7, 4.5), title="Monthly Sales", width=0.8, color=["darkred", "orange", "teal"])
+plt.ylabel("Unit Sales per Month")
+plt.show()
+```
+note: `kind="line"` is the default; `kind="bar"` bars side by side; `kind="bar", stacked=True` bars on top of each other; `kind="scatter"` needs `x=` and `y=`; `kind="hist"` / `"box"` / `"pie"` / `"area"` also exist.
+note: `df.plot()` plots **numeric** columns only. A text column on the x-axis must be set as the index first (`df.set_index("Country")`).
+mistake: `df.plot(kind="scatter")` without x and y -> `ValueError: scatter requires an x and y column`.
+see: plot-line, plot-bar, plot-bar-grouped, plot-scatter, plot-axes-options, plot-plt-bar-pie
+
+=== plot-world-frequency | Frequency table to chart: value_counts, sort, barh (the lecture's world data)
+topic: plot
+sub: Pandas plots
+data: world
+tags: frequency table plot, value_counts plot, countries by region, plot value counts, sorted bar chart of counts, barh counts, count of countries per region, categorical variable chart, hist life expectancy, histogram with 10 bins, rwidth, grid False, distribution of life expectancy, two step chart, from raw data to chart
+ask: Plot the number of countries in each region
+ask: Plot a histogram of life expectancy with 10 bins
+plain: To chart a **category**, count it with `value_counts()` and call `.plot()` on the result: raw data to chart in two steps. Sort the counts first (`sort_values()`) so the bars run from smallest to largest.
+```python
+counts = df["Region"].value_counts().sort_values()       # ascending, so the largest bar ends up at the top of a barh
+print(counts)
+counts.plot(kind="barh", figsize=(7, 5), width=0.8, color="teal", title="Countries by Region")
+plt.xlabel("Number of Countries")
+plt.tight_layout()
+plt.show()
+```
+step: Distribution of a number: histogram with 10 bins
+```python
+ax = df["Life Exp"].hist(bins=10, figsize=(7, 5), color="green", grid=False, rwidth=0.9)
+plt.grid(axis="y")                       # grid lines on the y-axis only
+plt.title("Distribution of Life Expectancy")
+plt.ylabel("Count")
+plt.xlabel("Life Expectancy")
+plt.show()
+```
+step: Share of countries per region as a pie, and as percentages in a table
+```python
+share = df["Region"].value_counts(normalize=True).mul(100).round(1)
+print(share)
+df["Region"].value_counts().plot(kind="pie", autopct="%1.0f%%", ylabel="", figsize=(6, 6))
+plt.show()
+```
+note: `.hist()` and `.plot(kind="hist")` give the same chart. `rwidth=0.9` leaves a small gap between bars; `grid=False` removes the grid so you can add only the horizontal one.
+see: freq-table, plot-hist, plot-barh, plot-pie, stats-characterise

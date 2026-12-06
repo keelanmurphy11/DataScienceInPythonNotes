@@ -50,8 +50,9 @@ topic: prep
 sub: Irregular categories (cardinality)
 data: raw
 level: Essential
-tags: lowercase, strip whitespace, trim spaces, str.lower, str.strip, standardise case, case differences, trailing space, leading space, clean text column, normalise text, capital letters in column values, mixed case, upper and lower case, uppercase, title case
+tags: lowercase, strip whitespace, trim spaces, str.lower, str.strip, standardise case, case differences, trailing space, leading space, clean text column, normalise text, capital letters in column values, mixed case, upper and lower case, uppercase, title case, Ford ford and FORD, same word written in different cases, fix inconsistent capitalisation, values that differ only by case, make column has mixed case, brand names in different cases, category written several ways, merge case variants, remove spaces from strings, remove spaces from a column, strip spaces from text, remove whitespace from strings
 ask: Apply appropriate preprocessing steps to address this issue
+ask: The make column has Ford, ford and FORD, fix it
 plain: The first and safest fix removes **spaces** at the ends of values and makes everything the same **case**. Use the `.str` accessor, which applies a text method to every value in a column. This alone removes a large share of the irregular cardinality.
 ```python
 df = df.dropna()
@@ -80,8 +81,9 @@ sub: Irregular categories (cardinality)
 data: raw
 level: Essential
 trouble: yes
-tags: mapping dictionary, replace typos, fix misspellings, replace abbreviations, replace dict, vw to volkswagen, auto to automatic, replace values, correct spelling, map wrong to right, recode values
+tags: mapping dictionary, replace typos, fix misspellings, replace abbreviations, replace dict, vw to volkswagen, auto to automatic, replace values, correct spelling, map wrong to right, recode values, str.replace vs replace, replace vs str.replace
 ask: Apply appropriate preprocessing steps to address this issue
+ask: What is the difference between str.replace and replace?
 plain: After lowercasing, the leftover problems are typos (`diesl`), abbreviations (`auto`) and variants (`mercedes-benz`). Write a **dictionary** with the wrong spelling on the left and the right label on the right, and apply it with `replace`. `replace` on a column swaps **whole values only**, so `"man"` becomes `"manual"` but `"manual"` is left alone.
 step: 1. Standardise first (the mapping keys are lowercase)
 ```python
@@ -390,8 +392,9 @@ see: bin-cut
 topic: prep
 sub: Binning and scaling
 data: clean
-tags: min max scaling, normalise, normalize, scale to 0 and 1, MinMaxScaler, rescale, feature scaling, range 0 to 1
+tags: min max scaling, normalise, normalize, scale to 0 and 1, MinMaxScaler, rescale, feature scaling, range 0 to 1, normalise data, normalize data, normalise a column, normalisation, rescale data, feature scaling to 0 to 1
 ask: Normalise the numeric features
+ask: Normalise the data so every feature is between 0 and 1
 plain: Min-max scaling squeezes each column into the range 0 to 1: `(x - min) / (max - min)`. Use it when features are on very different scales (mileage in the tens of thousands versus year around 2020), especially before KNN.
 step: By hand
 ```python
@@ -501,8 +504,9 @@ see: time-parse, time-dt-parts, plot-hist
 topic: prep
 sub: New columns (feature engineering)
 data: cleandt
-tags: new column, derived feature, price per km, mileage per year, calculate ratio, boolean flag column, np.where, create column from condition, feature creation
+tags: new column, derived feature, price per km, mileage per year, calculate ratio, boolean flag column, np.where, create column from condition, feature creation, price per square metre, price per unit, cost per item, per capita, rate per, divide one column by another
 ask: Create a new feature
+ask: Calculate the price per square metre as a new feature
 plain: A derived column is any new column calculated from existing ones. Arithmetic works on whole columns at once, one value per row.
 ```python
 df["age"] = df["date"].dt.year - df["year"]
@@ -544,7 +548,8 @@ see: card-clean-str, str-contains
 topic: prep
 sub: Text columns
 data: clean
-tags: str.contains, filter by text, find rows containing word, search text in column, partial match, startswith, case insensitive filter, text search dataframe
+tags: str.contains, filter by text, find rows containing word, search text in column, partial match, startswith, case insensitive filter, text search dataframe, name starts with, rows where the name starts with S, str.startswith, str.endswith, begins with, ends with, starts with a letter, rows whose text contains
+ask: Select the rows where the name starts with S
 plain: `str.contains` gives True/False per row. Put it inside `df[...]` to keep the matching rows.
 ```python
 df[df["model"].str.contains("series", case=False, na=False)].head(3)

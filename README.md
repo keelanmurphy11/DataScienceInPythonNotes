@@ -12,7 +12,7 @@ Press `/`, then type what you want to do ("remove duplicates", "days between two
 
 Start with **The 8 habits** and **Quick lookup** on the home page. The **Common jobs** panel lists the usual tasks and where the code is.
 
-## What is inside (447 entries)
+## What is inside (492 entries)
 
 | Topic | What it covers |
 | --- | --- |
@@ -27,7 +27,7 @@ Start with **The 8 habits** and **Quick lookup** on the home page. The **Common 
 | Modelling and evaluation | correlation, linear regression, KNN, trees, split, accuracy, confusion matrix, CV, overfitting |
 | Text mining | CountVectorizer, TF-IDF, stop words, n-grams, similarity, text classification |
 | Data science concepts | definitions and discussion topics from the lectures |
-| Errors and warnings | about 50 error messages with the cause and the fix |
+| Errors and warnings | about 55 error messages with the cause and the fix (including duplicate labels, shapes not aligned, format codes, empty train set) |
 | Worked practice questions | full worked solutions to 9 practice sets and 2 larger worked projects |
 
 Every code example is **run when the site is built**, so the outputs and plots you see are real (pandas 3, scikit-learn 1.9). See *Version differences* in the site for older pandas.
@@ -46,7 +46,7 @@ python src/build.py --fast   # reuse cached outputs
 === group-mean-by | Mean of a column for each group
 topic: group
 sub: Group
-data: clean              # which practice data the code runs on (raw, clean, cleandt, text, orders, stocks, none)
+data: clean              # which practice data the code runs on (raw, clean, cleandt, text, orders, stocks, none, or a lecture file: world, penguins, tips, startup, names, rain, births, airline)
 level: Essential
 tags: average per group, group by and mean   # search phrases: add the ways YOU would search
 ask: Which region has the highest average sale?   # a question this answers (searchable, not displayed)
@@ -61,8 +61,9 @@ see: group-agg-named, crosstab-basic
 ````
 
 * `src/addtags.py` appends extra search phrases to existing entries (edit the `TAGS` dict, run it, rebuild).
+* `src/make_extra_data.py` creates the seeded practice files in `data/` (world data, penguins, tips, startup, rainfall, names, births, airline) that stand in for the lecture datasets: the numbers are close to the lectures' but not identical.
 * `src/gen_walkthrough.py` regenerates `content/97_walk.txt` from `practice/solutions/*.ipynb`.
 * `src/build.py` also holds the synonym list used by search (`SYN`) and the order of the sub-sections on a topic page (`SUB_ORDER`).
-* `tests/battery*.py` and `tests/battery_time.py` run a few hundred example searches in a headless browser and report where the right page ranks (`python tests/battery.py $PWD/index.html`). `tests/visual.py` takes screenshots on desktop, mobile and dark mode.
+* `tests/battery*.py` and `tests/battery_time.py` run about 900 example searches (`battery6.py` was written after the tuning and run once for an honest estimate; its misses were fixed afterwards, so its score is no longer independent) in a headless browser and report where the right page ranks (`python tests/battery.py $PWD/index.html`). `tests/visual.py` takes screenshots on desktop, mobile and dark mode.
 
 The build reports any code example that fails and any broken cross-link (both should be 0).

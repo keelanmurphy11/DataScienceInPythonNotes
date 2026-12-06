@@ -170,7 +170,8 @@ data: none
 level: Essential
 trouble: yes
 err: FileNotFoundError: [Errno 2] No such file or directory: 'cars.tsv'; FileNotFoundError: [Errno 2] No such file or directory; No such file or directory; File b'cars.tsv' does not exist
-tags: filenotfounderror, no such file or directory, file not found, cannot find file, read_csv fails, file path wrong, file in wrong folder, file name misspelt, hidden extension, working directory, open file error
+tags: filenotfounderror, no such file or directory, file not found, cannot find file, read_csv fails, file path wrong, file in wrong folder, file name misspelt, hidden extension, working directory, open file error, file will not open, cannot open file, file not opening
+ask: My file will not open
 plain: Python looked in the **working directory** and the file is not there (or the name/extension differs). Steps: `import os; os.getcwd()` shows where Python is looking; `os.listdir(".")` lists what it sees; move the file next to the notebook or give the full path; check the name **and extension** exactly (`cars.tsv` vs `cars.tsv.txt`, capitals, spaces).
 ```python raises
 pd.read_csv("cars_typo.tsv", sep="\t")
