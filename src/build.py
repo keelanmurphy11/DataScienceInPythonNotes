@@ -22,6 +22,8 @@ from pygments.formatters import HtmlFormatter
 
 # ---------------------------------------------------------------- topics
 SUB_ORDER = {
+    "fullsol": ["Car sales task: all parts", "Counting", "Clean and prepare", "Groups and tables", "Plots", "Dates and time series",
+                "Models", "Text", "Python and file formats"],
     "time": ["Start here", "Dates basics", "Formats and parsing", "Date parts and arithmetic", "Time zones and calendars",
              "Selecting by date", "Grouping by time", "Resampling", "Rolling and changes", "Reading time series",
              "Analysis with dates", "Stationarity and exploring", "Prediction with dates", "Plotting time series", "Use cases"],
@@ -51,6 +53,7 @@ def-workflow def-four-vs def-abt def-feature-types def-supervised def-correlatio
 
 TOPICS = [
     ("start", "Basics and quick lookup", "Habits that prevent most mistakes, the setup cell, version differences, a quick lookup by task and an index of every topic."),
+    ("fullsol", "Full solutions", "Complete, explained answers to whole questions: every part of the car-sales task, plus counting, grouping, cleaning, plotting, time series, modelling, text and Python questions. Search Full solution, or Full solution: count."),
     ("py", "Python basics", "Variables, strings, lists, dictionaries, loops, functions and files. Lecture 1."),
     ("load", "Load, save and file formats", "CSV and TSV, JSON, XML, pickle, downloading files. Lecture 3."),
     ("look", "Look at, select and filter data", "Inspect a DataFrame, pick columns and rows, filter, sort, add columns, summary statistics. Lectures 5 and 6."),
@@ -209,6 +212,7 @@ def strip_md(s):
 # ---------------------------------------------------------------- code execution
 FIXTURE_FILES = {
     "cars.tsv": "cars_practice.tsv",
+    "cars_sample.tsv": "cars_sample.tsv",
     "cars_clean.tsv": "cars_clean.tsv",
     "reviews.csv": "reviews_practice.csv",
     "orders.csv": "orders_practice.csv",
@@ -226,6 +230,8 @@ FIXTURE_FILES = {
 # data: <kind> in a content file loads df from one of these files (read_csv, no parsing)
 FILE_KINDS = {"world": "world_data.csv", "penguins": "penguins.csv", "tips": "tips.csv", "startup": "startup.csv",
               "names": "names.csv", "rain": "rainfall.csv", "births": "births.csv", "airline": "airline.csv"}
+URL_MAP = {"http://mlg.ucd.ie/modules/python/sample/cars.tsv": "cars_sample.tsv",
+           "https://mlg.ucd.ie/modules/python/sample/cars.tsv": "cars_sample.tsv"}
 _mods = {}
 
 
@@ -241,6 +247,15 @@ def mods():
         pd.set_option("display.max_rows", 20)
         pd.set_option("display.max_colwidth", 60)
         plt.rcParams.update({"figure.figsize": (6.2, 3.5), "figure.dpi": 80, "axes.grid": False, "font.size": 9})
+        # the course data lives at a web address that cannot be reached when the site is built: code that reads it
+        # runs on the stand-in copy with the same columns (see src/make_sample_cars.py)
+        orig = pd.read_csv
+
+        def read_csv(path=None, *a, **k):
+            if isinstance(path, str) and path in URL_MAP:
+                path = URL_MAP[path]
+            return orig(path, *a, **k)
+        pd.read_csv = read_csv
         _mods.update(pd=pd, np=np, plt=plt)
     return _mods
 
@@ -345,7 +360,7 @@ def run_block(code, ns, opts):
 import atexit
 CHAINS = {}   # chain id -> dict(ns=..., work=Path): entries of one chain share a namespace and a working folder
 atexit.register(lambda: [shutil.rmtree(c['work'], ignore_errors=True) for c in CHAINS.values()])
-ALL_DATA = ["cars_clean.tsv", "cars_practice.tsv", "orders_practice.csv", "reviews_practice.csv", "stock_alpha.csv", "stock_beta.csv",
+ALL_DATA = ["cars_sample.tsv", "cars_clean.tsv", "cars_practice.tsv", "orders_practice.csv", "reviews_practice.csv", "stock_alpha.csv", "stock_beta.csv",
             "world_data.csv", "penguins.csv", "tips.csv", "startup.csv", "names.csv", "rainfall.csv", "births.csv", "airline.csv"]
 
 

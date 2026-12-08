@@ -147,7 +147,7 @@
     return best.slice(0, 4);
   }
 
-  function search(query) {
+  function searchCore(query, fsMode) {
     var raw = query.trim();
     if (!raw) return { list: [], terms: [], fuzzyNote: [] };
     var seen = {}, terms = [];
@@ -194,7 +194,7 @@
       });
       for (var i in best) { scores[i] = (scores[i] || 0) + best[i]; matched[i] = (matched[i] || 0) + tw[ti]; }
     });
-    var qn = Math.max(tw.reduce(function (a, b) { return a + b; }, 0), 1), qt = " " + toks(raw).join(" ") + " ", wantSet = /\b(set|sets|exercise|project|practice|walkthrough|walk|task|session)\b/i.test(raw), lq = raw.toLowerCase().replace(/[^a-z0-9_ ]+/g, " ").replace(/\s+/g, " ").trim();
+    var qn = Math.max(tw.reduce(function (a, b) { return a + b; }, 0), 1), qt = " " + toks(raw).join(" ") + " ", wantSet = fsMode || /\b(set|sets|exercise|project|practice|walkthrough|walk|task|session|mock|exam|solution|solutions)\b/i.test(raw), lq = raw.toLowerCase().replace(/[^a-z0-9_ ]+/g, " ").replace(/\s+/g, " ").trim();
     var errCls = (raw.match(/[A-Za-z]+(?:Error|Warning|Exception)/g) || []).map(function (x) { return x.toLowerCase(); });
     var errIntent = errCls.length > 0 || /error|warn|exception|traceback|fail|wrong|not work|\bnot\b|n't|not found|not defined|not exist|doesn|does not|do not|did not|isn't|isnt|won't|wont|can't|cant|cannot|unexpected|invalid|why|fix|mismatch|no attribute|has no|bug|broken|crash|stuck|problem|issue|mistake|missing 1|argument|unhashable|disappear/i.test(raw);
     var list = [];
@@ -221,7 +221,7 @@
       }
       if (AGG[e.id] && qn >= 2 && !/sample|whole|everything|all the|map|coverage|overview|recipe|paper|template/i.test(raw)) s *= 0.72;   /* overview pages should not beat the one specific recipe */
       if (e.id.indexOf("which-") === 0 && qn >= 2) s *= 0.86;   /* the "which one do I need?" guides are broad: specific recipes win near-ties */
-      if (e.kind === "walkthrough" && !wantSet) s *= 0.55;   /* worked practice solutions rank below the recipes unless asked for */
+      if ((e.kind === "walkthrough" || e.kind === "fullsol") && !wantSet) s *= 0.35;   /* worked practice solutions rank below the recipes unless asked for */
       if (e.pr) s *= 1.15;                                    /* the most commonly needed recipes win near-ties */
       if (e.tp === "err" && !errIntent) s *= 0.8;             /* error pages only lead when the query sounds like a problem */
       if (e.id === lq.replace(/ /g, "-")) s += 60;
@@ -229,6 +229,30 @@
     }
     list.sort(function (a, b) { return b.s - a.s || a.e.i - b.e.i; });
     return { list: list, terms: terms, fuzzyNote: fuzzyNote, raw: raw };
+  }
+  /* "full solution" lists every model answer; "full solution: count" keeps the ones about counting */
+  var FS_RE = /\b(?:full|complete|worked)\s+solutions?\b|\bmodel\s+answers?\b/i;
+  function isFS(e) { return e.kind === "fullsol" || /^full solution/i.test(e.t); }
+  var FS_CHIPS = ["car sales", "count", "missing values", "group", "clean", "plot", "time series", "regression", "classification", "text", "json", "function"];
+  function search(query) {
+    var raw = query.trim(), m = raw.match(FS_RE);
+    if (!m) return searchCore(query);
+    var rest = (raw.slice(0, m.index) + " " + raw.slice(m.index + m[0].length)).replace(/[:;,|\/\u2013\u2014-]+/g, " ").replace(/\s+/g, " ").trim();
+    var all = E.filter(isFS), res, fl = [];
+    function everything(miss) {
+      return { list: all.map(function (e, k) { return { e: e, s: 1000 - k, m: 1, cov: 1 }; }), terms: [], fuzzyNote: [], raw: raw, fs: { all: true, n: all.length, miss: miss || "" } };
+    }
+    if (!rest || !toks(rest).length) return everything();
+    res = searchCore(rest, true);
+    fl = res.list.filter(function (r) { return isFS(r.e); });
+    if (!fl.length) return everything(rest);
+    var rt = toks(rest);
+    fl.forEach(function (r) { var st = toks(r.e.sub || ""); if (rt.length && rt.every(function (t) { return st.indexOf(t) >= 0; })) r.s *= 2.2; });   /* "text" -> the Text mining group first */
+    fl.sort(function (x, y) { return y.s - x.s || x.e.i - y.e.i; });
+    var top = fl[0].s;
+    res.list = fl.filter(function (r) { return r.s >= top * 0.45; });
+    res.raw = raw; res.fs = { all: false, n: all.length, rest: rest };
+    return res;
   }
   function whyMatched(e, terms, raw) {
     var best = null, bs = 0;
@@ -290,6 +314,7 @@
       '<section class="two"><div class="panel"><span class="lab">Common jobs &rarr; where to look</span><ul class="linklist">' + jobs + "</ul></div>" +
       '<div class="panel"><span class="lab">New to this? Read these first</span><ul class="linklist">' + newbie + "</ul></div></section>" +
       (which ? '<h2>Not sure what it is called?</h2><div class="panel"><p style="margin:0 0 8px">Pick the job and the guide compares the options with real examples:</p><div class="chips" style="margin:0">' + which + "</div></div>" : "") +
+      '<h2>Full solutions</h2><div class="panel"><p style="margin:0 0 8px">Complete worked answers (question, plan, code, real output and the sentence to write). Click one to filter, or search <b>full solution</b>:</p><div class="chips" style="margin:0"><a class="chip" href="#/s/' + encodeURIComponent("full solution") + '" data-q="full solution">full solution (all)</a>' + FS_CHIPS.map(function (c) { return '<a class="chip" href="#/s/' + encodeURIComponent("full solution: " + c) + '" data-q="full solution: ' + esc(c) + '">' + esc(c) + "</a>"; }).join("") + "</div></div>" +
       '<h2>Got an error message?</h2><div class="panel"><p style="margin:0 0 8px">Paste the last line of the error into the search box, or click one:</p><div class="chips" style="margin:0">' + errs + "</div></div>" +
       '<h2>Browse by topic</h2><div class="grid">' + tcards + "</div>" +
       (trouble.length ? '<h2>Your trouble spots</h2><p class="lead" style="margin-top:-.4em">Mistakes that came up while practising. Worth reading once more.</p><ul class="rowlist">' +
@@ -299,11 +324,11 @@
     window.scrollTo(0, 0);
   }
 
-  function card(r, idx, terms, raw) {
+  function card(r, idx, terms, raw, noBest) {
     var e = r.e, why = idx < 30 ? whyMatched(e, terms, raw) : "";
     var words = (raw || "").split(/\s+/).filter(function (w) { return w.length > 2 && !STOP[w.toLowerCase()]; });
     return '<article class="card' + (idx === 0 ? " sel" : "") + '" data-i="' + idx + '" data-id="' + e.id + '">' +
-      '<div class="meta">' + (idx === 0 ? '<span class="badge best">Best match</span>' : "") + "<span>" + esc(subLabel(e)) + "</span>" + badges(e) + "</div>" +
+      '<div class="meta">' + (idx === 0 && !noBest ? '<span class="badge best">Best match</span>' : "") + "<span>" + esc(subLabel(e)) + "</span>" + badges(e) + "</div>" +
       '<h3><a href="#/e/' + e.id + '">' + hl(e.t, words) + "</a></h3>" +
       '<p class="sum">' + hl(summary(e), words) + "</p>" + kwLine(e, 7, words) +
       (e.snip || "") +
@@ -323,20 +348,31 @@
     var res = search(query);
     lastQuery = query;
     document.title = query + " | Data Science Notes";
-    var list = res.list, cut = showAll ? 40 : 10;
+    var list = res.list, cut = res.fs ? list.length : (showAll ? 40 : 10);
     shownResults = list.slice(0, cut);
     selIdx = 0;
-    var head = '<div class="rhead"><h1 style="font-size:1.25rem;margin:0">' + (list.length ? "Results for &ldquo;" + esc(query) + "&rdquo;" : "No results for &ldquo;" + esc(query) + "&rdquo;") + '</h1><span class="count">' + list.length + " found</span></div>";
+    var head = '<div class="rhead"><h1 style="font-size:1.25rem;margin:0">' + (list.length ? (res.fs && res.fs.all ? "Full solutions" : "Results for &ldquo;" + esc(query) + "&rdquo;") : "No results for &ldquo;" + esc(query) + "&rdquo;") + '</h1><span class="count">' + list.length + " found</span></div>";
     var dym = res.fuzzyNote.length ? '<p class="dym">Including close spellings: ' + res.fuzzyNote.map(function (p) { return "<b>" + esc(p[0]) + "</b> &rarr; " + esc(p[1]); }).join(", ") + "</p>" : "";
     if (!list.length) {
       setView(head + '<div class="empty"><p>Nothing matched. Try fewer or simpler words, a function name (<code>groupby</code>), or the error type (<code>KeyError</code>).</p><div class="chips" style="justify-content:center">' +
         (H.tryit || []).slice(0, 6).map(function (s) { return '<a class="chip" href="#/s/' + encodeURIComponent(s) + '" data-q="' + esc(s) + '">' + esc(s) + "</a>"; }).join("") + "</div></div>");
       return;
     }
-    var rel = relatedSearches(list, query);
+    var rel = res.fs ? FS_CHIPS.map(function (c) { return "full solution: " + c; }) : relatedSearches(list, query);
     var relHtml = rel.length ? '<div class="related"><span class="lab">Related searches</span>' + rel.map(function (x) { return '<a class="chip small" href="#/s/' + encodeURIComponent(x) + '" data-q="' + esc(x) + '">' + esc(x) + "</a>"; }).join("") + "</div>" : "";
     var more = list.length > cut ? '<p style="text-align:center"><button class="btn" id="moreBtn" type="button">Show more results (' + Math.min(list.length, 40) + " of " + list.length + ")</button></p>" : "";
-    setView(head + dym + relHtml + shownResults.map(function (r, i) { return card(r, i, res.terms, query); }).join("") + more);
+    var fsNote = "";
+    if (res.fs) {
+      fsNote = '<p class="dym">' + (res.fs.all
+        ? (res.fs.miss ? "No full solution mentions <b>" + esc(res.fs.miss) + "</b>, so all " + res.fs.n + " full solutions are listed." : "All " + res.fs.n + " full solutions, with the question, a plan, the code and its real output, and the sentence to write in the Markdown cell. Add a word to narrow them, for example <b>full solution: count</b>.")
+        : "Full solutions about <b>" + esc(res.fs.rest) + "</b> (" + list.length + " of " + res.fs.n + "). Type <b>full solution</b> on its own to list them all.") + "</p>";
+    }
+    var cardsHtml = "", lastSub = null;
+    shownResults.forEach(function (r, i) {
+      if (res.fs && res.fs.all && r.e.sub !== lastSub) { lastSub = r.e.sub; cardsHtml += '<div class="sublabel">' + esc(r.e.sub || topicBy[r.e.tp].name) + "</div>"; }
+      cardsHtml += card(r, i, res.terms, query, res.fs && res.fs.all);
+    });
+    setView(head + fsNote + dym + relHtml + cardsHtml + more);
     var mb = $("#moreBtn"); if (mb) mb.addEventListener("click", function () { showAll = true; viewSearch(query); });
   }
 

@@ -189,7 +189,7 @@ def mock_notebook(name):
             items.append(("step", label))
             items.append(("code", code, "python"))
         md_text = re.sub(r"\s+", " ", t["md"]).strip()
-        add(f"walk-proj-{letter.lower()}-task{t['n']}", f"Project {letter}, Task {t['n']}: {t['title']} (full solution)", set_no, title, chain,
+        add(f"walk-proj-{letter.lower()}-task{t['n']}", f"Full solution: Project {letter}, Task {t['n']}: {t['title']}", set_no, title, chain,
             f"project {letter}, worked project {letter}, task {t['n']}, practice set {set_no}, walkthrough, full solution, model answer, "
             + ("car sales project, cars.tsv" if letter == "A" else "food delivery orders, orders dataset"),
             plain=f"**Task {t['n']}: {t['title']}.** The question, then a complete worked solution you can adapt.\n{q}",

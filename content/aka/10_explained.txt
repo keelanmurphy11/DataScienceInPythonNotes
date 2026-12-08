@@ -1,0 +1,3 @@
+# plain-language ways to look these up (see content/aka/README in the build)
+crosstab-normalize-explained: percentage of each row in a crosstab; what does normalize index mean; make crosstab show percentages; rows add up to 100 percent; share within each model; proportion of each category within a group; normalize rows or columns; crosstab as proportions; row percentages; column percentages
+unstack-explained: what does unstack do; groupby result with two levels; turn groupby into a table; make rows into columns; one column per category after groupby; group by two things and make a grid; multiindex to table; undo unstack; stack and unstack; wide to long and long to wide; reshape groupby output

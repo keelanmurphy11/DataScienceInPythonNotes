@@ -838,7 +838,7 @@ import matplotlib.pyplot as plt
 ```
 see: start-quick-lookup
 
-=== walk-proj-a-task1 | Project A, Task 1: Data Preparation (full solution)
+=== walk-proj-a-task1 | Full solution: Project A, Task 1: Data Preparation
 topic: worked
 sub: Practice Set 5: Worked project A: car sales
 data: none
@@ -889,7 +889,7 @@ summary
 ```
 see: start-quick-lookup
 
-=== walk-proj-a-task2 | Project A, Task 2: Feature Exploration (full solution)
+=== walk-proj-a-task2 | Full solution: Project A, Task 2: Feature Exploration
 topic: worked
 sub: Practice Set 5: Worked project A: car sales
 data: none
@@ -931,7 +931,7 @@ print(df["age"].describe().round(1))
 ```
 see: start-quick-lookup
 
-=== walk-proj-a-task3 | Project A, Task 3: Time Series Analysis (full solution)
+=== walk-proj-a-task3 | Full solution: Project A, Task 3: Time Series Analysis
 topic: worked
 sub: Practice Set 5: Worked project A: car sales
 data: none
@@ -1409,7 +1409,7 @@ from sklearn.metrics import accuracy_score, confusion_matrix, classification_rep
 ```
 see: start-quick-lookup
 
-=== walk-proj-b-task1 | Project B, Task 1: Data Preparation (full solution)
+=== walk-proj-b-task1 | Full solution: Project B, Task 1: Data Preparation
 topic: worked
 sub: Practice Set 8: Worked project B: food delivery orders
 data: none
@@ -1466,7 +1466,7 @@ print("late label consistent with delivery_minutes > 36:", ((orders["late"] == "
 ```
 see: start-quick-lookup
 
-=== walk-proj-b-task2 | Project B, Task 2: Feature Exploration (full solution)
+=== walk-proj-b-task2 | Full solution: Project B, Task 2: Feature Exploration
 topic: worked
 sub: Practice Set 8: Worked project B: food delivery orders
 data: none
@@ -1506,7 +1506,7 @@ print(late_rate.round(1))
 ```
 see: start-quick-lookup
 
-=== walk-proj-b-task3 | Project B, Task 3: Classification (full solution)
+=== walk-proj-b-task3 | Full solution: Project B, Task 3: Classification
 topic: worked
 sub: Practice Set 8: Worked project B: food delivery orders
 data: none

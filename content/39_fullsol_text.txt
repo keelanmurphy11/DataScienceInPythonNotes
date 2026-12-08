@@ -1,0 +1,164 @@
+=== fs-text-frequent-words | Full solution: the most frequent words in a collection of documents (overall and for each class)
+topic: fullsol
+sub: Text mining
+data: text
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, most frequent words, word counts, countvectorizer, document term matrix, stop words, top words per class, positive versus negative words, bar chart of words, vocabulary size, how many documents contain a word, frequent is not informative, text mining, text, words, documents
+ask: Find the most frequent words in the reviews; What are the top words in positive and negative reviews; How many terms are in the vocabulary; Plot the top words
+plain: **Question.** Find and show the most frequent words in a set of reviews, then the most frequent words in positive and in negative reviews.
+plain: **Plan.** (1) `CountVectorizer(stop_words="english")` turns the text into a document-term matrix (one row per review, one column per word), (2) add up each column (`sum(axis=0)`) to get total counts per word, (3) put the counts in a Series with the words as the index, sort and plot, (4) repeat for each class using a boolean row filter.
+```python
+from sklearn.feature_extraction.text import CountVectorizer
+
+vec = CountVectorizer(stop_words="english")
+X = vec.fit_transform(df["text"])                    # sparse matrix: reviews x words
+print("matrix:", X.shape, "-> ", X.shape[0], "reviews and", X.shape[1], "different words")
+words = vec.get_feature_names_out()
+totals = pd.Series(np.asarray(X.sum(axis=0)).ravel(), index=words).sort_values(ascending=False)
+print(totals.head(10))
+```
+step: Plot the top words
+```python
+ax = totals.head(10).sort_values().plot(kind="barh", title="Ten most frequent words", xlabel="Number of occurrences")
+plt.tight_layout()
+```
+step: Top words in each class (select the rows of one class, then add up the columns)
+```python
+for label in ["positive", "negative"]:
+    rows = (df["sentiment"] == label).to_numpy()
+    counts = pd.Series(np.asarray(X[rows].sum(axis=0)).ravel(), index=words).sort_values(ascending=False)
+    print(label, "->", counts.head(6).to_dict())
+```
+step: Words that separate the classes: the difference between the two counts
+```python
+pos = np.asarray(X[(df["sentiment"] == "positive").to_numpy()].sum(axis=0)).ravel()
+neg = np.asarray(X[(df["sentiment"] == "negative").to_numpy()].sum(axis=0)).ravel()
+diff = pd.Series(pos - neg, index=words).sort_values()
+print("most negative:", diff.head(4).index.tolist())
+print("most positive:", diff.tail(4).index.tolist())
+```
+step: In how many different reviews does a word appear (document frequency)?
+```python
+doc_freq = pd.Series(np.asarray((X > 0).sum(axis=0)).ravel(), index=words).sort_values(ascending=False)
+print(doc_freq.head(5).to_dict())
+```
+note: **What to write in the Markdown cell:** "After removing English stop words there are 54 different words. The most frequent overall are 'felt', 'turned' and 'delivery', but these appear in positive and negative reviews alike, so they say little about sentiment. The most frequent words in positive reviews include 'great', 'fantastic' and 'brilliant', and in negative reviews 'poor', 'terrible' and 'disappointing'. Comparing the counts between the classes shows the words that separate them best: 'poor', 'terrible', 'disappointing' and 'broken' point to negative reviews, 'love', 'brilliant', 'fantastic' and 'great' to positive ones."
+note: Frequent does not mean informative. Words common to every class carry no signal; **TF-IDF** down-weights them ([[text-tfidf]]) and a class-by-class comparison highlights the distinguishing words ([[text-top-words-class]]).
+note: `X.sum(axis=0)` on a sparse matrix returns a 1 by n matrix; `np.asarray(...).ravel()` turns it into a plain array that fits in a Series.
+mistake: Counting words with `df["text"].str.split()` and no cleaning -> case and punctuation split the same word into several (`Great,` and `great`).
+mistake: `vec.fit_transform(df)` -> pass the text column (`df["text"]`).
+mistake: Forgetting `stop_words="english"` -> "the", "was" and "is" top the list and tell you nothing.
+see: text-count-words, text-countvectorizer, text-stopwords, text-top-words-class, text-doc-freq, text-plot-top-words, text-tfidf
+
+=== fs-text-similarity | Full solution: find the documents most similar to a given document (TF-IDF and cosine similarity)
+topic: fullsol
+sub: Text mining
+data: text
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, document similarity, cosine similarity, tfidf, most similar review, recommend similar documents, nearest documents, similarity matrix, compare two reviews, rank documents by similarity, similar text search, text mining, text, words, documents
+ask: Find the reviews most similar to review 0; Calculate the cosine similarity between two documents; Which two reviews are the most similar
+plain: **Question.** Find the reviews most similar to a chosen review and explain how similarity is measured.
+plain: **Plan.** (1) turn the text into **TF-IDF** vectors (so common words count for less), (2) `cosine_similarity` compares the angle between the vectors: 1 = same word mix, 0 = no words in common, (3) sort the similarities, (4) **skip the document itself** (its similarity to itself is 1).
+```python
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
+
+vec = TfidfVectorizer(stop_words="english")
+X = vec.fit_transform(df["text"])
+sims = cosine_similarity(X[0], X).ravel()            # review 0 against all 500 reviews
+print("review 0:", df["text"][0])
+for i in sims.argsort()[::-1][1:4]:                  # skip position 0: the review itself
+    print(round(sims[i], 2), "|", df["text"][i])
+```
+step: Wrap the idea in a function you can reuse for any review
+```python
+def most_similar(i, n=3):
+    s = pd.Series(cosine_similarity(X[i], X).ravel(), index=df.index)
+    best = s.drop(i).sort_values(ascending=False).head(n)
+    return pd.DataFrame({"similarity": best.round(2), "text": df.loc[best.index, "text"]})
+
+most_similar(1)
+```
+step: A single pair
+```python
+print(round(cosine_similarity(X[0], X[1])[0, 0], 2))      # a 1x1 array: take [0, 0] to get the number
+```
+step: The whole similarity table and the most similar pair of different reviews
+```python
+S = cosine_similarity(X[:60])                         # 60 x 60 table (kept small)
+np.fill_diagonal(S, 0)                                # ignore each review's similarity to itself
+i, j = np.unravel_index(S.argmax(), S.shape)
+print("highest similarity between reviews", i, "and", j, ":", round(S[i, j], 2))
+print(df["text"][i], "|", df["text"][j])
+```
+note: **What to write in the Markdown cell:** "Cosine similarity compares the direction of the word vectors, not their length, so a short and a long document with the same word mix are similar. The most similar reviews to review 0 share the words 'brilliant', 'great' and 'recommend'. Two reviews can score exactly 1.0 without being identical (for example 'the website was great, good value' and 'The website is great, good value'): once capitals and stop words are ignored they contain the same words."
+note: The similarity of a document with itself is 1, so for "the most similar **other** document" exclude it (`[1:4]`, or `drop(i)`). Other documents can also score 1.0 when they contain exactly the same words once stop words and capitals are ignored (the last step shows an example).
+note: `cosine_similarity(a, b)` returns a 2D array even for two vectors, hence `[0, 0]`.
+mistake: `cosine_similarity(df["text"][0], df["text"][1])` -> it needs vectors, not text: vectorise first.
+mistake: Taking `argsort()[:3]` -> ascending order gives the **least** similar; reverse with `[::-1]`.
+mistake: Reporting the top hit when it is the document itself.
+see: text-similarity, text-cosine-hand, text-tfidf, text-tfidf-hand, text-countvectorizer
+
+=== fs-text-classify | Full solution: classify reviews as positive or negative (split, vectorise, fit, evaluate, predict new text, important words)
+topic: fullsol
+sub: Text mining
+data: text
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, text classification, sentiment classifier, naive bayes, decision tree text, knn text, tfidf, fit_transform train transform test, baseline, confusion matrix, predict the sentiment of new reviews, pipeline for text, which words matter, evaluate a text classifier, classification, classifier, text mining, text, words, documents
+ask: Build a classifier to predict the sentiment of a review and evaluate it; Predict the sentiment of a new review; Which words does the classifier use
+plain: **Question.** Build a classifier that predicts whether a review is positive or negative from its text, evaluate it, and use it on new text.
+plain: **Plan.** (1) split the **reviews** into train and test first, (2) learn the vocabulary from the **training** reviews only (`fit_transform`), then apply the same vectoriser to the test reviews with `transform`, (3) fit a classifier, (4) accuracy against the **baseline**, (5) confusion matrix, (6) predict new text, (7) look at the words the model uses.
+```python
+from sklearn.model_selection import train_test_split
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.naive_bayes import MultinomialNB
+from sklearn.metrics import accuracy_score, confusion_matrix
+
+docs_train, docs_test, y_train, y_test = train_test_split(
+    df["text"], df["sentiment"], test_size=0.3, random_state=42, stratify=df["sentiment"])
+
+vec = TfidfVectorizer(stop_words="english")
+X_train = vec.fit_transform(docs_train)              # vocabulary learned from TRAIN only
+X_test = vec.transform(docs_test)                    # same columns for the test reviews
+print("baseline (most common class):", round(y_train.value_counts(normalize=True).max(), 3))
+```
+step: Fit and evaluate (Naive Bayes is quick and works well for text)
+```python
+clf = MultinomialNB().fit(X_train, y_train)
+pred = clf.predict(X_test)
+print("accuracy:", round(accuracy_score(y_test, pred), 3))
+print(clf.classes_)
+print(confusion_matrix(y_test, pred, labels=clf.classes_))
+```
+step: Try a decision tree and KNN on the same matrices
+```python
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.neighbors import KNeighborsClassifier
+for name, model in [("decision tree", DecisionTreeClassifier(random_state=0)), ("KNN (k=5)", KNeighborsClassifier(n_neighbors=5))]:
+    model.fit(X_train, y_train)
+    print(name, round(model.score(X_test, y_test), 3))
+```
+step: Predict the sentiment of new reviews (transform only: never fit on new text)
+```python
+new_reviews = ["the delivery was fantastic, would recommend", "poor quality and the item arrived broken"]
+print(clf.predict(vec.transform(new_reviews)))
+print(clf.classes_)                                                    # the columns of predict_proba follow this order
+print(clf.predict_proba(vec.transform(new_reviews)).round(2))
+```
+step: Which words does the model rely on? (the words with the largest weight difference between the classes)
+```python
+logp = pd.Series(clf.feature_log_prob_[1] - clf.feature_log_prob_[0], index=vec.get_feature_names_out()).sort_values()
+print("point to negative:", logp.head(4).index.tolist())
+print("point to positive:", logp.tail(4).index.tolist())
+```
+note: **What to write in the Markdown cell:** "The classifier labels all of the unseen test reviews correctly (accuracy 1.0, against a baseline of 54% from always predicting positive); the decision tree is also perfect and KNN gets 97%. The task is easy because the practice reviews use a small vocabulary where words such as 'brilliant' or 'terrible' signal the class directly; real reviews are messier (sarcasm, negation, mixed opinions) and would score lower. The words with the biggest difference in weight are the ones a reader would expect."
+note: Fit the vectoriser on training text only. If you fit it on all the text, the test reviews influence the vocabulary and weights (leakage), and a fresh review gets columns that do not match ([[text-fit-vs-transform]]).
+note: With a very high score, ask why: a small vocabulary and obvious sentiment words make this easy, so say so and mention what real data would add.
+note: A `Pipeline(TfidfVectorizer, classifier)` bundles the two steps so that `fit` and `predict` accept raw text ([[text-classify-pipeline]]).
+mistake: `vec.fit_transform(docs_test)` -> `transform` only for test and new documents.
+mistake: `clf.predict(["a new review"])` -> predict needs the vectorised text: `clf.predict(vec.transform([...]))`.
+mistake: Quoting the accuracy without the baseline for comparison.
+see: text-classify, text-classify-pipeline, text-classify-new, text-tree-words, text-fit-vs-transform, model-confusion, model-baseline, fs-text-frequent-words

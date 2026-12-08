@@ -1,0 +1,51 @@
+fs-car-1a: load the cars file; download the tsv file; read a file from a web link; load tab separated data; first step of the car task; load and look at the cars data
+fs-car-1b: how many rows have missing values; percent of rows with gaps; remove rows with missing values; drop empty rows and report; missing data step of the car task
+fs-car-1c: inconsistent categories; abbreviations in a column; fix Auto and Automatic; fix D P E fuel types; count unique values before and after; clean the transmission and fuel columns; categorical columns with too many values
+fs-car-2a: bar chart of total sales per region; sum by region and plot; which region sold the most in euros; plot totals by category
+fs-car-2b: is the model related to the gearbox; model against transmission; crosstab and stacked bar of two categories; percent of each transmission within each model; top 10 models only
+fs-car-2c: how old was the car when sold; age of car from date and year; new column for age; plot ages of the cars; discuss the age pattern
+fs-car-3a: keep only two regions; filter Leinster and Munster; percent of rows kept; sales from each region after filtering
+fs-car-3b: sales per month for each fuel type; three lines on one chart; monthly counts by category; time series per fuel type
+fs-car-3c: smooth the monthly lines; 3 month moving average for each fuel type; rolling average chart of three series; describe the pattern over time
+fs-car-all: the whole car sales task; every part in order; complete notebook answer; all three tasks together; copy and paste the whole solution
+fs-count-categories: how many of each type; number of cars per region; counts and percentages in one table; frequency of each category; plot how many in each group
+fs-count-conditions: how many rows match; count cars under a mileage; count with two conditions; how many are automatic and low mileage; percentage that meet a rule; and or not in filters
+fs-count-missing: how many blanks in each column; percentage of empty cells; number of rows with gaps; missing values table and chart; which columns have missing data
+fs-count-unique: how many different values in each column; list the categories; number of distinct values; which column has too many categories
+fs-count-per-month: sales per month; busiest month; quietest month; monthly counts chart; which month sold the most
+fs-count-two-categories: how many of each combination; counts for region and fuel type; table of two categories with totals; most common combination; grouped bar chart of counts
+fs-count-duplicates: how many repeated rows; find duplicate records; remove copies and report; duplicate ids; drop repeated rows
+fs-total-by-category: one table of count total and average per group; sales per region summary; share of total for each group; sum mean and count by category; named aggregation table
+fs-highest-average: which group has the highest average; which fuel type costs the most on average; most expensive category; top 5 by average; biggest and smallest mean
+fs-top-n-share: most popular models; top 10 and their share of sales; keep only the most frequent categories; cumulative percentage of sales
+fs-share-within-group: percent of automatic cars in each region; share of a category inside each group; proportion within each group; which region has the highest percentage
+fs-numeric-by-group: does price go down with age; average price by age of car; mileage bands and price; trend of a number across groups; put numbers into bins and compare
+fs-merge-tables: how to merge two dataframes; join two tables on a column; add columns from another table; stack two dataframes; rows with no match; vlookup in pandas
+fs-clean-categories: same label spelled different ways; fix typos in category columns; Ford ford FORD; lower case and strip then map; count unique values before and after cleaning; too many categories
+fs-clean-missing-fill: fill blanks with the average; replace missing values; drop or fill; fill with median; fill missing text with most common value
+fs-clean-types: numbers stored as text; dates stored as text; convert yes and no to true and false; check the data types and fix them; impossible values; question marks in a number column
+fs-clean-outliers: find extreme values; very high mileage; iqr fences; cap extreme values; remove outliers or keep them; box plot of outliers
+fs-new-features: make a new column; age of car column; flag column for high mileage; create age bands; calculate a rate per year; derive a feature
+fs-prepare-model-data: get data ready for machine learning; dummy variables and scaling; scale after splitting; one hot encode then split; X and y for a model
+fs-save-clean: write the cleaned data to a file; save dataframe as tsv; export to csv without the index; reload and check the saved file
+fs-plot-distribution: describe a numeric column; histogram and box plot; is the data skewed; shape and spread of the prices; mean versus median
+fs-plot-relationship: is there a relationship between two numbers; scatter plot and correlation; mileage against price; draw a trend line; correlation coefficient
+fs-plot-compare-groups: compare a number between groups; box plot for each category; do hybrids cost more; spread within each group
+fs-plot-share-pie-subplots: pie chart with percentages; two charts side by side; what does autopct mean; subplots figure and axes; share of each category
+fs-time-monthly-total: monthly revenue; total money per month; resample sum; sales count and total in one figure; highest revenue month
+fs-time-category-share: monthly lines for each region; sales per month by category; share of each month by region; stacked bars of shares over time
+fs-time-growth: change from last month; percent growth month on month; running total; biggest increase and decrease; cumulative sales
+fs-time-weekday-seasonal: which day of the week is busiest; weekday pattern; busiest month; weekend share; seasonal pattern
+fs-time-compare-periods: first half against second half; before and after a date; last quarter only; compare two periods; sales in a date range
+fs-time-stocks: stock price data; daily returns; moving average of prices; compare two stocks; which stock is more volatile; day month year dates
+fs-time-trend-seasonality: trend and seasonal pattern; airline passengers; 12 month moving average; yearly totals and growth; average by month of year
+fs-model-regression: predict the price of a car; linear regression model for sale amount; how good is the model; predict a new car; train test split regression; r squared and mae
+fs-model-classify-knn: classify the species; knn classifier; why scale for knn; accuracy and confusion matrix; predict the class of a new case; baseline accuracy
+fs-model-choose-k-tree: choose k for knn; choose the depth of the tree; cross validation to tune; compare knn and a decision tree; which features matter
+fs-text-frequent-words: most common words in the reviews; top words per class; vocabulary size; plot the top words; word counts countvectorizer
+fs-text-similarity: most similar reviews; cosine similarity of documents; find similar documents; similarity between two reviews
+fs-text-classify: classify reviews positive or negative; sentiment classifier; train and test a text classifier; predict the sentiment of new text; which words does the classifier use
+fs-py-functions: write a function; function with default argument; function that returns several values; apply a function to a column; python essentials practice
+fs-py-json-xml: parse json and xml; json to dataframe; xml to dataframe; extract values from nested json; write json to a file
+fs-py-file-lines: read and write a text file; count words in a file; strip newline from lines; dictionary of word counts; write a report to a file
+fs-py-clean-function: function to clean a column; def clean_column; reuse a cleaning function; report unique values before and after

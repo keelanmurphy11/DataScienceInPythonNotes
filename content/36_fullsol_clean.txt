@@ -1,0 +1,340 @@
+=== fs-clean-categories | Full solution: clean messy category columns (case, spaces, typos, abbreviations) and report unique values before and after
+topic: fullsol
+sub: Clean and prepare
+data: raw
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, clean categorical columns, irregular cardinality, fix typos and spelling variants, str.strip str.lower, replace with a mapping dictionary, number of unique values before and after cleaning, inconsistent case, trailing spaces, misspelled categories, standardise labels, clean, cleaning, data preparation, prepare data
+ask: Examine the extent to which there are features with irregular cardinality and clean them; Report the number of unique values before and after cleaning; Fix inconsistent category labels
+plain: **Question.** Several category columns contain the same label written in different ways (case, spaces, typos, abbreviations). Clean them and report the number of unique values **before and after** for each affected column.
+plain: **Plan.** (1) take the **before** counts first, (2) `.str.strip().str.lower()` removes case and space differences in one go, (3) print what is left and decide which spellings are typos or abbreviations, (4) map them to the right label with `replace`, (5) take the **after** counts and **check** against what you expect (for example 4 regions).
+```python
+df = df.dropna()                                              # rows with gaps removed first (see the missing values solutions)
+cols = ["make", "model", "transmission", "fuel_type", "region"]
+before = df[cols].nunique()
+print(before)
+```
+step: 1. Strip spaces and lower-case: this alone merges all the case and space variants
+```python
+for c in cols:
+    df[c] = df[c].str.strip().str.lower()
+print(df[cols].nunique())
+```
+step: 2. What is left? Print the distinct values and look for spelling variants and abbreviations
+```python
+for c in ["transmission", "fuel_type", "region", "make"]:
+    print(c, sorted(df[c].unique()))
+```
+step: 3. Map every remaining variant to one label (only values you have seen above)
+```python
+mapping = {
+    "transmission": {"auto": "automatic", "man": "manual", "semi automatic": "semi-automatic", "semi-auto": "semi-automatic"},
+    "fuel_type": {"diesl": "diesel", "hybird": "hybrid"},
+    "region": {"lenster": "leinster", "munstar": "munster", "connaught": "connacht"},
+    "make": {"hundai": "hyundai", "peugot": "peugeot", "vw": "volkswagen", "volkswagon": "volkswagen",
+             "mercedes": "mercedes-benz", "mercedes benz": "mercedes-benz"},
+    "model": {"3-series": "3 series", "c class": "c-class", "quashqai": "qashqai"},
+}
+for c, m in mapping.items():
+    df[c] = df[c].replace(m)
+```
+step: 4. Before and after in one table, and a check against what you expect
+```python
+after = df[cols].nunique()
+report = pd.DataFrame({"before": before, "after": after})
+print(report)
+print(df["region"].value_counts())                          # 4 regions
+print(df["transmission"].value_counts())                    # 3 transmissions
+```
+note: **What to write in the Markdown cell:** "The category columns had far more distinct values than there are real categories (for example 16 transmission values for 3 types) because of different capitalisation, extra spaces, misspellings and abbreviations. I removed spaces, lower-cased everything, and mapped the remaining variants (auto, man, semi-auto, typos) to one label. The table shows the number of unique values before and after: transmission 3, fuel_type 3, region 4, make 12, model 23."
+note: Look first, map second: only put values in the dictionary that you saw in `unique()`. A mapping written from memory silently misses variants. The check at the end (the counts you expect) catches that.
+note: `replace` on a Series only swaps **whole values**: `"man"` does not touch `"manual"`. After `.str.lower()` every key in the dictionary must be lower case.
+note: Lower case is fine for analysis. For nice labels, map to the proper names at the end (`"bmw"` -> `"BMW"`): `.str.title()` would turn `bmw` into `Bmw`, so use a dictionary for those.
+mistake: `df["make"].lower()` -> `df["make"].str.lower()` (string methods live under `.str`).
+mistake: `df["make"].str.lower()` on its own line -> assign it back: `df["make"] = df["make"].str.lower()`.
+mistake: Counting after cleaning only -> take `before = df[cols].nunique()` first.
+mistake: Mapping `"Auto"` when the data has already been lower-cased -> keys must match the case of the data: `"auto"`.
+see: card-what, card-find, card-clean-str, card-mapping, card-before-after, fs-car-1c, fs-count-unique, fs-py-clean-function
+
+=== fs-clean-missing-fill | Full solution: handle missing values by filling them (mean, median, most common) and compare with dropping
+topic: fullsol
+sub: Clean and prepare
+data: raw
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, fill missing values, fillna mean median mode, impute missing numbers, replace missing with the average, fill missing categories with the most common value, group median fill, compare dropping and filling, effect of imputation on mean and std, missing values strategy, clean, cleaning, data preparation, prepare data
+ask: Replace the missing values with the mean or median and compare with dropping the rows; How do I fill missing values in a numeric column; Which is better, drop or fill
+plain: **Question.** Deal with missing values by **filling** them, compare that with **dropping** the rows, and say what changed.
+plain: **Plan.** (1) count the gaps per column, (2) fill a **numeric** column with its median or mean (`fillna` on the **column**, not the whole table), (3) fill a **category** column with the most common value (`mode()[0]`) or a label like "unknown", (4) a smarter fill: the median of similar rows (`groupby(...).transform("median")`), (5) compare count, mean and spread before and after, (6) convert back to whole numbers.
+```python
+num = ["year", "mileage", "sale_amount"]
+print(df[num].isna().sum())
+```
+step: Fill with the median (robust to a few huge values) or the mean
+```python
+med = df["mileage"].fillna(df["mileage"].median())
+mean = df["mileage"].fillna(df["mileage"].mean())
+print(med.isna().sum(), mean.isna().sum())
+```
+step: Compare what each choice does to the numbers
+```python
+compare = pd.DataFrame({
+    "original (gaps ignored)": df["mileage"].describe(),
+    "filled with median": med.describe(),
+    "filled with mean": mean.describe(),
+    "rows dropped": df.dropna(subset=["mileage"])["mileage"].describe(),
+}).round(0)
+print(compare)
+```
+step: A smarter fill: the median of cars of the same year (fall back to the overall median if the year is missing too)
+```python
+by_year = df.groupby("year")["mileage"].transform("median")
+smart = df["mileage"].fillna(by_year).fillna(df["mileage"].median())
+print(smart.isna().sum())
+```
+step: Fill a category column with the most common value (or "unknown")
+```python
+most_common = df["region"].mode()[0]
+print("most common region:", most_common)
+region_filled = df["region"].fillna(most_common)
+print(region_filled.isna().sum(), df["region"].fillna("unknown").value_counts().tail(2).to_dict())
+```
+step: Put the filled columns back and make year a whole number again
+```python
+df["mileage"] = med
+df["year"] = df["year"].fillna(df["year"].median()).astype(int)
+print(df[["year", "mileage"]].dtypes.to_dict())
+```
+note: **What to write in the Markdown cell:** "Filling keeps all the rows, whereas dropping removes about 1% of the rows per column. Filling with the median keeps the median unchanged and slightly shrinks the standard deviation, because the added values sit at the centre. The mean is pulled by very large mileages, so the median is the safer choice here."
+note: Few gaps and plenty of data: **drop** is fine. Many gaps in one column: **fill** (or drop the column). A column that is mostly missing: drop the column. Whatever you choose, say why ([[missing-choose]]).
+note: `fillna(df.mean())` on the whole table fills every numeric column with its own mean in one go, but fails on text columns in some versions: fill the columns you mean to, one at a time.
+note: A column of whole numbers becomes decimals (2022.0) when it has gaps. After filling use `.astype(int)`.
+mistake: `df["mileage"] = df.fillna(df["mileage"].mean())` -> `df["mileage"] = df["mileage"].fillna(df["mileage"].mean())`.
+mistake: `df["mileage"].fillna(0)` -> a mileage of 0 is not a typical value and distorts averages; use the median or mean.
+mistake: `df["region"].mode()` used as the fill value -> `mode()` returns a Series: take `[0]`.
+see: missing-fill-mean, missing-choose, missing-drop, group-transform, fs-count-missing, fs-clean-outliers
+
+=== fs-clean-types | Full solution: fix wrong data types (numbers stored as text, dates as text, yes/no as text) and check for impossible values
+topic: fullsol
+sub: Clean and prepare
+data: orders
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, fix data types, convert text to numbers, to_numeric errors coerce, to_datetime format day month year, yes no to true false, dtypes before and after, impossible values check, column stored as object, numbers read as strings, clean, cleaning, data preparation, prepare data
+ask: Check whether any columns have the wrong data type and fix them; Convert the date column to dates; Convert text with symbols to numbers
+plain: **Question.** Some columns have the wrong type (a number read as text, dates as text, yes/no words). Find them, convert them, and check for impossible values.
+plain: **Plan.** (1) `df.dtypes` shows what pandas thinks each column is, (2) find the offending text in a column that should be numeric, (3) `pd.to_numeric(..., errors="coerce")` for numbers (bad values become `NaN`), (4) `pd.to_datetime(..., format=...)` for dates, with the format that matches **your** strings, (5) map yes/no words to `True`/`False`, (6) check the ranges.
+```python
+print(df.dtypes)
+print(df.head(3))
+```
+step: Which values stop order_value from being a number?
+```python
+as_num = pd.to_numeric(df["order_value"], errors="coerce")
+print(df.loc[as_num.isna(), "order_value"].unique())
+```
+step: Convert: numbers, dates (day/month/year), and yes/no words
+```python
+df["order_value"] = pd.to_numeric(df["order_value"], errors="coerce")          # '??' becomes NaN
+df["order_date"] = pd.to_datetime(df["order_date"], format="%d/%m/%Y")        # day/month/year
+df["late"] = df["late"].str.strip().str.lower().map({"yes": True, "y": True, "no": False, "n": False})
+print(df.dtypes)
+```
+step: Check for impossible values: ranges and counts
+```python
+print(df[["order_value", "hour", "items", "distance_km", "delivery_minutes"]].describe().round(1))
+print("hours outside 0-23:", (~df["hour"].between(0, 23)).sum(), "  non-positive order values:", (df["order_value"] <= 0).sum())
+print(df["order_date"].min(), df["order_date"].max())
+```
+step: How many values did the conversion turn into NaN? (decide how to handle them)
+```python
+print(df["order_value"].isna().sum(), "order values are missing after conversion")
+print(df["late"].value_counts())
+```
+note: **What to write in the Markdown cell:** "`order_value` was stored as text because some rows contain `??`; I converted it with `to_numeric(errors="coerce")`, which turns those entries into missing values. `order_date` was text in day/month/year format, so I converted it with `format="%d/%m/%Y"`. `late` held yes/no spellings, now True/False."
+note: The date format must match the **strings**: `01/02/2025` is 1 February with `%d/%m/%Y` but 2 January with `%m/%d/%Y`. Check a few values and the min/max date after converting ([[time-format-codes]]).
+note: `errors="coerce"` hides problems by turning them into `NaN`: always look at which values failed (step 1) and count the new `NaN`s (step 5).
+note: Whole-number columns with gaps need `astype("Int64")` (capital I), because plain `int` cannot hold `NaN`.
+mistake: `df["order_value"].astype(float)` -> fails with `??` in the data: use `pd.to_numeric(..., errors="coerce")`.
+mistake: `pd.to_datetime(df["order_date"])` on day/month/year text -> add `format="%d/%m/%Y"` (or `dayfirst=True`) so 03/02 is not read as March 2.
+mistake: `to_datetime(..., date_format="%Y")` -> the keyword is `format=` (`date_format` belongs to `read_csv`).
+see: dtype-check, dtype-to-numeric, dtype-astype, time-parse, time-format-codes, dtype-validate, fs-count-duplicates
+
+=== fs-clean-outliers | Full solution: find outliers with the IQR rule and a box plot, then remove, cap or keep them
+topic: fullsol
+sub: Clean and prepare
+data: raw
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, outliers, iqr rule, box plot, quartiles fences, remove outliers, cap outliers clip, winsorise, extreme values mileage, unusual values, count outliers, effect of outliers on the mean, clean, cleaning, data preparation, prepare data
+ask: Find the outliers in mileage and sale amount; What should we do with outliers; Remove or cap extreme values and compare the mean
+plain: **Question.** Find the **outliers** in the numeric columns, decide what to do with them (remove, cap or keep), and show the effect.
+plain: **Plan.** (1) a box plot shows them at a glance, (2) the **IQR rule**: Q1 - 1.5 x IQR and Q3 + 1.5 x IQR are the fences (IQR = Q3 - Q1); values outside are outliers, (3) count them, (4) look at the extreme rows (an outlier can be an error **or** a real value), (5) remove, cap with `clip`, or keep, and compare the summary.
+```python
+df = df.dropna(subset=["mileage", "sale_amount"])
+ax = df[["mileage"]].plot(kind="box", title="Mileage (box plot)")
+plt.tight_layout()
+```
+step: The IQR rule as a small function, applied to two columns
+```python
+def fences(s):
+    q1, q3 = s.quantile([0.25, 0.75])
+    iqr = q3 - q1
+    return q1 - 1.5 * iqr, q3 + 1.5 * iqr
+
+for col in ["mileage", "sale_amount"]:
+    lo, hi = fences(df[col])
+    n_out = ((df[col] < lo) | (df[col] > hi)).sum()
+    print(f"{col}: fences {lo:,.0f} to {hi:,.0f}, {n_out} outliers ({n_out / len(df) * 100:.1f}%)")
+```
+step: Look at the extreme rows before deciding (error, or a real but unusual car?)
+```python
+print(df.nlargest(3, "mileage")[["make", "model", "year", "mileage", "sale_amount"]])
+```
+step: Option A, remove them; option B, cap them at the fences (keeps every row)
+```python
+lo, hi = fences(df["mileage"])
+removed = df[df["mileage"].between(lo, hi)]
+capped = df["mileage"].clip(lower=lo, upper=hi)
+print("rows:", len(df), "->", len(removed))
+print(pd.DataFrame({"original": df["mileage"].describe(), "removed": removed["mileage"].describe(),
+                    "capped": capped.describe()}).round(0))
+```
+note: **What to write in the Markdown cell:** "The IQR rule flags a small share of mileage values (high-mileage cars) as outliers. They are plausible cars, not data errors, so I kept them for the exploration, but I show that removing or capping them lowers the mean mileage and shrinks the spread. Capping keeps all rows."
+note: An outlier is only **unusual**; an **impossible** value (negative age, a mileage of 10 million) is an error. Errors are removed or fixed; unusual-but-real values are usually kept, or capped for models that are sensitive to them ([[out-handle]]).
+note: The median and quartiles barely change when outliers are removed; the mean and standard deviation change a lot. That is why the median is the robust summary.
+mistake: Removing every value outside the fences automatically -> look at them first; some are real.
+mistake: Computing the fences on the filtered data again and again -> compute them once on the original column.
+mistake: `df[(df["mileage"] > lo) | (df["mileage"] < hi)]` -> to **keep** the normal values use `between(lo, hi)` or `&`.
+see: out-iqr, out-handle, plot-box, fs-clean-missing-fill, fs-plot-distribution
+
+=== fs-new-features | Full solution: create new columns from existing ones (age, rate, True/False flag, bands, decade)
+topic: fullsol
+sub: Clean and prepare
+data: cleandt
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, derive a new feature, feature engineering, new column from other columns, age of car, mileage per year, price per km, flag column np.where, high mileage flag, bins with cut, decade, combine two text columns, clean, cleaning, data preparation, prepare data
+ask: Derive a new feature from existing columns; Create a column that flags high mileage cars; Create age bands
+plain: **Question.** Create useful new columns from the existing ones and check them.
+plain: **Plan.** A new column is `df["new"] = <expression using other columns>` (always **assign**). The usual kinds: arithmetic (age, rates), a True/False flag, bands with `pd.cut`, text built from two columns. After each one, look at the numbers (`describe`, `value_counts`) to catch mistakes.
+```python
+df["age"] = df["date"].dt.year - df["year"]                          # year of sale minus year of the car
+df["km_per_year"] = (df["mileage"] / df["age"].clip(lower=1)).round(0)     # clip: avoid dividing by 0 for new cars
+print(df[["age", "km_per_year"]].describe().round(0))
+```
+step: A True/False flag, and a label column with np.where
+```python
+df["is_automatic"] = df["transmission"] == "Automatic"
+df["mileage_level"] = np.where(df["mileage"] > 100000, "high", "normal")
+print(df["is_automatic"].mean().round(3), df["mileage_level"].value_counts().to_dict())
+```
+step: Bands: continuous number to categories
+```python
+df["age_band"] = pd.cut(df["age"], bins=[-1, 2, 5, 10, 100], labels=["0-2", "3-5", "6-10", "11+"])
+print(df["age_band"].value_counts().sort_index())
+```
+step: Decade of the car, and text built from two columns
+```python
+df["decade"] = (df["year"] // 10) * 10
+df["car"] = df["make"] + " " + df["model"]
+print(df[["year", "decade", "car"]].head(3))
+```
+step: Sanity checks: no negative ages, and the new columns are what you meant
+```python
+print("negative ages:", (df["age"] < 0).sum())
+print(df[["date", "year", "age", "mileage", "km_per_year", "age_band"]].head(4))
+```
+note: Always **assign** the result (`df["x"] = ...`). A calculation on its own line is displayed and thrown away.
+note: `np.where(condition, value_if_true, value_if_false)` is the quickest way to make a two-way label. For more than two groups use `pd.cut` (numbers) or a mapping with `.map({...})` (categories).
+note: `pd.cut` bins are `(low, high]`: the lower edge is excluded, which is why the first bin starts at `-1` to include an age of 0.
+mistake: `df["age"] = pd.to_datetime(df["year"])` -> a year is not a date: `df["date"].dt.year - df["year"]`.
+mistake: Dividing by a column that contains 0 -> you get `inf`; use `clip(lower=1)` or filter first.
+mistake: `df["flag"] = df["mileage"] > 100000 and df["age"] < 3` -> `&` with brackets.
+see: new-age-at-sale, new-transform-features, new-ratio-features, bin-cut, col-conditional, fs-car-2c, fs-prepare-model-data
+
+=== fs-prepare-model-data | Full solution: prepare data for a model (choose features, one-hot encode the categories, split, scale the numbers)
+topic: fullsol
+sub: Clean and prepare
+data: cleandt
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, prepare data for modelling, one hot encoding get_dummies, scale numeric features MinMaxScaler, train test split then scale, avoid data leakage, categorical to numeric, feature matrix X and target y, normalise features, encode and scale, clean, cleaning, data preparation, prepare data
+ask: Prepare the data for a classifier by scaling the numbers and encoding the categories; Why scale after splitting; Convert categorical features to dummy variables
+plain: **Question.** Turn the table into numbers a model can use: pick the features and the target, **one-hot encode** the categories, **split** into training and test sets, and **scale** the numeric features without leaking information from the test set.
+plain: **Plan.** (1) choose the numeric and categorical features, (2) `pd.get_dummies(..., dtype=int)` makes a 0/1 column for each category, (3) `train_test_split` **before** scaling, (4) fit the scaler on the **training** part only, then `transform` both parts.
+```python
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import MinMaxScaler
+
+df["age"] = df["date"].dt.year - df["year"]
+X = df[["age", "mileage", "transmission", "fuel_type", "region"]]
+y = df["sale_amount"]
+X = pd.get_dummies(X, columns=["transmission", "fuel_type", "region"], dtype=int)      # one 0/1 column per category
+print(X.shape)
+print(X.columns.tolist())
+```
+step: Split first (70% train, 30% test; random_state makes it repeatable)
+```python
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.3, random_state=0)
+print(X_train.shape, X_test.shape)
+```
+step: Scale the numeric columns: learn the min and max from the **training** data only
+```python
+num = ["age", "mileage"]
+scaler = MinMaxScaler().fit(X_train[num])
+X_train, X_test = X_train.copy(), X_test.copy()
+X_train[num] = scaler.transform(X_train[num])
+X_test[num] = scaler.transform(X_test[num])
+print(X_train[num].describe().loc[["min", "max"]].round(2))
+print(X_test[num].describe().loc[["min", "max"]].round(2))
+```
+step: Check: only numbers, no missing values, same columns in both
+```python
+print(X_train.dtypes.unique(), X_train.isna().sum().sum(), list(X_train.columns) == list(X_test.columns))
+print(X_train.head(3).round(2))
+```
+note: Scaling matters for models that use **distances** (KNN): without it, mileage (tens of thousands) would swamp age (single digits). Trees and plain linear regression do not need it.
+note: The test set can go slightly outside 0 to 1 (see the min and max above): that is correct. The scaler only knows the training data, just like a real new car would arrive after training.
+note: One-hot encode **all the data at once** (before the split) so the training and test sets have the same columns. Do not scale the 0/1 columns.
+mistake: Scaling the whole table and then splitting -> the test set's min and max leak into training (data leakage). Split first, `fit` on the training part only.
+mistake: `scaler.fit_transform(X_test)` -> use `transform` on the test set; do not re-fit.
+mistake: Feeding text columns to a model -> `get_dummies` (or encode) first; check `X.dtypes`.
+see: enc-dummies, enc-scale-mixed, scale-minmax, model-split, model-leakage, model-pipeline, fs-model-regression
+
+=== fs-save-clean | Full solution: save the cleaned data to a file and check it loads back correctly
+topic: fullsol
+sub: Clean and prepare
+data: cleandt
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, save cleaned dataframe, export to csv, to_csv index false, tab separated output, write a file and read it back, save as tsv, parse_dates on reload, pickle, clean, cleaning, data preparation, prepare data
+ask: Export the cleaned data to a tab-separated file; Save a DataFrame to a file; How do I stop the index being saved as a column
+plain: **Question.** Save the cleaned DataFrame to a tab-separated file, then check that reading it back gives the same data.
+plain: **Plan.** (1) `to_csv("name.tsv", sep="\t", index=False)` writes it (`index=False` stops the row numbers becoming an extra column), (2) read it back with `read_csv` using the same `sep`, and `parse_dates` for the date column, (3) compare shapes and a few values.
+```python
+df.to_csv("cars_my_clean.tsv", sep="\t", index=False)
+print("saved", df.shape)
+```
+step: Read it back and compare
+```python
+back = pd.read_csv("cars_my_clean.tsv", sep="\t", parse_dates=["date"])
+print(back.shape == df.shape, back.columns.tolist() == df.columns.tolist())
+print((back["sale_amount"] == df["sale_amount"]).all(), back["date"].dtype)
+```
+step: Without index=False you get an extra column called Unnamed: 0
+```python
+df.head(3).to_csv("check.csv")
+print(pd.read_csv("check.csv").columns.tolist())
+```
+step: Keep the data types exactly (a pickle file), when you will reload it in Python later
+```python
+df.to_pickle("cars_clean.pkl")
+print(pd.read_pickle("cars_clean.pkl").dtypes.head(3).to_dict())
+```
+note: A text file (csv/tsv) does **not** remember data types: dates come back as text unless you pass `parse_dates=[...]`. A pickle keeps types but only Python can read it ([[load-pickle]]).
+note: Use the same separator for writing and reading: `sep="\t"` for `.tsv`.
+mistake: `df.to_csv("file.tsv")` -> add `sep="\t"` for tab-separated and `index=False`.
+mistake: Forgetting `parse_dates` when reading the file back -> the date column is text again.
+mistake: `df.to_csv` without assigning: that is fine, `to_csv` writes a file and returns nothing (do not write `df = df.to_csv(...)`).
+see: load-save-csv, load-pickle, load-read-csv, load-tsv, fs-clean-types

@@ -1,0 +1,267 @@
+=== fs-py-functions | Full solution: write Python functions (arguments, defaults, return values, conditions, loops) and use them on data
+topic: fullsol
+sub: Python and file formats
+data: none
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, write a function, def, return, default argument, function with if elif else, function with a loop, return several values, apply a function to a list, apply a function to a column, categorise a value, python essentials practice, function that counts, function that returns the largest, python, python essentials
+ask: Write a function that categorises a value; Write a function that returns the minimum, maximum and mean; Apply a function to every value in a column
+plain: **Question.** Write functions that (a) turn a number into a category, (b) summarise a list, (c) count how many values meet a condition, then apply them to a list and to a DataFrame column.
+plain: **Plan.** A function is `def name(inputs):` with an **indented** body and a `return` that sends the answer back. Write it, test it on a few inputs **including the edge cases**, then use it with a loop, a comprehension or `.apply()`.
+```python
+def price_band(price):
+    """Return 'low', 'medium' or 'high' for a price in euro."""
+    if price < 10000:
+        return "low"
+    elif price < 20000:
+        return "medium"
+    else:
+        return "high"
+
+for p in [5000, 10000, 19999, 25000]:
+    print(p, "->", price_band(p))               # test the edges: 10000 is medium, not low
+```
+step: Return several values and use a default argument
+```python
+def summarise(values, decimals=1):
+    """Return the minimum, maximum and mean of a list."""
+    mean = sum(values) / len(values)
+    return min(values), max(values), round(mean, decimals)
+
+low, high, mean = summarise([12, 7, 30, 18])
+print(low, high, mean)
+print(summarise([12, 7, 30, 18], decimals=3))
+```
+step: A function with a loop: count the values that satisfy a condition
+```python
+def count_above(values, limit):
+    count = 0
+    for v in values:
+        if v > limit:
+            count += 1
+    return count
+
+prices = [8500, 12000, 17500, 24000, 31000, 9900]
+print(count_above(prices, 15000))
+print(sum(1 for v in prices if v > 15000))      # the same count in one line
+```
+step: Apply a function to every value: list comprehension, then a DataFrame column with `apply`
+```python
+print([price_band(p) for p in prices])
+
+cars = pd.DataFrame({"price": prices})
+cars["band"] = cars["price"].apply(price_band)
+print(cars)
+print(cars["band"].value_counts())
+```
+step: A function must RETURN the answer; printing is not returning
+```python
+def double_print(x):
+    print(x * 2)             # shows the value but returns None
+
+def double_return(x):
+    return x * 2
+
+print(double_print(4), double_return(4))        # None 8
+```
+note: The same function written with `return` can be re-used in a calculation, a comprehension, or `apply`; a function that only prints cannot ([[py-functions]]).
+note: Always test with at least one **edge value** (the boundary between two bands, an empty list, zero). `summarise([])` would divide by zero: decide what the function should do for an empty list.
+note: For a whole column, vectorised code (`pd.cut`, `np.select`, or a comparison) is faster than `apply`; use `apply` when the logic is awkward to vectorise ([[bin-cut]]).
+mistake: A function that prints instead of returning -> `x = f(3)` gives `None`.
+mistake: Forgetting the colon or the indentation after `def` -> `SyntaxError` / `IndentationError`.
+mistake: `df["price"].apply(price_band())` -> pass the function name **without** brackets.
+mistake: Using `=` instead of `==` in an `if` condition.
+see: py-functions, py-if, py-loops, py-comprehensions, apply-map, py-lambda, bin-cut
+
+=== fs-py-json-xml | Full solution: read JSON and XML data, extract values, build a DataFrame and write JSON back out
+topic: fullsol
+sub: Python and file formats
+data: none
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, parse json, json.loads, json.dumps, nested json, list of dictionaries, parse xml, elementtree, iterfind, findtext, json to dataframe, xml to dataframe, extract fields, convert text to numbers, write json to a file, semi structured data, python, python essentials
+ask: Parse the JSON data and extract the names; Parse the XML data and create a DataFrame; Convert the data to JSON and write it to a file
+plain: **Question.** A string of JSON and a string of XML each hold the same kind of product records. Parse both, extract the names and prices, put them in a DataFrame (with numeric prices), and save the result as JSON.
+plain: **Plan.** JSON becomes Python lists and dictionaries with `json.loads`, so you use indexing and keys. XML becomes a tree with `ElementTree`: loop over the elements (`iterfind`) and read a child's text (`findtext`), which is always **text**, so convert numbers with `float`. Then build a list of dictionaries (one per record) and call `pd.DataFrame`.
+```python
+import json
+
+json_text = """{"shop": "Tech Store", "products": [
+  {"id": 43, "name": "iPhone 16", "price": 999.5, "tags": ["phone", "apple"]},
+  {"id": 87, "name": "Galaxy S25", "price": 899, "tags": ["phone"]},
+  {"id": 91, "name": "Pixel 9", "price": 799.9, "tags": ["phone", "google"]}]}"""
+
+data = json.loads(json_text)                       # a dictionary with a list of dictionaries inside
+print(data["shop"], "-", len(data["products"]), "products")
+print([p["name"] for p in data["products"]])       # the names
+print(data["products"][0]["tags"][1])              # nested: dictionary -> list -> dictionary -> list
+```
+step: JSON to a DataFrame
+```python
+products = pd.DataFrame(data["products"])
+print(products)
+print(products[["name", "price"]].sort_values("price", ascending=False))
+```
+step: The same records as XML: parse, loop over the elements, convert the price to a number
+```python
+import xml.etree.ElementTree as ET
+
+xml_text = """<products>
+<product id="43"><name>iPhone 16</name><price>999.5</price></product>
+<product id="87"><name>Galaxy S25</name><price>899</price></product>
+<product id="91"><name>Pixel 9</name><price>799.9</price></product>
+</products>"""
+root = ET.fromstring(xml_text)                     # fromstring for text, ET.parse(file) for a file
+rows = []
+for item in root.iterfind("product"):
+    rows.append({"id": int(item.get("id")),                  # an attribute: get("id")
+                 "name": item.findtext("name"),               # a child element: findtext
+                 "price": float(item.findtext("price"))})    # text -> number
+xml_df = pd.DataFrame(rows)
+print(xml_df)
+print(xml_df[["id", "price"]].dtypes.to_dict())         # id is an integer, price a float: converted from text
+```
+step: One-line alternatives with pandas, and a check that both sources agree
+```python
+from io import StringIO
+via_pandas = pd.read_xml(StringIO(xml_text), xpath=".//product")       # pandas 3 wants a file-like object, not a bare string
+print(via_pandas.columns.tolist())
+print(sorted(xml_df["name"]) == sorted(products["name"]))
+```
+step: Write the table back out as JSON text and to a file
+```python
+print(products[["id", "name", "price"]].to_json(orient="records"))
+with open("products_out.json", "w") as f:
+    json.dump(products[["id", "name", "price"]].to_dict(orient="records"), f, indent=2)
+with open("products_out.json") as f:
+    print(json.load(f)[0])
+```
+note: JSON: `json.loads` / `json.dumps` are for **strings**, `json.load` / `json.dump` for **files**. XML: `ET.fromstring` for text, `ET.parse` for a file.
+note: JSON keeps numbers as numbers; XML hands you only text. This is why the XML price needs `float(...)`.
+note: Navigating nested data is a chain of `["key"]` and `[index]` steps: read it from the outside in, and print each level if lost ([[load-json-nested]]).
+mistake: `json.load(json_text)` on a string -> `AttributeError`; use `json.loads`.
+mistake: `item.find("name")` returns an element, not text -> use `findtext("name")` or `.text`.
+mistake: Leaving XML prices as strings -> they sort as text ("1000" < "999").
+mistake: JSON with single quotes or a trailing comma -> `JSONDecodeError`: JSON needs double quotes ([[err-json]]).
+see: load-json-module, load-json-nested, load-json-pandas, load-xml-etree, load-xml-more, load-xml-pandas, err-json, err-xml
+
+=== fs-py-file-lines | Full solution: write lines to a text file, read them back, clean them and count (open, with, strip, split, dictionary of counts)
+topic: fullsol
+sub: Python and file formats
+data: none
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, read a text file, write a text file, with open, readlines, strip newline, count lines and words, word frequency dictionary, most common word, file modes r w a, append to a file, process lines of a file, split a line, convert text to numbers, python, python essentials
+ask: Read the lines of the text file into a list; Count how many times each word appears in a file; Write the results to a new file
+plain: **Question.** A text file has one record per line (`name,score`). Read it, remove the newline characters, convert the scores to numbers, report some summary figures, count words, and write a report to a new file.
+plain: **Plan.** `with open(name, "r") as f:` opens and **closes** the file for you. `readlines()` gives a list of lines that end in `"\n"`, so `strip()` each one. `split(",")` cuts a line into parts, and `float()` / `int()` convert text to numbers. Write with mode `"w"` (replaces) or `"a"` (adds).
+```python
+lines_to_write = ["Anna,72", "Brian,58", "Ciara,91", "Declan,64", "Eimear,85"]
+with open("scores.txt", "w") as f:
+    for line in lines_to_write:
+        f.write(line + "\n")                      # write does not add the newline: you must
+
+with open("scores.txt", "r") as f:
+    lines = f.readlines()
+print(lines)                                      # each line still ends with \n
+lines = [line.strip() for line in lines]
+print(lines)
+```
+step: Split each line and convert the score to a number
+```python
+scores = {}
+for line in lines:
+    name, score = line.split(",")                 # unpack the two parts
+    scores[name] = int(score)                     # text -> integer
+print(scores)
+print("mean:", sum(scores.values()) / len(scores))
+best = max(scores, key=scores.get)                # key with the largest value
+print("highest:", best, scores[best])
+```
+step: Count the words in a text (a dictionary of counts) and find the most common word
+```python
+text = "the cat sat on the mat and the dog sat on the log"
+counts = {}
+for word in text.split():
+    counts[word] = counts.get(word, 0) + 1       # 0 if the word has not been seen yet
+print(counts)
+top = sorted(counts.items(), key=lambda pair: pair[1], reverse=True)[:3]
+print(top)
+```
+step: The same count with `Counter`
+```python
+from collections import Counter
+print(Counter(text.split()).most_common(3))
+```
+step: Write a report to a new file, then read it back to check
+```python
+with open("report.txt", "w") as f:
+    f.write(f"students: {len(scores)}\n")
+    f.write(f"highest: {best} ({scores[best]})\n")
+    for name, score in sorted(scores.items(), key=lambda p: p[1], reverse=True):
+        f.write(f"{name}: {score}\n")
+
+with open("report.txt") as f:
+    print(f.read())
+```
+note: `"w"` **overwrites** an existing file; use `"a"` to add to the end ([[load-file-open]]).
+note: `read()` gives one string, `readline()` one line, `readlines()` a list of lines. Looping directly over the file (`for line in f:`) reads one line at a time and suits large files.
+note: `scores.get(key, 0)` returns 0 when the key is missing, instead of raising a `KeyError`.
+mistake: Forgetting `"\n"` when writing -> all the records run together on one line.
+mistake: Not stripping the lines -> the stray `"\n"` stays in the data and comparisons such as `line == "Anna,72"` are False.
+mistake: Opening in `"w"` mode to "check" a file -> it is emptied; use `"r"`.
+see: load-file-open, py-strings, py-dicts, py-dict-sort, py-loops, load-working-dir, err-filenotfound
+
+=== fs-py-clean-function | Full solution: write a reusable function that cleans a category column and reports the unique values before and after
+topic: fullsol
+sub: Python and file formats
+data: raw
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, function to clean a categorical column, write a function that cleans a column, str.strip str.lower, mapping dictionary, reuse a function on several columns, report number of unique values before and after, def clean_column, pipe, python function for data cleaning, python, python essentials
+ask: Write a function that cleans a categorical column; Define a function to clean the columns and report the unique values before and after
+plain: **Question.** Write a **function** that cleans a category column (spaces, case, known spelling variants) and use it on several columns, reporting the number of unique values before and after.
+plain: **Plan.** (1) decide the inputs: the column and an optional mapping of variant spellings, (2) inside: strip, lower-case, then replace the variants, (3) `return` the cleaned column, (4) loop over the columns, print before and after, and assign the result back.
+```python
+df = df.dropna()                                          # rows with gaps removed first
+
+def clean_column(series, mapping=None):
+    """Return the column with spaces and case tidied and known variants replaced."""
+    cleaned = series.str.strip().str.lower()
+    if mapping:
+        cleaned = cleaned.replace(mapping)
+    return cleaned
+
+print(df["fuel_type"].nunique(), "->", clean_column(df["fuel_type"]).nunique())          # test it on one column first
+```
+step: Decide the mappings by looking at what is left once the case is fixed
+```python
+for col in ["transmission", "fuel_type", "region"]:
+    print(col, sorted(clean_column(df[col]).unique()))
+```
+step: Use the function on several columns and report before and after
+```python
+mappings = {
+    "transmission": {"auto": "automatic", "man": "manual", "semi automatic": "semi-automatic", "semi-auto": "semi-automatic"},
+    "fuel_type": {"diesl": "diesel", "hybird": "hybrid"},
+    "region": {"lenster": "leinster", "munstar": "munster", "connaught": "connacht"},
+}
+report = {}
+for col, mapping in mappings.items():
+    before = df[col].nunique()
+    df[col] = clean_column(df[col], mapping)
+    report[col] = (before, df[col].nunique())
+print(pd.DataFrame(report, index=["before", "after"]).T)
+```
+step: Check the result: the remaining labels
+```python
+for col in mappings:
+    print(col, sorted(df[col].unique()))
+```
+note: A function makes the cleaning **repeatable**: the same steps for every column, written once, and easy to re-run on new data. `pipe` calls it in a chain: `df["fuel_type"].pipe(clean_column, mapping)`.
+note: The function returns a **new** column; you must assign it back (`df[col] = ...`) or nothing changes in `df`.
+note: Print the distinct values before writing a mapping, and map only labels you have seen. See the full cleaning solution for every column in the car data ([[fs-clean-categories]]).
+mistake: A function that cleans but has no `return` -> gives back `None`, and the column becomes `None`/empty when assigned.
+mistake: `series.str.lower().strip()` -> `.str.strip()`; the string methods need `.str` each time.
+mistake: Cleaning a copy inside the function and expecting the original to change -> assign the returned column back.
+see: py-functions, fs-clean-categories, card-clean-str, card-mapping, apply-map, fs-car-1c

@@ -1,0 +1,298 @@
+=== fs-count-categories | Full solution: count how many sales fall in each category (counts, percentages and a bar chart)
+topic: fullsol
+sub: Counting
+data: cleandt
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, count, count each category, number of rows per category, value_counts, how many cars of each type, frequency table, percentage of each category, count and percent, bar chart of counts, count how many in one category, count, counting, counts, how many
+ask: Count the number of sales in each region; How many cars of each fuel type were sold; Show the number and percentage of cars in each category and plot it
+plain: **Question.** How many sales are there in each category (here: each region), what percentage is that, and what does it look like?
+plain: **Plan.** (1) `value_counts()` counts the rows for each value of one column, (2) `value_counts(normalize=True)` gives the shares (multiply by 100 for percentages), (3) put counts and percentages in one table, (4) plot the counts as a bar chart, (5) pull out one number if the question asks about one category.
+```python
+counts = df["region"].value_counts()
+print(counts)
+print("total:", counts.sum(), "=", len(df), "rows")           # the counts must add up to the number of rows
+```
+step: Percentages and one table with both
+```python
+pct = (df["region"].value_counts(normalize=True) * 100).round(1)
+table = pd.DataFrame({"count": counts, "percent": pct})
+print(table)
+```
+step: Plot the counts (already sorted largest first by value_counts)
+```python
+ax = counts.plot(kind="bar", rot=0, title="Number of sales by region", xlabel="Region", ylabel="Number of sales")
+plt.tight_layout()
+```
+step: One category only: how many sales in Leinster? (a True/False column adds up as 1 and 0)
+```python
+n_leinster = (df["region"] == "Leinster").sum()
+print(n_leinster, f"({n_leinster / len(df) * 100:.1f}% of all sales)")
+```
+step: The same count for several columns at once
+```python
+for col in ["fuel_type", "transmission"]:
+    print(df[col].value_counts().to_dict())
+```
+note: **What to write in the Markdown cell:** "Leinster has the most sales (about half of all sales), followed by Munster; Connacht and Ulster are small. The counts add up to the number of rows, so no sales are missing from the table."
+note: `value_counts()` skips missing values by default. Add `dropna=False` if you want a `NaN` row in the table ([[look-unique]]).
+note: Counting rows and adding up money are different questions: counts use `value_counts()` or `size()`; totals use `sum()` of a column ([[which-count]]).
+mistake: `df["region"].count()` -> that counts the non-missing values of the whole column (a single number). For each category use `value_counts()`.
+mistake: `df["region"].value_counts` (no brackets) -> `value_counts()`.
+mistake: Quoting percentages from `normalize=True` as 0.5 -> multiply by 100 for percent: `* 100`.
+see: freq-table, freq-topn, which-count, plot-bar, fs-count-conditions, fs-count-two-categories
+
+=== fs-count-conditions | Full solution: count how many rows meet one or several conditions (and what percentage that is)
+topic: fullsol
+sub: Counting
+data: cleandt
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, count, count rows that match, how many rows satisfy a condition, filter and count, count with and or, boolean mask sum, len of filtered dataframe, percentage of rows that match, isin between, how many cars under, count with multiple conditions, count, counting, counts, how many
+ask: How many cars are automatic and have under 40000 km; How many sales were in Leinster or Munster; What percentage of cars are younger than 5 years
+plain: **Question.** Count the rows that satisfy a condition (or several together) and say what percentage of all rows that is.
+plain: **Plan.** (1) A condition such as `df["mileage"] < 40000` gives a column of True/False, (2) `.sum()` of that column is the **count** (True counts as 1) and `.mean() * 100` is the **percentage**, (3) combine conditions with `&` (and), `|` (or), `~` (not) and **brackets around each condition**, (4) `len(df[condition])` gives the same count as `condition.sum()`.
+```python
+low_km = df["mileage"] < 40000
+print("cars under 40,000 km:", low_km.sum())
+print("percentage:", round(low_km.mean() * 100, 1), "%")
+```
+step: Several conditions at once (every condition in its own brackets)
+```python
+mask = (df["transmission"] == "Automatic") & (df["mileage"] < 40000) & (df["fuel_type"] != "Diesel")
+print("automatic, under 40,000 km, not diesel:", mask.sum())
+print("same count with len:", len(df[mask]))
+```
+step: One of several values (isin) and a range (between)
+```python
+in_two = df["region"].isin(["Leinster", "Munster"]).sum()
+mid_price = df["sale_amount"].between(10000, 20000).sum()          # between includes both ends
+print("Leinster or Munster:", in_two, "  priced 10,000 to 20,000:", mid_price)
+```
+step: Not (~) and text conditions
+```python
+print("not Toyota:", (~(df["make"] == "Toyota")).sum())
+print("model names starting with C:", df["model"].str.startswith("C").sum())
+```
+step: Show the matching rows when you want to check them
+```python
+print(df[mask].head(3))
+```
+```python raises
+print(df[(df["year"] > 2020) and (df["mileage"] < 50000)].shape)
+```
+note: **What to write in the Markdown cell:** "I counted the rows where all of the conditions were true using a boolean mask: automatic transmission, under 40,000 km and not diesel. The mask is True for those rows, so `mask.sum()` is the count."
+note: `and` / `or` / `not` do not work on columns, only `&` / `|` / `~` do (the error above is the usual result of `and`).
+note: Do not mix up **rows** and **groups**: this counts individual sales. For "how many of each" use `value_counts()` ([[fs-count-categories]]).
+mistake: `df[(df["year"] > 2020) and (df["mileage"] < 50000)]` -> `&` instead of `and`.
+mistake: `df["mileage"] < 40000 & df["year"] > 2020` -> brackets: `(df["mileage"] < 40000) & (df["year"] > 2020)`.
+mistake: `df[df["region"] == "Leinster" | "Munster"]` -> `df["region"].isin(["Leinster", "Munster"])`.
+see: filter-multiple, filter-isin, filter-retained, which-count, fs-count-categories, fs-car-3a
+
+=== fs-count-missing | Full solution: count the missing values in each column, the rows affected and the percentages
+topic: fullsol
+sub: Counting
+data: raw
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, count, count missing values, how many missing values in each column, percentage missing per column, isna sum, rows with any missing value, missing values table, which columns have gaps, how many rows have missing, count, counting, counts, how many
+ask: Count the missing values in each column; What percentage of each column is missing; How many rows have at least one missing value
+plain: **Question.** How many values are missing in each column, what percentage is that, and how many **rows** are affected overall?
+plain: **Plan.** (1) `df.isna()` is a table of True/False (True = missing), (2) `.sum()` down each column counts the gaps, `.mean() * 100` gives the percentage per column, (3) `.any(axis=1)` flags the **rows** with at least one gap, (4) decide: drop or fill (the answer depends on how many).
+```python
+print(df.shape)
+missing = df.isna().sum()
+pct = (df.isna().mean() * 100).round(2)
+table = pd.DataFrame({"missing": missing, "percent": pct}).sort_values("missing", ascending=False)
+print(table)
+```
+step: Rows, not cells: how many rows have at least one missing value?
+```python
+rows_any = df.isna().any(axis=1)
+print("rows with a gap:", rows_any.sum(), f"({rows_any.mean() * 100:.1f}% of rows)")
+print("total missing cells:", df.isna().sum().sum())
+```
+step: How many gaps does each row have? (most rows have one, a few have several)
+```python
+print(df.isna().sum(axis=1).value_counts().sort_index())
+```
+step: Look at some of the affected rows
+```python
+print(df[rows_any].head(4))
+```
+step: Plot the number missing in each column
+```python
+ax = table["missing"].plot(kind="bar", title="Missing values per column", xlabel="Column", ylabel="Number missing")
+plt.tight_layout()
+```
+step: The two ways to deal with them (pick one, say why)
+```python
+dropped = df.dropna()
+print("drop every row with a gap ->", dropped.shape)
+filled = df.copy()
+filled["sale_amount"] = filled["sale_amount"].fillna(filled["sale_amount"].median())     # fill one numeric column
+print("sale_amount missing after filling:", filled["sale_amount"].isna().sum())
+```
+note: **What to write in the Markdown cell:** "Every column has a small number of missing values (about 1% each). About 6.5% of rows have at least one gap. I removed those rows with `dropna()` because the share is small; filling would be better if many rows were affected."
+note: `isna()` and `isnull()` are the same. The percentage per column is `df.isna().mean() * 100`; the percentage of **rows** is `df.isna().any(axis=1).mean() * 100` (not the same number) ([[missing-pct-rows]]).
+note: Text columns can hide gaps as `"?"`, `"unknown"` or `""`: `isna()` does not see those. Check `value_counts()` too.
+mistake: `df.isna()` alone -> a big table of True/False; add `.sum()` for counts.
+mistake: Adding up the per-column percentages to get "percent of rows" -> use `.any(axis=1)`.
+mistake: `df.dropna()` without assigning -> `df = df.dropna()`.
+see: missing-count, missing-pct-rows, missing-drop, missing-fill-mean, missing-choose, fs-car-1b
+
+=== fs-count-unique | Full solution: count the unique values in every column and list the categories
+topic: fullsol
+sub: Counting
+data: raw
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, count, count unique values, nunique, number of distinct values in each column, cardinality of every feature, list the categories, unique values of a column, how many different makes, how many categories, count, counting, counts, how many
+ask: How many different values does each column have; List the distinct categories in a column; Which columns have more categories than expected
+plain: **Question.** How many **distinct** values does each column have, and what are they?
+plain: **Plan.** (1) `df.nunique()` counts distinct values for **every column at once** (missing values are not counted), (2) `df[col].unique()` lists them, (3) for category columns compare the count with how many you expect: an unexpected number means spelling or case variants (irregular cardinality).
+```python
+print(df.nunique())
+```
+step: Only the text (category) columns, with the expected number in mind: 3 transmissions, 3 fuel types, 4 regions
+```python
+cats = df.select_dtypes(exclude="number")
+print(cats.nunique().sort_values())
+```
+step: List the distinct values of a suspicious column (sorted so variants sit next to each other)
+```python
+print(sorted(df["transmission"].dropna().unique()))
+print(df["region"].nunique(), "regions, expected 4")
+```
+step: How common is each variant? (a rare spelling is probably a typo)
+```python
+print(df["region"].value_counts().tail(6))
+```
+note: **What to write in the Markdown cell:** "`region` has 16 distinct values but there are only 4 regions, and `transmission` has 16 values for 3 types. The extras are the same labels written in different case, with spaces or with typos, so these columns have irregular cardinality and need cleaning."
+note: `nunique()` ignores missing values; `nunique(dropna=False)` counts `NaN` as a value. The numeric columns (year, mileage, sale_amount) naturally have many values: cardinality only matters for **category** columns.
+note: A column with **one** value is also irregular (a constant, no information). Next step: [[fs-clean-categories]].
+mistake: `df["region"].unique` -> `unique()` (brackets).
+mistake: Counting `len(df["region"].unique())` after a typo fix without taking the "before" count -> record the number first.
+see: card-what, card-find, look-unique, which-count, fs-clean-categories, fs-car-1c
+
+=== fs-count-per-month | Full solution: count the number of sales in each month and find the busiest and quietest month
+topic: fullsol
+sub: Counting
+data: cleandt
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, count, count per month, number of sales each month, monthly count, busiest month, quietest month, resample month size, groupby month count, plot monthly sales count, which month had the most sales, count, counting, counts, how many
+ask: How many sales were there in each month; Which month had the most sales and which the fewest; Plot the monthly number of sales
+plain: **Question.** Count the sales per calendar month, name the busiest and quietest month, and plot them.
+plain: **Plan.** (1) The date column must be a real date (`pd.to_datetime`), (2) `resample("ME")` on a date index (or `groupby(pd.Grouper(key="date", freq="ME"))`) cuts the time into months, (3) `.size()` counts the rows in each month, (4) `idxmax()` and `idxmin()` give the month names of the peak and the low, (5) plot.
+```python
+monthly = df.groupby(pd.Grouper(key="date", freq="ME")).size()
+monthly.index = monthly.index.strftime("%b")             # month names for the chart
+print(monthly)
+```
+step: The busiest and quietest months (idxmax and idxmin return the label, max and min the value)
+```python
+print("busiest:", monthly.idxmax(), monthly.max(), "sales")
+print("quietest:", monthly.idxmin(), monthly.min(), "sales")
+```
+step: Plot
+```python
+ax = monthly.plot(kind="bar", rot=0, title="Number of sales per month", xlabel="Month", ylabel="Number of sales")
+plt.tight_layout()
+```
+step: The same with the date as the index and resample (the other common way)
+```python
+by_month = df.set_index("date").resample("ME").size()
+print(by_month.head(3))
+print((by_month.values == monthly.values).all())
+```
+step: Share of the year's sales that fell in the busiest month
+```python
+print(f"{monthly.max() / monthly.sum() * 100:.1f}% of the year's sales")
+```
+note: **What to write in the Markdown cell:** "The busiest month was the one with the highest count, the quietest the one with the lowest; the busiest month has more than twice as many sales as the quietest." (Name the months and numbers from your output.)
+note: A 12-month dataset gives 12 groups. If the data covers more than one year, `groupby(df["date"].dt.month)` would merge the same month of different years; `resample("ME")` keeps them apart ([[time-monthly-count]]).
+note: Counting rows uses `size()`; adding money uses `sum()` of `sale_amount`. "Number of sales" is a count.
+mistake: `df.groupby("date").size()` -> that is per **day** (each exact date). Use `Grouper(freq="ME")` or `resample("ME")`.
+mistake: Calling `resample` on a text date column -> `pd.to_datetime` first (and `set_index("date")`).
+mistake: `freq="M"` on pandas 2.2 or later -> `"ME"` (month end) or `"MS"` (month start).
+see: time-monthly-count, time-resample, time-peak, which-time-summary, fs-time-monthly-total, fs-car-3b
+
+=== fs-count-two-categories | Full solution: count the sales for every combination of two categories (with totals) and plot them
+topic: fullsol
+sub: Counting
+data: cleandt
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, count, count combinations of two categories, crosstab counts, groupby two columns size, number of cars for each region and fuel type, contingency table, margins totals, which combination is most common, grouped bar chart, count, counting, counts, how many
+ask: How many cars of each fuel type were sold in each region; Which combination of region and fuel type is most common; Count sales by two categorical features
+plain: **Question.** Count the sales for every **combination** of two category columns (region and fuel type), include row and column totals, find the most common combination and plot it.
+plain: **Plan.** (1) `pd.crosstab(a, b)` is the one-step count table, (2) `margins=True` adds the totals, (3) `groupby([...]).size()` gives the same numbers in a long list, which you can sort, (4) `.unstack()` turns that list into a grid for plotting.
+```python
+table = pd.crosstab(df["region"], df["fuel_type"], margins=True, margins_name="Total")
+print(table)
+```
+step: The same counts as a long list, sorted: the biggest combinations first
+```python
+pairs = df.groupby(["region", "fuel_type"]).size().sort_values(ascending=False)
+print(pairs.head(5))
+print("most common combination:", pairs.idxmax(), pairs.max())
+```
+step: Plot as grouped bars (one group of bars per region, one colour per fuel type)
+```python
+ax = pd.crosstab(df["region"], df["fuel_type"]).plot(kind="bar", rot=0, title="Sales by region and fuel type",
+                                                      xlabel="Region", ylabel="Number of sales")
+ax.legend(title="Fuel type")
+plt.tight_layout()
+```
+step: Counts are not shares: percentage of each row (within each region)
+```python
+print((pd.crosstab(df["region"], df["fuel_type"], normalize="index") * 100).round(1))
+```
+note: **What to write in the Markdown cell:** "Leinster has the most sales of every fuel type, with Petrol the most common fuel type in all regions. The share of each fuel type is similar across regions (about half petrol), so the differences in counts mostly reflect how large each region is."
+note: Pick `crosstab` when you want a grid and totals, `groupby(...).size()` when you want a sorted list or to keep working with the numbers ([[unstack-explained]], [[crosstab-normalize-explained]]).
+note: `crosstab` counts rows. To add up a number instead (total sale amount for each pair) give `values=df["sale_amount"], aggfunc="sum"`.
+mistake: `pd.crosstab(df)` -> crosstab needs two columns: `pd.crosstab(df["region"], df["fuel_type"])`.
+mistake: Reading counts as shares -> add `normalize="index"` or `"columns"` when the groups differ in size.
+mistake: `df.groupby(["region", "fuel_type"]).count()` -> that counts every column (a wide table); use `.size()` for one number.
+see: crosstab-basic, crosstab-plot, group-multiple-keys, unstack-explained, crosstab-normalize-explained, fs-count-categories
+
+=== fs-count-duplicates | Full solution: count the duplicate rows, look at them, and remove them
+topic: fullsol
+sub: Counting
+data: orders
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, count, count duplicates, how many duplicate rows, duplicated sum, drop_duplicates, find duplicate records, remove duplicates and report, duplicate order ids, keep first, subset duplicates, count, counting, counts, how many
+ask: How many duplicate rows are there; Find and remove duplicate records and report how many were removed; Are there duplicate order ids
+plain: **Question.** How many rows are exact duplicates of an earlier row, what do they look like, and what is left after removing them?
+plain: **Plan.** (1) `df.duplicated()` is True for every row that repeats an **earlier** row (the first copy is not marked), (2) its `.sum()` is the number of duplicates, (3) look at them with `keep=False` (marks every copy), (4) `drop_duplicates()` keeps the first copy, (5) check the id column is now unique.
+```python
+print(df.shape)
+n_dup = df.duplicated().sum()
+print("duplicate rows:", n_dup, f"({n_dup / len(df) * 100:.1f}% of rows)")
+```
+step: Look at them: keep=False marks both the original and the copy
+```python
+dups = df[df.duplicated(keep=False)].sort_values("order_id")
+print(dups.head(4))
+```
+step: Remove them and check
+```python
+before = len(df)
+df = df.drop_duplicates()                     # keeps the first copy of each
+print(before, "->", len(df), "rows;", before - len(df), "removed")
+print("duplicate ids left:", df["order_id"].duplicated().sum())
+```
+step: Duplicates by a key only (subset): same order_id even if another column differs
+```python
+print(df.duplicated(subset=["order_id"]).sum())
+print(df.drop_duplicates(subset=["order_id"], keep="last").shape)
+```
+note: **What to write in the Markdown cell:** "40 rows (1.6%) were exact copies of another row, in every column. They would double-count orders, so I removed them with `drop_duplicates()`, keeping the first copy. The order ids are now unique."
+note: Exact duplicates need every column to match. Use `subset=[...]` when only some columns identify a record (an id), and `keep="first"`, `"last"` or `False` to choose which copies survive ([[dup-subset]]).
+note: Do this **before** counting or averaging anything: duplicates inflate counts and totals.
+mistake: `df.drop_duplicates()` without assigning -> `df = df.drop_duplicates()`.
+mistake: `df.duplicated().sum()` expecting the number of **different** rows that repeat -> it counts the extra copies, not the originals; `keep=False` shows both.
+mistake: Dropping by one column when rows differ elsewhere -> check the rows first (`keep=False`) before using `subset`.
+see: dup-exact, dup-subset, which-count, fs-clean-types, fs-count-missing

@@ -1,0 +1,468 @@
+=== fs-plot-distribution | Full solution: describe the distribution of a number (summary statistics, histogram and box plot)
+topic: fullsol
+sub: Plots
+data: cleandt
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, distribution of a numeric feature, histogram, box plot, describe, mean versus median, skewness, spread, shape of the distribution, characterise a numeric column, plot sale amount distribution, plot, plots, chart, charts, visualisation
+ask: Describe the distribution of the sale amount; Plot a histogram and a box plot of a numeric feature; Is the distribution skewed
+plain: **Question.** Describe how a numeric feature (sale amount) is distributed: typical value, spread, shape and unusual values, with a plot.
+plain: **Plan.** (1) `describe()` gives count, mean, spread, min, quartiles and max, (2) a **histogram** shows the shape, (3) a **box plot** shows median, quartiles and outliers, (4) compare **mean and median**: mean larger than median means a right (positive) skew, (5) write what you see.
+```python
+s = df["sale_amount"]
+print(s.describe().round(0))
+print("median:", s.median(), " skewness:", round(s.skew(), 2))
+```
+step: Histogram (shape) and box plot (summary) side by side
+```python
+fig, axes = plt.subplots(1, 2, figsize=(9, 3.5))
+s.plot(kind="hist", bins=20, rwidth=0.9, ax=axes[0], title="Histogram of sale amount")
+axes[0].set_xlabel("Sale amount (EUR)")
+axes[0].set_ylabel("Number of sales")
+s.plot(kind="box", ax=axes[1], title="Box plot of sale amount")
+axes[1].set_ylabel("Sale amount (EUR)")
+plt.tight_layout()
+```
+step: Where does the middle half of the data sit? And how many values are unusually large?
+```python
+q1, q3 = s.quantile([0.25, 0.75])
+print("middle 50%:", q1, "to", q3, "  IQR:", q3 - q1)
+print("above the upper fence:", (s > q3 + 1.5 * (q3 - q1)).sum())
+```
+note: **What to write in the Markdown cell:** "The sale amount is right-skewed: most sales are at the lower end, with a long tail of expensive cars, and the mean (above the median) is pulled up by those. The middle half of the sales lie between the two quartiles shown, and the box plot marks the most expensive cars as outliers."
+note: Reading a box plot: the box is Q1 to Q3 (middle 50%), the line is the median, the whiskers reach to 1.5 x IQR, and the dots are outliers ([[plot-box]]).
+note: Pick the histogram when the question is about **shape**; pick the box plot when you want to compare groups or show outliers. `bins` changes the detail: 10 to 30 is usual.
+mistake: `plt.hist(df)` on a whole table -> one numeric column: `df["sale_amount"].plot(kind="hist")`.
+mistake: Describing only the mean -> give the median and spread as well; they tell you about skew.
+mistake: Forgetting axis labels and a title on the histogram.
+see: plot-hist, plot-box, stats-describe-explained, out-iqr, fs-plot-compare-groups, fs-clean-outliers
+
+=== fs-plot-relationship | Full solution: is there a relationship between two numbers? Scatter plot, correlation and a trend line
+topic: fullsol
+sub: Plots
+data: cleandt
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, scatter plot, correlation between two numeric features, relationship between mileage and sale amount, trend line polyfit, corr coefficient, positive negative correlation, correlation is not causation, plot two numbers against each other, plot, plots, chart, charts, visualisation
+ask: Is there a relationship between mileage and sale amount; Plot mileage against sale amount; Calculate the correlation
+plain: **Question.** Is there a relationship between two numeric features (mileage and sale amount)? Show it in a plot and put a number on it.
+plain: **Plan.** (1) a **scatter plot** puts one number on each axis (the one you want to explain, `sale_amount`, goes on the **y** axis), (2) `corr()` gives the correlation coefficient: +1 perfect upward line, -1 perfect downward line, 0 no straight-line relationship, (3) a fitted line (`np.polyfit`) makes the direction easy to see, (4) say what it means (and what it does **not** mean).
+```python
+print("correlation:", round(df["mileage"].corr(df["sale_amount"]), 2))
+ax = df.plot(kind="scatter", x="mileage", y="sale_amount", alpha=0.3, s=8,
+             title="Sale amount against mileage", xlabel="Mileage (km)", ylabel="Sale amount (EUR)")
+```
+step: Add a straight trend line
+```python
+slope, intercept = np.polyfit(df["mileage"], df["sale_amount"], 1)
+xs = np.array([df["mileage"].min(), df["mileage"].max()])
+ax = df.plot(kind="scatter", x="mileage", y="sale_amount", alpha=0.3, s=8,
+             title="Sale amount against mileage", xlabel="Mileage (km)", ylabel="Sale amount (EUR)")
+ax.plot(xs, intercept + slope * xs, color="red")
+print(f"each extra 10,000 km goes with a change of {slope * 10000:,.0f} EUR")
+```
+step: Colour the points by a category to see whether the relationship differs between groups
+```python
+colours = {"Petrol": "tab:blue", "Diesel": "tab:orange", "Hybrid": "tab:green"}
+ax = df.plot(kind="scatter", x="mileage", y="sale_amount", alpha=0.4, s=8,
+             c=df["fuel_type"].map(colours), title="By fuel type", xlabel="Mileage (km)", ylabel="Sale amount (EUR)")
+```
+step: Correlations for several numbers at once
+```python
+df["age"] = df["date"].dt.year - df["year"]
+print(df[["age", "mileage", "sale_amount"]].corr().round(2))
+```
+note: **What to write in the Markdown cell:** "There is a clear negative relationship: cars with higher mileage sell for less (correlation about -0.7, the scatter slopes downwards). Mileage and age are strongly correlated with each other, so the effect of mileage on price is partly the effect of age. A correlation shows association, not cause."
+note: Guide for reading r: below 0.3 weak, 0.3 to 0.7 moderate, above 0.7 strong (sign gives the direction). Correlation only measures **straight-line** relationships ([[model-corr]]).
+note: Many points on top of each other hide the pattern: lower the size (`s=8`) and make them see-through (`alpha=0.3`).
+mistake: Putting the thing you want to explain on the x axis -> the outcome (`sale_amount`) goes on y.
+mistake: Concluding "mileage lowers the price" from a correlation -> association, not causation (age is a confounder).
+mistake: `df.corr()` on the whole table with text columns -> select the numeric columns, or `numeric_only=True`.
+see: plot-scatter, model-corr, model-linear, plot-plt-line-scatter, fs-model-regression, fs-numeric-by-group
+
+=== fs-plot-compare-groups | Full solution: compare a number across categories (box plot per group and a bar of averages)
+topic: fullsol
+sub: Plots
+data: cleandt
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, compare groups, box plot by category, boxplot by, mean per group bar chart, compare sale amount between fuel types, spread within each group, distribution per category, grouped summary and plot, plot, plots, chart, charts, visualisation
+ask: Compare the sale amount of the different fuel types; Draw a box plot for each category; Do hybrid cars sell for more
+plain: **Question.** Compare a number (sale amount) between the groups of a category (fuel type), showing both the typical value **and** the spread.
+plain: **Plan.** (1) averages per group tell you the typical value, (2) a **box plot per group** shows median, spread and outliers for every group in one picture, (3) put the group sizes next to them, (4) say whether the differences are bigger than the spread.
+```python
+summary = df.groupby("fuel_type")["sale_amount"].agg(cars="count", mean="mean", median="median").round(0)
+print(summary)
+```
+step: Box plot of the sale amount for each fuel type
+```python
+ax = df.boxplot(column="sale_amount", by="fuel_type", grid=False)
+ax.set_title("Sale amount by fuel type")
+ax.set_xlabel("Fuel type")
+ax.set_ylabel("Sale amount (EUR)")
+plt.suptitle("")                                   # remove the automatic extra title
+plt.tight_layout()
+```
+step: Bar chart of the averages (when only the typical value matters)
+```python
+ax = summary["mean"].sort_values().plot(kind="bar", rot=0, title="Average sale amount by fuel type",
+                                         xlabel="Fuel type", ylabel="Average sale amount (EUR)")
+plt.tight_layout()
+```
+step: Several categories at once with a loop of box plots in one figure
+```python
+fig, axes = plt.subplots(1, 2, figsize=(9, 3.5), sharey=True)
+for ax, col in zip(axes, ["fuel_type", "transmission"]):
+    df.boxplot(column="sale_amount", by=col, ax=ax, grid=False)
+    ax.set_title(col)
+    ax.set_xlabel("")
+axes[0].set_ylabel("Sale amount (EUR)")
+plt.suptitle("")
+plt.tight_layout()
+```
+note: **What to write in the Markdown cell:** "Hybrid cars have the highest median sale amount (about 23,000 EUR, against about 15,000 for diesel and 14,000 for petrol), but the boxes overlap, so fuel type explains only part of the price; the spread within each group is large. The groups have different numbers of cars (see the table)."
+note: A bar of averages hides the spread; the box plot shows it. For a quick comparison of **typical** values use the bar; to judge whether groups really differ use the box plot.
+note: Compare medians for skewed data (prices), and look at the sizes of the groups before trusting a difference.
+mistake: `df.boxplot("sale_amount", "fuel_type")` and a messy title -> add `plt.suptitle("")` and set your own title.
+mistake: Comparing groups by the mean only -> also show the spread (box plot) and the count.
+mistake: `df.plot(kind="box", by="fuel_type")` -> use `df.boxplot(column=..., by=...)`.
+see: plot-box, plot-bar, group-mean-by, plot-choose, fs-plot-distribution, fs-highest-average
+
+=== fs-plot-share-pie-subplots | Full solution: the share of each category as a pie chart and bar chart side by side (subplots)
+topic: fullsol
+sub: Plots
+data: cleandt
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, pie chart with percentages, autopct, share of each category, subplots two charts side by side, figure and axes, bar chart next to pie chart, plt.subplots, title and labels for each chart, percentage labels, plot, plots, chart, charts, visualisation
+ask: Draw a pie chart of the share of sales by fuel type with percentages; Show two plots next to each other; What does autopct mean
+plain: **Question.** Show the share of each fuel type as a pie chart with percentages, and next to it a bar chart of the counts, in one figure.
+plain: **Plan.** (1) `value_counts()` gives the counts, (2) `plt.subplots(1, 2)` makes one row with two plotting areas (axes), (3) draw the pie with `autopct="%1.1f%%"` (percent labels) on the first and the bar chart on the second with `ax=`, (4) title each one.
+```python
+counts = df["fuel_type"].value_counts()
+fig, axes = plt.subplots(1, 2, figsize=(9, 3.8))
+counts.plot(kind="pie", ax=axes[0], autopct="%1.1f%%", startangle=90, ylabel="", title="Share of sales")
+counts.plot(kind="bar", ax=axes[1], rot=0, title="Number of sales", xlabel="Fuel type", ylabel="Number of sales")
+plt.tight_layout()
+```
+step: The same pie chart with matplotlib directly (when you want full control)
+```python
+fig, ax = plt.subplots(figsize=(4.5, 3.8))
+ax.pie(counts.values, labels=counts.index, autopct="%1.0f%%", startangle=90)
+ax.set_title("Share of sales by fuel type")
+plt.tight_layout()
+```
+step: What autopct="%1.1f%%" means: a number format with a literal percent sign
+```python
+print("%1.1f%%" % 47.6, "|", "%.0f%%" % 47.6)           # 1 decimal place, then 0 decimal places; %% prints one %
+```
+note: **What to write in the Markdown cell:** "Petrol is the largest share (a little under half of sales), then diesel, then hybrid."
+note: `autopct` takes a format string: `%1.1f` is a number with one decimal place, and `%%` prints a literal `%`. That is the only reason there are two percent signs ([[plot-pie]]).
+note: A pie chart is only good for **a few categories adding to a whole**. For many categories or for comparing, a bar chart is clearer; the bar chart next to it shows the actual counts.
+note: `plt.subplots(rows, cols)` returns the figure and an array of axes: `axes[0]` is the first chart. With one row you index with one number, with several rows and columns `axes[row, col]`.
+mistake: `plt.pie(df["fuel_type"])` -> pass the counts: `value_counts()` first.
+mistake: `autopct="%1.1f"` -> the labels have no percent sign; use `"%1.1f%%"`.
+mistake: Drawing two charts in a row without `subplots` -> the second one overwrites or stacks under the first; use `ax=axes[1]`.
+see: plot-pie, plot-subplots, plot-bar, plot-choose, fs-count-categories, plot-labels
+
+=== fs-time-monthly-total | Full solution: monthly total sales (euros) and number of sales, in two panels sharing the month axis
+topic: fullsol
+sub: Dates and time series
+data: cleandt
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, monthly total sale amount, monthly revenue, resample sum, total per month, number of sales and total in one figure, two panels, sharex subplots, average sale per month, time series of totals, time series, dates, date and time, monthly
+ask: Resample the total monthly sale amount and plot it as a bar chart; Show the monthly total and the monthly count; Which month had the highest revenue
+plain: **Question.** Calculate the **total sale amount** for each month, together with the **number of sales** and the average sale, and plot them.
+plain: **Plan.** (1) `set_index("date")` makes the date the index, (2) `resample("ME")` groups by month, (3) `.agg(...)` calculates several things at once (`sum`, `count`), (4) two stacked panels with `sharex=True` show money and counts together, (5) `idxmax()` names the best month.
+```python
+monthly = df.set_index("date").resample("ME")["sale_amount"].agg(sales="count", total="sum")
+monthly["average"] = (monthly["total"] / monthly["sales"]).round(0)
+print(monthly)
+```
+step: The best and worst month by total money
+```python
+print("highest total:", monthly["total"].idxmax().strftime("%B"), monthly["total"].max())
+print("lowest total:", monthly["total"].idxmin().strftime("%B"), monthly["total"].min())
+```
+step: Two panels: total sale amount above, number of sales below (same months on the x axis)
+```python
+fig, axes = plt.subplots(2, 1, figsize=(7, 5), sharex=True)
+monthly["total"].plot(kind="bar", ax=axes[0], title="Total sale amount per month", ylabel="EUR")
+monthly["sales"].plot(kind="bar", ax=axes[1], title="Number of sales per month", ylabel="Number of sales")
+axes[1].set_xticklabels(monthly.index.strftime("%b"), rotation=0)
+plt.tight_layout()
+```
+step: Total and count tell the same story only if the average sale is stable: check it
+```python
+print(monthly["average"].describe().round(0))
+```
+note: **What to write in the Markdown cell:** "January has the highest total sale amount and December the lowest, and the monthly totals follow the number of sales closely because the average sale value stays roughly constant."
+note: `"ME"` (month end) needs pandas 2.2 or later; `"MS"` (month start) works on every version. Both give one row per month ([[time-resample]]).
+note: Count of rows = number of sales; sum of `sale_amount` = money. `"count"` counts non-missing values in that column, which is the same as the number of rows when there are no gaps.
+mistake: `df.resample("ME")` without a date index -> `set_index("date")` first (or `resample("ME", on="date")`).
+mistake: `df.groupby("month").sum()` on the whole table -> choose `["sale_amount"]`.
+mistake: Calling the number of rows a "total" -> total means a sum of the amounts.
+see: time-resample, time-monthly-count, time-peak, which-time-summary, fs-count-per-month, fs-time-growth
+
+=== fs-time-category-share | Full solution: monthly sales for each region on one chart, and each region's share of the month
+topic: fullsol
+sub: Dates and time series
+data: cleandt
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, time series for each category, monthly sales per region, groupby grouper unstack, share of each category by month, stacked bar of monthly shares, normalise rows, compare categories over time, multiple time series one figure, time series, dates, date and time, monthly
+ask: Create monthly time series for each region and plot them together; What share of each month's sales does each region have
+plain: **Question.** Build one monthly time series per **region**, plot them together, then show each region's **share** of the sales in each month.
+plain: **Plan.** (1) group by month **and** region, count the rows, `unstack()` so each region becomes a column, (2) `plot()` draws one line per column, (3) divide each row by its row total to get the **share of the month** (`div(..., axis=0)`), (4) plot the shares as stacked bars.
+```python
+by_region = df.groupby([pd.Grouper(key="date", freq="ME"), "region"]).size().unstack(fill_value=0)
+by_region.index = by_region.index.strftime("%b")
+print(by_region)
+```
+step: One line per region
+```python
+ax = by_region.plot(marker="o", title="Monthly sales by region", xlabel="Month", ylabel="Number of sales")
+ax.legend(title="Region")
+plt.tight_layout()
+```
+step: Share of each month's sales that each region has (each row adds up to 1)
+```python
+share = by_region.div(by_region.sum(axis=1), axis=0)
+print((share * 100).round(1).head(4))
+print(share.sum(axis=1).round(2).unique())
+```
+step: Plot the shares: do the regions keep the same share all year?
+```python
+ax = share.plot(kind="bar", stacked=True, rot=0, title="Region share of monthly sales", xlabel="Month", ylabel="Share of sales")
+ax.legend(title="Region", bbox_to_anchor=(1.02, 1), loc="upper left")
+plt.tight_layout()
+```
+note: **What to write in the Markdown cell:** "The four regions broadly follow the same monthly pattern (high in January and July, lowest in December), and Leinster accounts for roughly half of the sales in every month, so the seasonality is shared across regions rather than driven by one of them."
+note: `by_region.div(by_region.sum(axis=1), axis=0)` is "divide each row by its own total"; `axis=0` matters, or pandas tries to match the columns instead ([[unstack-explained]]).
+note: The same recipe works for any category: replace `"region"` by `"fuel_type"` or `"transmission"`.
+mistake: `by_region / by_region.sum(axis=1)` -> aligns on the wrong axis and gives `NaN`; use `.div(..., axis=0)`.
+mistake: Forgetting `unstack()` -> the plot has one line for each (month, region) pair.
+mistake: Plotting counts when the groups differ greatly in size and the question is about pattern -> also look at the shares.
+see: time-monthly-by-category, unstack-explained, time-plot-multi, crosstab-normalize-explained, fs-car-3b, fs-time-monthly-total
+
+=== fs-time-growth | Full solution: month-on-month change, percentage growth and the running total
+topic: fullsol
+sub: Dates and time series
+data: cleandt
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, month on month change, percentage change, pct_change, diff, cumulative sum, running total, cumsum, growth rate, biggest increase, biggest drop, change between consecutive months, time series, dates, date and time, monthly
+ask: Calculate the month-on-month percentage change in sales; Which month had the biggest increase; Plot the cumulative sales over time
+plain: **Question.** From the monthly sales, calculate the **change from the previous month** (in sales and in percent), find the largest increase and decrease, and the **running total** over the year.
+plain: **Plan.** (1) monthly totals with `resample`, (2) `diff()` is this month minus last month, (3) `pct_change() * 100` is the percentage change, (4) `idxmax()` / `idxmin()` find the biggest rise and fall, (5) `cumsum()` is the running total.
+```python
+monthly = df.set_index("date").resample("ME")["sale_amount"].sum()
+growth = pd.DataFrame({"total": monthly, "change": monthly.diff(), "change_pct": (monthly.pct_change() * 100).round(1)})
+growth.index = growth.index.strftime("%b")
+print(growth)
+```
+step: The biggest rise and the biggest fall (the first month has no previous month, so it has no change)
+```python
+print("biggest rise:", growth["change_pct"].idxmax(), growth["change_pct"].max(), "%")
+print("biggest fall:", growth["change_pct"].idxmin(), growth["change_pct"].min(), "%")
+```
+step: Running total of sales through the year
+```python
+growth["running_total"] = growth["total"].cumsum()
+print(growth[["total", "running_total"]].tail(3))
+print(growth["running_total"].iloc[-1] == df["sale_amount"].sum())
+```
+step: Plot the monthly change and the running total
+```python
+fig, axes = plt.subplots(1, 2, figsize=(9, 3.5))
+growth["change_pct"].plot(kind="bar", ax=axes[0], title="Change from previous month (%)", ylabel="Percent")
+growth["running_total"].plot(ax=axes[1], marker="o", title="Running total of sales", ylabel="EUR")
+plt.tight_layout()
+```
+note: **What to write in the Markdown cell:** "The largest increase was in July, up 98% on June, and the largest fall was in September (-26.5%), closely followed by February (-26.2%) and April (-25.6%). The running total rises through the year and ends at the full-year total of about 68.6 million EUR."
+note: Year on year needs data from **two** years: `monthly.pct_change(12)` compares each month with the same month a year earlier ([[time-yoy]]).
+note: Percentage change is `(new - old) / old`. A small base makes huge percentages: look at the absolute change too.
+mistake: `monthly.pct_change` without brackets -> `pct_change()`.
+mistake: Forgetting the first row is `NaN` (no previous month) -> expected; do not fill it with 0.
+mistake: `cumsum()` on the raw rows when the question is about months -> aggregate to months first.
+see: time-shift-diff, time-cumulative, time-growth, time-yoy, which-time-summary, fs-time-monthly-total
+
+=== fs-time-weekday-seasonal | Full solution: which weekday and which month are busiest (seasonal pattern)
+topic: fullsol
+sub: Dates and time series
+data: cleandt
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, busiest weekday, which day of the week has the most sales, day name, dt.day_name, dt.month, seasonal pattern, sales by weekday and month, order the days monday to sunday, reindex weekday order, weekend versus weekday, time series, dates, date and time, monthly
+ask: Which day of the week has the most sales; Is there a weekly pattern; Which months are busiest
+plain: **Question.** Which **day of the week** and which **month** have the most sales, and is there a seasonal pattern?
+plain: **Plan.** (1) `df["date"].dt.day_name()` gives "Monday", "Tuesday", ... for every row, (2) `value_counts()` counts them, (3) `reindex` puts the days in calendar order instead of sorting by count, (4) `dt.month` gives the month number for the seasonal picture, (5) a bar chart of each.
+```python
+days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+by_day = df["date"].dt.day_name().value_counts().reindex(days)
+print(by_day)
+print("busiest weekday:", by_day.idxmax(), by_day.max())
+```
+step: Share of sales on weekends
+```python
+weekend = df["date"].dt.dayofweek >= 5                     # Monday is 0, Saturday is 5
+print(f"weekend sales: {weekend.mean() * 100:.1f}% of all sales")
+```
+step: By calendar month (month number, then the month name for the chart)
+```python
+by_month = df["date"].dt.month.value_counts().sort_index()
+by_month.index = pd.to_datetime(by_month.index, format="%m").strftime("%b")
+print(by_month.to_dict())
+```
+step: Plot both
+```python
+fig, axes = plt.subplots(1, 2, figsize=(10, 3.5))
+by_day.plot(kind="bar", ax=axes[0], title="Sales by day of the week", xlabel="Day", ylabel="Number of sales")
+by_month.plot(kind="bar", ax=axes[1], title="Sales by month", xlabel="Month", ylabel="Number of sales")
+plt.tight_layout()
+```
+note: **What to write in the Markdown cell:** "Sales are spread fairly evenly across the week (between about 520 and 600 per day of the week); Saturday is the busiest day and Wednesday and Thursday the quietest, and weekends hold 29% of sales, about what two days in seven would give. There is a clear seasonal pattern by month, with peaks in January and July and the lowest sales in December."
+note: `dt.dayofweek` is a number (Monday = 0 to Sunday = 6) and `dt.day_name()` the name; `dt.month` is 1 to 12 ([[time-weekday]]). If the data covers several years, group by `dt.month` to see the typical month, or `resample("ME")` to keep the years apart.
+note: `value_counts()` sorts by count, so the days come out in the wrong order: `reindex(days)` fixes that.
+mistake: `df["date"].dt.weekday()` -> `dayofweek` / `weekday` are attributes (no brackets); `day_name()` is a method (brackets).
+mistake: Using a text date column -> `pd.to_datetime` first.
+mistake: Sorting the weekday counts with `sort_index()` -> alphabetical (Friday first); use `reindex(days)`.
+see: time-weekday, time-dt-parts, time-seasonal-profile, which-time-summary, fs-count-per-month, fs-time-trend-seasonality
+
+=== fs-time-compare-periods | Full solution: compare two periods (first half versus second half, or before and after a date)
+topic: fullsol
+sub: Dates and time series
+data: cleandt
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, compare two periods, first half versus second half of the year, before and after a date, filter by date range, sales in the last quarter, percentage change between periods, date comparison, loc date slice, time series, dates, date and time, monthly
+ask: Compare sales in the first half of the year with the second half; Only the rows from the last quarter; How did sales change after a date
+plain: **Question.** Compare two time periods (first half versus second half of the year): number of sales, total and average, and the percentage change.
+plain: **Plan.** (1) filter each period with a comparison on the date (`df["date"] < "2025-07-01"`), (2) summarise each the same way, (3) put the two summaries in one table, (4) percentage change = (second - first) / first x 100.
+```python
+split = pd.Timestamp("2025-07-01")
+h1 = df[df["date"] < split]
+h2 = df[df["date"] >= split]
+print(len(h1), len(h2), len(h1) + len(h2) == len(df))       # every row is in exactly one period
+```
+step: Summarise both periods the same way and compare
+```python
+table = pd.DataFrame({"first half": [len(h1), h1["sale_amount"].sum(), h1["sale_amount"].mean()],
+                      "second half": [len(h2), h2["sale_amount"].sum(), h2["sale_amount"].mean()]},
+                     index=["sales", "total", "average"]).round(0)
+table["change_pct"] = ((table["second half"] / table["first half"] - 1) * 100).round(1)
+print(table)
+```
+step: Date slices with the date as the index (quarters, months, any range)
+```python
+d = df.set_index("date").sort_index()
+print(len(d.loc["2025-10-01":"2025-12-31"]), "sales in the last quarter")
+print(len(d.loc["2025-03"]), "sales in March")
+```
+step: A fair comparison needs the same length: sales per month in each half
+```python
+print(round(len(h1) / 6), round(len(h2) / 6))
+```
+note: **What to write in the Markdown cell:** "The first half of the year had about 8% more sales than the second half (2,049 against 1,878) and about 6% more total sale amount. The average sale amount is similar in both halves (about 3% higher in the second), so the difference is mainly in the number of sales, not the price."
+note: A date slice `d.loc["2025-10-01":"2025-12-31"]` needs the **index** to be sorted dates and includes both ends ([[time-select-dates]]).
+note: Periods of different length are not comparable on totals: compare per-month figures (or percentages).
+mistake: `df[df["date"] > "2025-06-30" and df["date"] < "2025-12-31"]` -> `&` with brackets, or `between`.
+mistake: Comparing a text date with a string -> `pd.to_datetime` first, then compare.
+mistake: `(first - second) / first` -> change is (new - old) / old with the **later** period as new.
+see: time-select-dates, time-compare-two, time-before-after, time-last-n-days, which-time-summary, fs-time-growth
+
+=== fs-time-stocks | Full solution: stock prices (parse day/month/year dates, daily returns, rolling mean, monthly average, compare two stocks)
+topic: fullsol
+sub: Dates and time series
+data: stocks
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, stock prices, daily returns, pct_change, rolling mean 7 days, monthly average, compare two stocks, concat axis 1, normalise to 100, volatility standard deviation, set date index, day month year dates, combine two time series, time series, dates, date and time, monthly
+ask: Load two stock files with day/month/year dates; Calculate daily returns and a moving average; Compare the two stocks on one chart; Which stock is more volatile
+plain: **Question.** Two files hold daily prices for two stocks. Parse the dates, calculate the daily return and a 7-day moving average, compute monthly averages, and compare the two stocks.
+plain: **Plan.** (1) dates are day/month/year, so give `format="%d/%m/%Y"`, (2) make the date the index, (3) take the `close` price of each stock and combine them side by side with `pd.concat(..., axis=1)`, (4) `pct_change()` for the daily return, `rolling(7).mean()` for the moving average, `resample("ME").mean()` for monthly averages, (5) divide by the first price (x 100) to compare stocks that start at different levels.
+```python
+for s in (alpha, beta):
+    s["date"] = pd.to_datetime(s["date"], format="%d/%m/%Y")
+prices = pd.concat([alpha.set_index("date")["close"], beta.set_index("date")["close"]], axis=1, keys=["alpha", "beta"])
+print(prices.shape, prices.index.min().date(), prices.index.max().date())
+print(prices.head(3))
+```
+step: Daily return (percent change from the previous day) and which stock is more volatile
+```python
+returns = prices.pct_change() * 100
+print(returns.describe().round(2))
+print("more volatile (higher standard deviation):", returns.std().idxmax())
+```
+step: 7-day moving average smooths the daily noise
+```python
+ma7 = prices.rolling(7).mean()
+ax = prices["alpha"].plot(alpha=0.4, label="daily close", title="alpha: close and 7-day moving average", ylabel="Price")
+ma7["alpha"].plot(ax=ax, label="7-day average", linewidth=2)
+ax.legend()
+```
+step: Monthly average price, and the two stocks on one scale (both start at 100)
+```python
+monthly = prices.resample("ME").mean().round(1)
+print(monthly.head(3))
+rebased = prices / prices.iloc[0] * 100
+ax = rebased.plot(title="Both stocks, starting at 100", ylabel="Index (first day = 100)")
+```
+step: Do they move together? (correlation of the daily returns)
+```python
+print(returns["alpha"].corr(returns["beta"]).round(2))
+print(prices.isna().sum().to_dict())
+```
+note: **What to write in the Markdown cell:** "Both stocks rise over the three years; alpha rises more steeply (see the re-based chart) and has the higher daily volatility. The 7-day average removes the day-to-day noise. The daily returns of the two stocks are only weakly correlated, so they move largely independently."
+note: Correlate the **returns**, not the prices: two prices that both trend upwards look strongly correlated even when they are unrelated.
+note: `pd.concat([...], axis=1, keys=[...])` lines the two series up on the shared **date index** and names the columns. Dates missing in one file show up as `NaN` (the last step checks) ([[merge-concat]]).
+mistake: `pd.to_datetime(df["date"])` on 03/04/2020 -> day/month/year needs `format="%d/%m/%Y"` or `dayfirst=True`.
+mistake: Comparing prices of stocks that start at 120 and 80 directly -> re-base both to 100 (or compare returns).
+mistake: `pd.concat([a, b])` without `axis=1` -> stacks them on top of each other.
+see: time-moving-average-lecture, time-rolling, time-resample, time-shift-diff, merge-concat, recipe-time-series, fs-time-growth
+
+=== fs-time-trend-seasonality | Full solution: trend and seasonality in a monthly series (yearly totals, 12-month rolling mean, average by calendar month)
+topic: fullsol
+sub: Dates and time series
+data: airline
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, trend and seasonality, airline passengers, rolling mean 12 months, yearly totals resample, seasonal profile average by month, year on year growth, describe a time series, long term trend, repeating yearly pattern, month names as index, time series, dates, date and time, monthly
+ask: Describe the trend and seasonality of the monthly passenger numbers; Calculate year on year growth; Plot the 12-month rolling average
+plain: **Question.** A monthly series (airline passengers, 1949 to 1960): describe the **long-term trend** and the **seasonal pattern** with evidence.
+plain: **Plan.** (1) the months are text like `1949-01`: convert them to dates and use them as the index, (2) plot the series, (3) a **12-month rolling mean** removes the yearly cycle and shows the **trend**, (4) **yearly totals** and their percentage growth confirm it, (5) the **average by calendar month** shows the **seasonal profile**.
+```python
+df["month"] = pd.to_datetime(df["month"], format="%Y-%m")
+ts = df.set_index("month")["passengers"]
+print(ts.head(3))
+print(ts.index.min().date(), ts.index.max().date(), len(ts), "months")
+```
+step: Plot the series with its 12-month rolling mean (the trend)
+```python
+ax = ts.plot(label="monthly", title="Monthly passengers", ylabel="Passengers (thousands)")
+ts.rolling(12).mean().plot(ax=ax, label="12-month rolling mean", linewidth=2.5)
+ax.legend()
+```
+step: Yearly totals and year-on-year growth
+```python
+yearly = ts.resample("YE").sum()
+growth = (yearly.pct_change() * 100).round(1)
+yearly.index = yearly.index.year
+growth.index = yearly.index
+print(pd.DataFrame({"total": yearly, "growth_pct": growth}).head(6))
+```
+step: Seasonal profile: the average for each calendar month (which months are high every year)
+```python
+profile = ts.groupby(ts.index.month).mean().round(0)
+profile.index = pd.to_datetime(profile.index, format="%m").strftime("%b")
+print(profile.to_dict())
+ax = profile.plot(kind="bar", rot=0, title="Average passengers by month", xlabel="Month", ylabel="Passengers (thousands)")
+```
+note: **What to write in the Markdown cell:** "There is a strong upward trend: the 12-month rolling mean rises throughout and the yearly totals grow every year (by about 19% in 1950, slowing to about 7% by 1960). On top of that there is a regular seasonal pattern: July and August are the peak months every year, and January is the lowest on average (198 against 323 in July). The seasonal swings grow as the level rises: the gap between the highest and lowest month of a year is about 74 thousand in 1949 and 192 thousand in 1960."
+note: **Trend** = the slow long-run direction. **Seasonality** = a pattern that repeats every year (or week, or day). A rolling window of exactly one cycle (12 months) averages the seasonality away, leaving the trend ([[time-decompose]]).
+note: `"YE"` (year end) needs pandas 2.2 or later; `"YS"` works everywhere.
+mistake: `pd.to_datetime(df["month"])` without a format on `1949-01` usually works, but state `format="%Y-%m"` so it never guesses the wrong day.
+mistake: `ts.rolling(3)` to find a yearly trend -> the window must cover the cycle (12 months), or the seasons remain.
+mistake: Describing only the first and last values -> use the rolling mean and yearly totals as evidence.
+see: time-decompose, time-seasonal-profile, time-describe, time-rolling, time-yoy, time-forecast-basic, fs-time-weekday-seasonal

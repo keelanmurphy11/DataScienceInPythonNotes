@@ -1,0 +1,183 @@
+=== fs-model-regression | Full solution: predict the sale amount of a car (features, train/test split, coefficients, R squared, MAE, a new prediction)
+topic: fullsol
+sub: Models
+data: cleandt
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, linear regression, predict sale amount, regression model for price, age and mileage, train test split, r squared, mean absolute error, coefficients, predict a new car, add dummy variables for fuel type, multiple linear regression, evaluate a regression model, baseline for regression, model, modelling, prediction, machine learning
+ask: Build a linear regression model to predict the sale amount; How well does the model predict; Predict the price of a 3 year old car with 60000 km; Add fuel type to the model
+plain: **Question.** Build a model that predicts the **sale amount** of a car from its other features, test how good it is on unseen data, and use it to predict a new car.
+plain: **Plan.** (1) choose the target `y` (`sale_amount`) and numeric inputs `X` (age and mileage; age = sale year minus model year), (2) **split** into train and test sets, (3) `fit` on the training part, (4) read the intercept and coefficients, (5) `predict` on the **test** part and measure R squared and MAE, (6) compare with a **baseline** (always predict the mean), (7) predict a new car.
+```python
+from sklearn.model_selection import train_test_split
+from sklearn.linear_model import LinearRegression
+from sklearn.metrics import r2_score, mean_absolute_error
+
+df["age"] = df["date"].dt.year - df["year"]
+X = df[["age", "mileage"]]                       # inputs: a DataFrame (double brackets)
+y = df["sale_amount"]                            # target: a Series
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.3, random_state=42)
+print(len(X_train), "training rows,", len(X_test), "test rows")
+```
+step: Fit on the training data and read the equation
+```python
+model = LinearRegression()
+model.fit(X_train, y_train)
+print("intercept:", round(model.intercept_))
+print(pd.Series(model.coef_, index=X.columns).round(4))
+print(f"each extra year of age: {model.coef_[0]:,.0f} EUR;  each extra 10,000 km: {model.coef_[1] * 10000:,.0f} EUR")
+```
+step: Judge it on the TEST data, and against a baseline that always predicts the average price
+```python
+pred = model.predict(X_test)
+print("R squared:", round(r2_score(y_test, pred), 3))
+print("MAE (model):", round(mean_absolute_error(y_test, pred)), "EUR")
+baseline = [y_train.mean()] * len(y_test)
+print("MAE (always predict the mean):", round(mean_absolute_error(y_test, baseline)), "EUR")
+```
+step: Predict a new car: a 3 year old car with 60,000 km (a one-row table with the same column names)
+```python
+new_car = pd.DataFrame({"age": [3], "mileage": [60000]})
+print(model.predict(new_car).round(0))
+```
+step: Improve it: add the categories fuel type and transmission as dummy (0/1) columns
+```python
+X2 = pd.get_dummies(df[["age", "mileage", "fuel_type", "transmission"]], dtype=int)
+X2_train, X2_test, y2_train, y2_test = train_test_split(X2, y, test_size=0.3, random_state=42)
+model2 = LinearRegression().fit(X2_train, y2_train)
+pred2 = model2.predict(X2_test)
+print("R squared:", round(r2_score(y2_test, pred2), 3), "| MAE:", round(mean_absolute_error(y2_test, pred2)))
+print(pd.Series(model2.coef_, index=X2.columns).round(3))
+```
+step: Residuals: are the errors centred on zero?
+```python
+resid = y_test - pred
+print("mean residual:", round(resid.mean()), "| largest miss:", round(resid.abs().max()))
+resid.plot(kind="hist", bins=30, title="Residuals (actual - predicted)", xlabel="EUR")
+```
+note: **What to write in the Markdown cell:** "The model explains about 57% of the variation in sale amount on unseen data (R squared 0.57) and is off by about 4,900 EUR on average, compared with about 7,600 EUR for always predicting the mean, so it is clearly better than the baseline. Each extra year of age lowers the predicted price by about 1,700 EUR, and each extra 10,000 km by about 160 EUR. Adding fuel type and transmission improves it (R squared about 0.67): hybrids and automatics sell for more."
+note: R squared on the **test** set is the honest figure. 1 is perfect and 0 is no better than predicting the mean. MAE is in the units of the target (EUR), so it is easy to explain.
+note: The coefficient of a dummy column is the difference against the dropped group. With three fuel types written as three 0/1 columns, read them relative to each other (a hybrid is predicted about 4,900 EUR above a petrol car of the same age and mileage). Use `drop_first=True` to keep two of three ([[model-xy]]).
+note: A linear model assumes a straight-line relationship, but price falls fastest in the first years, so a curve fits better. State this as a limitation.
+mistake: `X = df["mileage"]` (a Series) -> `ValueError: Expected a 2D array`; use `df[["mileage"]]`.
+mistake: Calculating R squared on the training data and quoting it as the model's quality -> use the test set.
+mistake: Passing text columns (`fuel_type`) straight to `fit` -> `ValueError: could not convert string to float`; make dummy columns first.
+mistake: `model.predict([[3, 60000]])` -> works but warns about feature names when fitted on a DataFrame; use a one-row DataFrame.
+see: model-linear, model-linear-multiple, model-xy, model-split, model-regression-metrics, model-predict-new, fs-prepare-model-data, fs-plot-relationship
+
+=== fs-model-classify-knn | Full solution: classify penguin species with KNN (split, scale, baseline, accuracy, confusion matrix, new prediction)
+topic: fullsol
+sub: Models
+data: penguins
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, classification, knn, k nearest neighbours, predict species, penguins, scaling matters, standard scaler, pipeline, baseline accuracy, confusion matrix, stratify, classification report, evaluate a classifier, predict a new case, model, modelling, prediction, machine learning, classification, classifier
+ask: Build a classifier to predict the species; Why scale the features for KNN; Report the accuracy and confusion matrix; Predict the species of a new penguin
+plain: **Question.** Build a classifier that predicts the **species** from the measurements and report how well it works.
+plain: **Plan.** (1) `X` = the four measurements, `y` = species, (2) **stratified** train/test split (keeps the species proportions), (3) **scale** the features, because KNN uses distances and body mass (thousands) would swamp bill depth (tens), (4) fit KNN, (5) accuracy **against the baseline** (always predict the most common species), (6) confusion matrix, (7) predict a new penguin.
+```python
+from sklearn.model_selection import train_test_split
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.preprocessing import StandardScaler
+from sklearn.pipeline import make_pipeline
+from sklearn.metrics import accuracy_score, confusion_matrix, classification_report
+
+features = ["bill_length_mm", "bill_depth_mm", "flipper_length_mm", "body_mass_g"]
+X, y = df[features], df["species"]
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.3, random_state=42, stratify=y)
+print("baseline (most common species):", round(y_train.value_counts(normalize=True).max(), 3))
+```
+step: KNN without scaling, then with scaling (the pipeline scales using the training data only)
+```python
+plain_knn = KNeighborsClassifier(n_neighbors=5).fit(X_train, y_train)
+print("no scaling:  ", round(plain_knn.score(X_test, y_test), 3))
+
+knn = make_pipeline(StandardScaler(), KNeighborsClassifier(n_neighbors=5)).fit(X_train, y_train)
+pred = knn.predict(X_test)
+print("with scaling:", round(accuracy_score(y_test, pred), 3))
+```
+step: Which species are confused? (rows = actual, columns = predicted, in the order of `knn.classes_`)
+```python
+print(knn.classes_)
+print(confusion_matrix(y_test, pred, labels=knn.classes_))
+print(classification_report(y_test, pred))
+```
+step: Predict the species of a new penguin
+```python
+new = pd.DataFrame({"bill_length_mm": [46.0], "bill_depth_mm": [14.5], "flipper_length_mm": [215], "body_mass_g": [5000]})
+print(knn.predict(new))
+print(pd.Series(knn.predict_proba(new)[0], index=knn.classes_).round(2))
+```
+note: **What to write in the Markdown cell:** "The classifier is correct for about 92% of the unseen penguins, far better than the baseline of 44% from always predicting Adelie. Scaling the features matters: without it KNN is only about 67% accurate, because body mass dominates the distance. The confusion matrix shows that all the Gentoo penguins are identified correctly and that the mistakes are Adelie and Chinstrap penguins confused with each other (4 each way)."
+note: With a **pipeline**, the scaler is fitted on the training rows only and re-used for the test rows and any new penguin, so no information leaks from the test set ([[model-pipeline]]).
+note: Accuracy alone can hide a weak class; the report gives precision and recall per species ([[model-prf]]).
+mistake: `StandardScaler().fit_transform(X)` on **all** the data before splitting -> leakage; scale inside a pipeline, or fit on the training set only.
+mistake: Comparing accuracy with 100% instead of with the baseline.
+mistake: Reading the confusion matrix with the wrong orientation (rows are **actual**, columns **predicted**) or in a different class order -> pass `labels=knn.classes_`.
+see: model-knn, model-penguins-knn, model-pipeline, model-baseline, model-confusion, model-prf, model-classes-order, fs-model-choose-k-tree
+
+=== fs-model-choose-k-tree | Full solution: choose k for KNN, choose the depth of a decision tree, and compare the two models
+topic: fullsol
+sub: Models
+data: penguins
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, choose k for knn, cross validation, cross_val_score, decision tree max depth, overfitting, underfitting, compare two models, tune a hyperparameter, loop over k, plot accuracy against k, tree rules, feature importance, which model is better, model, modelling, prediction, machine learning, classification, classifier
+ask: Choose the best value of k; How deep should the decision tree be; Compare KNN and a decision tree; Which features matter most
+plain: **Question.** Choose a good value of **k** for KNN and a good **depth** for a decision tree, then compare the two models fairly.
+plain: **Plan.** (1) use **cross-validation** (`cross_val_score`) to score each setting on several different splits instead of trusting one split, (2) loop over the values, (3) plot the score against the setting, (4) choose the **simplest** setting near the top, (5) compare the two models with the **same** folds, (6) look at what the tree learned.
+```python
+from sklearn.model_selection import cross_val_score, StratifiedKFold
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.tree import DecisionTreeClassifier, export_text
+from sklearn.preprocessing import StandardScaler
+from sklearn.pipeline import make_pipeline
+
+features = ["bill_length_mm", "bill_depth_mm", "flipper_length_mm", "body_mass_g"]
+X, y = df[features], df["species"]
+folds = StratifiedKFold(n_splits=5, shuffle=True, random_state=0)
+
+knn_scores = {}
+for k in range(1, 22, 2):
+    model = make_pipeline(StandardScaler(), KNeighborsClassifier(n_neighbors=k))
+    knn_scores[k] = cross_val_score(model, X, y, cv=folds).mean()
+knn_scores = pd.Series(knn_scores).round(3)
+print(knn_scores)
+```
+step: Plot accuracy against k and pick one
+```python
+ax = knn_scores.plot(marker="o", title="KNN: cross-validated accuracy against k", xlabel="k (number of neighbours)", ylabel="Accuracy")
+best_k = knn_scores.idxmax()
+print("best k:", best_k, "with accuracy", knn_scores.max())
+```
+step: The same for the depth of a decision tree
+```python
+tree_scores = {}
+for depth in range(1, 9):
+    tree_scores[depth] = cross_val_score(DecisionTreeClassifier(max_depth=depth, random_state=0), X, y, cv=folds).mean()
+tree_scores = pd.Series(tree_scores).round(3)
+print(tree_scores)
+print("best depth:", tree_scores.idxmax())
+```
+step: Compare the two chosen models on the same folds
+```python
+best_depth = int(tree_scores.idxmax())
+knn_cv = cross_val_score(make_pipeline(StandardScaler(), KNeighborsClassifier(n_neighbors=int(best_k))), X, y, cv=folds)
+tree_cv = cross_val_score(DecisionTreeClassifier(max_depth=best_depth, random_state=0), X, y, cv=folds)
+print("KNN :", knn_cv.round(3), "mean", knn_cv.mean().round(3))
+print("Tree:", tree_cv.round(3), "mean", tree_cv.mean().round(3))
+```
+step: What did the tree learn? (rules and the most important feature)
+```python
+tree = DecisionTreeClassifier(max_depth=3, random_state=0).fit(X, y)
+print(export_text(tree, feature_names=features))
+print(pd.Series(tree.feature_importances_, index=features).round(2).sort_values(ascending=False))
+```
+note: **What to write in the Markdown cell:** "Accuracy rises from 0.93 at k = 1 to about 0.95 for k of 11 or more and then stays flat, so any k in that range is a good, stable choice (the best, k = 19, scores 0.956). For the tree, a depth of 2 already reaches about 0.92 and deeper trees do not improve (the best, depth 5, scores 0.927), so a shallow tree is enough. KNN scores a little higher than the tree (0.956 against 0.927), but the fold scores vary by several percentage points, so the difference is small; the tree has the advantage of readable rules (flipper length first, then bill length and bill depth)."
+note: Choose the setting by the **cross-validated** score, not the training score (training accuracy always rises with complexity: k = 1 and a very deep tree memorise the data, see [[model-overfit]]).
+note: When several settings score almost the same, prefer the simpler one: a larger k, or a shallower tree.
+note: The fold scores vary a little from fold to fold: a difference between the two models smaller than that variation is not a real difference ([[model-compare]]).
+mistake: Picking k from the **test** accuracy of one split, then reporting that same figure as the final score -> use cross-validation to choose.
+mistake: `cross_val_score(knn, X_scaled, y)` after scaling everything beforehand -> put the scaler in a pipeline.
+mistake: Comparing two models on different splits -> give both the same `cv=folds`.
+see: model-choose-k, model-cv, model-tree, model-overfit, model-compare, model-pipeline, fs-model-classify-knn

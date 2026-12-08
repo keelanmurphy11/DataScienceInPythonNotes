@@ -1,0 +1,266 @@
+=== fs-total-by-category | Full solution: total, average and number of sales for each category in one table, with each share of the total
+topic: fullsol
+sub: Groups and tables
+data: cleandt
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, groupby total average count, summary table by category, named aggregation, sum mean count per group, share of total, percentage of total sales by region, sort by total, table of sales per region, group, groupby, aggregate, summarise by group
+ask: Produce one table with the number of sales, the total sale amount and the average sale amount for each region; What share of total sales does each region account for
+plain: **Question.** For each category (region), show the **number of sales, total and average sale amount**, sorted by total, plus each category's **share of the total**.
+plain: **Plan.** (1) `groupby("region")["sale_amount"]` splits the amounts into one group per region, (2) `.agg(name=("column", "function"))` or, for one column, `.agg(num_sales="count", total="sum", average="mean")` makes several summaries at once, (3) sort by the total, (4) divide each total by the grand total for the share.
+```python
+summary = (df.groupby("region")["sale_amount"]
+             .agg(num_sales="count", total="sum", average="mean")
+             .sort_values("total", ascending=False))
+print(summary.round(0))
+```
+step: Add each region's share of the total (a separate step: a string "count" cannot be divided)
+```python
+summary["share_of_total_pct"] = (summary["total"] / summary["total"].sum() * 100).round(1)
+print(summary.round(1))
+print("shares add up to:", summary["share_of_total_pct"].sum().round(1))
+```
+step: Check the table against the raw data
+```python
+print(summary["num_sales"].sum() == len(df), summary["total"].sum() == df["sale_amount"].sum())
+```
+step: A flat table (region back as a normal column), ready for printing or merging
+```python
+flat = summary.reset_index()
+print(flat.head(2))
+```
+step: Plot total and average side by side
+```python
+fig, axes = plt.subplots(1, 2, figsize=(9, 3.5))
+summary["total"].plot(kind="bar", ax=axes[0], rot=0, title="Total sale amount", ylabel="EUR")
+summary["average"].plot(kind="bar", ax=axes[1], rot=0, title="Average sale amount", ylabel="EUR")
+plt.tight_layout()
+```
+note: **What to write in the Markdown cell:** "Leinster accounts for about half of the total sale amount; the average sale is similar in every region, so the totals follow the number of sales."
+note: Named aggregation is `new_name=("column", "function")` when you group the whole table: `df.groupby("region").agg(num_sales=("sale_amount", "count"), total=("sale_amount", "sum"))`. When you already picked one column (as here) write `new_name="function"` ([[group-agg-named]]).
+note: A **share** is part divided by whole: use `.sum()` of the column as the whole ([[group-share]]).
+mistake: `.agg(count)` -> the function name is a string: `"count"`.
+mistake: `summary["count" / len(df)]` or `"count" / len(df)` -> divide **columns**: `summary["num_sales"] / len(df)`.
+mistake: `summary[total]` -> quote the column name: `summary["total"]`.
+see: group-agg-named, group-total-by-region, group-share, group-reset-index, fs-highest-average, fs-car-2a
+
+=== fs-highest-average | Full solution: which category has the highest (and lowest) average, and what is the value
+topic: fullsol
+sub: Groups and tables
+data: cleandt
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, highest average, which group has the highest mean, idxmax, idxmin, largest average by category, most expensive fuel type on average, top 5 by average with minimum count, groupby mean sort, group, groupby, aggregate, summarise by group
+ask: Which fuel type has the highest average sale amount; Which make has the lowest average price; List the top 5 makes by average sale amount
+plain: **Question.** Which category has the **highest average** of a number (and the lowest), and what is that average?
+plain: **Plan.** (1) average per group with `groupby(...)[col].mean()`, (2) `idxmax()` gives the **name** of the group with the largest value, `max()` gives the value itself, (3) sort for the full ranking, (4) for "top N" with small groups, require a minimum number of rows first.
+```python
+avg = df.groupby("fuel_type")["sale_amount"].mean().round(0)
+print(avg.sort_values(ascending=False))
+print("highest:", avg.idxmax(), avg.max())
+print("lowest:", avg.idxmin(), avg.min())
+```
+step: The size of each group matters: an average of 3 cars is not reliable
+```python
+stats = df.groupby("fuel_type")["sale_amount"].agg(cars="count", average="mean").round(0)
+print(stats)
+```
+step: Top 5 makes by average sale amount, only counting makes with at least 50 sales
+```python
+by_make = df.groupby("make")["sale_amount"].agg(cars="count", average="mean")
+top5 = by_make[by_make["cars"] >= 50].sort_values("average", ascending=False).head(5)
+print(top5.round(0))
+```
+step: Plot the ranking
+```python
+ax = avg.sort_values().plot(kind="barh", title="Average sale amount by fuel type", xlabel="Fuel type")
+ax.set_xlabel("Average sale amount (EUR)")
+plt.tight_layout()
+```
+note: **What to write in the Markdown cell:** "The fuel type with the highest average sale amount is the one named by `idxmax()` (the value is shown above). I also checked the number of cars in each group so the averages are based on enough sales."
+note: `idxmax()` returns the label (the group name), `max()` returns the number. Use both when the question asks "which one, and what is it". If two groups tie, `idxmax()` returns the first.
+note: Highest **average** and highest **total** are different questions: a group can have the largest total just because it sells the most cars ([[which-biggest]]).
+mistake: `df.groupby("fuel_type").mean()` on the whole table -> text columns fail; select the column: `["sale_amount"].mean()`.
+mistake: `avg.max()` when the question asks "which" -> `avg.idxmax()`.
+mistake: Ranking averages of tiny groups -> filter on the group size first.
+see: group-mean-by, which-biggest, sort-topn, group-agg-named, fs-total-by-category, fs-top-n-share
+
+=== fs-top-n-share | Full solution: the 10 most frequently sold models and the share of all sales they account for
+topic: fullsol
+sub: Groups and tables
+data: cleandt
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, top 10, top n most frequent, most popular models, share of all sales, cumulative share, value_counts head, restrict to the top 10, isin top 10, pareto, group, groupby, aggregate, summarise by group
+ask: List the 10 most sold models with their counts and what share of all sales they make up; Restrict the analysis to the most frequent categories
+plain: **Question.** List the **10 most frequently sold models** with their counts, work out the **share of all sales** they make up, and keep only their rows for later analysis.
+plain: **Plan.** (1) `value_counts().head(10)` is the ranking (already sorted), (2) the share is the sum of those counts divided by the number of rows, (3) `df["model"].isin(top10.index)` keeps the rows of those models.
+```python
+top10 = df["model"].value_counts().head(10)
+print(top10)
+print(f"top 10 models: {top10.sum()} of {len(df)} sales = {top10.sum() / len(df) * 100:.1f}%")
+```
+step: Share of each model and the running (cumulative) share
+```python
+share = (top10 / len(df) * 100).round(1)
+table = pd.DataFrame({"sales": top10, "share_pct": share, "cumulative_pct": share.cumsum().round(1)})
+print(table)
+```
+step: Keep only the rows of those models (use this filtered table for the rest of the analysis)
+```python
+sub = df[df["model"].isin(top10.index)]
+print(df.shape, "->", sub.shape)
+print(sorted(sub["model"].unique()) == sorted(top10.index))
+```
+step: Plot the ranking (largest at the top)
+```python
+ax = top10.sort_values().plot(kind="barh", title="10 most sold models", xlabel="Model")
+ax.set_xlabel("Number of sales")
+plt.tight_layout()
+```
+note: **What to write in the Markdown cell:** "The 10 most sold models account for about 60% of all sales (counts above). The remaining models share the rest, so sales are spread over many models rather than concentrated in a few."
+note: If the data has fewer than 10 models `head(10)` just returns all of them: say so in a sentence.
+note: Choose the top 10 from the **full** data first, then filter. Filtering first and then taking the top 10 of a subset answers a different question.
+mistake: `df.groupby("model").size().head(10)` -> that is the first 10 alphabetically, not the top 10. Use `value_counts().head(10)` or `.sort_values(ascending=False)`.
+mistake: `df[df["model"] == top10]` -> use `isin(top10.index)` (the names are in the **index**).
+mistake: Using `top10.tolist()` as the filter -> that gives the counts, not the names; use `top10.index`.
+see: freq-topn, filter-isin, sort-topn, which-biggest, fs-car-2b, fs-count-categories
+
+=== fs-share-within-group | Full solution: the percentage of one category within each group (for example the share of automatic cars in each region)
+topic: fullsol
+sub: Groups and tables
+data: cleandt
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, proportion within each group, percentage of automatic cars in each region, share within group, groupby mean of a true false column, crosstab normalize, transform sum, percent within category, compare groups of different sizes, group, groupby, aggregate, summarise by group
+ask: What proportion of cars are automatic in each region; Which region has the highest share of electric or hybrid cars; Percentage of one category within each group
+plain: **Question.** For each group (region), what percentage of its cars belong to one category (automatic)? Which region is highest?
+plain: **Plan.** Three equivalent routes, pick the one you remember: (A) `crosstab(..., normalize="index")` gives every category's share within each row, (B) turn the category into a True/False column and take the **mean** per group (the mean of True/False is the share), (C) `groupby` + `transform("sum")` when you need the share as a column. Then `idxmax()` for the highest.
+```python
+share = pd.crosstab(df["region"], df["transmission"], normalize="index") * 100
+print(share.round(1))
+print("highest share of automatic:", share["Automatic"].idxmax(), round(share["Automatic"].max(), 1), "%")
+```
+step: B. The mean of a True/False column is the share (True = 1, False = 0)
+```python
+auto_share = (df["transmission"] == "Automatic").groupby(df["region"]).mean() * 100
+print(auto_share.round(1))
+```
+step: C. groupby and transform: each count divided by its group's total
+```python
+counts = df.groupby(["region", "transmission"]).size().rename("n").reset_index()
+counts["share_pct"] = (counts["n"] / counts.groupby("region")["n"].transform("sum") * 100).round(1)
+print(counts.head(6))
+```
+step: Check: each region's shares add up to 100
+```python
+print(share.sum(axis=1).round(1).to_dict())
+```
+step: Plot the shares
+```python
+ax = share.plot(kind="bar", stacked=True, rot=0, title="Transmission mix by region", xlabel="Region", ylabel="Share of sales (%)")
+ax.legend(title="Transmission", bbox_to_anchor=(1.02, 1), loc="upper left")
+plt.tight_layout()
+```
+note: **What to write in the Markdown cell:** "Within each region about 35% of cars are automatic (the exact values are above): the share is similar everywhere, so region has little effect on transmission."
+note: Always say **100% of what**: "of the cars in each region" means each region's row adds to 100% (`normalize="index"`), see [[crosstab-normalize-explained]].
+mistake: Dividing by the grand total (`normalize="all"` or `value_counts(normalize=True)`) -> that gives the share of **all** cars, not within each region.
+mistake: Comparing counts across regions of very different sizes -> compare percentages.
+mistake: `df.groupby("region")["transmission"].mean()` -> text has no mean; make a True/False column first (`== "Automatic"`).
+see: crosstab-normalize-explained, crosstab-percent, group-transform, which-percent, fs-count-two-categories, fs-car-2b
+
+=== fs-numeric-by-group | Full solution: how a number changes with the age or mileage of the car (group by age, bands with cut)
+topic: fullsol
+sub: Groups and tables
+data: cleandt
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, average sale amount by age, how price changes with age, depreciation, mileage bands, pd.cut bins, groupby age mean, trend of a number across groups, line chart of average by age, relationship between age and price, group, groupby, aggregate, summarise by group
+ask: Show how the average sale amount changes with the age of the car; Bin mileage into bands and compare the average price; Does price fall with age
+plain: **Question.** Show how the **average sale amount** changes with the car's **age**, and compare price across **mileage bands**.
+plain: **Plan.** (1) create `age` (year of sale minus car year), (2) `groupby("age")["sale_amount"].mean()` gives the average price at each age (and `size()` how many cars each average is based on), (3) a line chart shows the trend, (4) `pd.cut` turns a continuous number into bands you can group by.
+```python
+df["age"] = df["date"].dt.year - df["year"]
+by_age = df.groupby("age")["sale_amount"].agg(cars="count", average="mean").round(0)
+print(by_age.head(8))
+```
+step: Plot the trend (a line, because age is ordered)
+```python
+ax = by_age["average"].plot(marker="o", title="Average sale amount by age of car",
+                            xlabel="Age at sale (years)", ylabel="Average sale amount (EUR)")
+plt.tight_layout()
+```
+step: Mileage bands with pd.cut (bins are edges: (0, 20000], (20000, 50000] ...)
+```python
+bands = pd.cut(df["mileage"], bins=[0, 20000, 50000, 100000, 1_000_000],
+               labels=["under 20k", "20k-50k", "50k-100k", "over 100k"])
+print(df.groupby(bands, observed=True)["sale_amount"].agg(cars="count", average="mean").round(0))
+```
+step: The strength of the relationship in one number
+```python
+print(df[["age", "mileage", "sale_amount"]].corr().round(2))
+```
+note: **What to write in the Markdown cell:** "The average sale amount falls steadily as cars get older (the line slopes downwards) and as mileage rises; the correlation between age and sale amount is strongly negative. The averages for the oldest ages rest on very few cars (see the `cars` column), so they are less reliable."
+note: A correlation shows an association, not a cause: older cars also have more miles, so age and mileage are mixed together ([[model-corr]]).
+note: `observed=True` stops pandas listing empty bands (a warning in older pandas).
+mistake: `df.groupby("age").mean()` on the whole table -> text columns; pick `["sale_amount"]`.
+mistake: `pd.cut(df["mileage"], 4)` and treating the bins as round numbers -> give your own `bins=[...]` and `labels=[...]`.
+mistake: Reading a trend off the last few ages without checking how many cars they contain -> print the counts too.
+see: group-age-trend, bin-cut, new-age-at-sale, model-corr, plot-line, fs-car-2c
+
+=== fs-merge-tables | Full solution: combine two tables (merge on a key, keep or drop unmatched rows, stack rows with concat)
+topic: fullsol
+sub: Groups and tables
+data: none
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, merge two dataframes, join two tables on a key, combine dataframes, left join inner join, find unmatched rows, concat rows, stack dataframes, add columns from another table, lookup values from another table, merge on different column names, merge, join, combine tables, group
+ask: How do I merge two DataFrames; How do I combine two tables that share a column; How do I stack two DataFrames on top of each other; How do I find rows with no match
+plain: **Question.** Combine two tables: add the columns of one to the other using a shared key, decide what happens to rows with no match, and also stack two tables with the same columns.
+plain: **Plan.** (1) **Same rows, extra columns (a lookup):** `left.merge(right, on="key", how="left")` keeps every row of the left table, (2) check for unmatched rows with `indicator=True`, (3) **More rows, same columns:** `pd.concat([a, b], ignore_index=True)`, (4) check the shape afterwards.
+```python
+sales = pd.DataFrame({"sale_id": [1, 2, 3, 4], "model": ["Golf", "Clio", "Polo", "Yaris"], "price": [15000, 9000, 12000, 11000]})
+info = pd.DataFrame({"model": ["Golf", "Clio", "Yaris", "Tucson"], "make": ["Volkswagen", "Renault", "Toyota", "Hyundai"]})
+print(sales)
+print(info)
+```
+step: 1. Left merge: keep every sale; models with no match get NaN
+```python
+left = sales.merge(info, on="model", how="left")
+print(left)
+```
+step: 2. Inner merge: keep only the models found in both tables
+```python
+print(sales.merge(info, on="model", how="inner"))
+```
+step: 3. Which rows have no match? indicator=True adds a column that says where each row came from
+```python
+check = sales.merge(info, on="model", how="outer", indicator=True)
+print(check)
+print(check["_merge"].value_counts().to_dict())
+```
+step: 4. The key has a different name in each table: left_on and right_on
+```python
+info2 = info.rename(columns={"model": "car_model"})
+print(sales.merge(info2, left_on="model", right_on="car_model", how="left").drop(columns="car_model"))
+```
+step: 5. Stack two tables with the same columns (more rows)
+```python
+jan = pd.DataFrame({"model": ["Golf", "Clio"], "price": [15000, 9000]})
+feb = pd.DataFrame({"model": ["Polo", "Yaris"], "price": [12000, 11000]})
+both = pd.concat([jan, feb], ignore_index=True)
+print(both)
+print(both.shape)
+```
+step: 6. Merge a summary back onto the data (after a groupby, reset_index first)
+```python
+avg = sales.groupby("model")["price"].mean().rename("model_avg").reset_index()
+print(sales.merge(avg, on="model"))
+```
+note: Which one? **merge** matches rows by a key (like a spreadsheet lookup); **concat** simply stacks tables (rows with `axis=0`, columns with `axis=1` aligned on the index) ([[which-combine]]).
+note: `how="left"` keeps every row of the left table, `"inner"` only matches, `"outer"` everything. Check the row count after every merge: more rows than before usually means the key was not unique in the right table (`validate="m:1"` raises an error if that happens).
+note: The columns you merge on must hold the **same kind of value** (a text key against a number key finds no match), and the same spelling: clean the key first (`.str.strip().str.lower()`).
+mistake: `sales + info` or `pd.merge(sales, info)` with no common column -> name the key: `on="model"`.
+mistake: After `groupby`, merging on the group column fails (it is the index) -> `reset_index()` first.
+mistake: `pd.concat([jan, feb])` and then `df.loc[0]` returning two rows -> `ignore_index=True`.
+see: merge-basic, merge-join-types, merge-concat, merge-after-groupby, which-combine, err-merge, err-duplicate-labels

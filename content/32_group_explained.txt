@@ -1,0 +1,149 @@
+=== crosstab-normalize-explained | How normalize works in crosstab: "index", "columns" or "all" (what is being divided by what)
+topic: group
+sub: Two categories
+data: clean
+level: Essential
+trouble: yes
+kind: guide
+tags: normalize index, normalize columns, normalize all, crosstab normalize, normalize=True, row percentages, column percentages, percent of total, share within each row, share within each category, proportion within each model, each row adds up to 1, divide by row total, divide by column total, 100 percent of what, crosstab percentage, compare groups of different sizes, margins
+ask: What does normalize="index" do in pd.crosstab; What is the difference between normalize index, columns and all; Why do my crosstab rows add up to 1; How do I turn a crosstab into percentages; What proportion of each model is manual
+plain: `pd.crosstab(a, b)` counts how many rows have each pair of values. `normalize=` then **divides every count by a total**, so you get shares instead of counts. The only question is **which total**: `"index"` divides by the **row** total (each row adds up to 1), `"columns"` divides by the **column** total (each column adds up to 1), `"all"` divides by the **grand total** (the whole table adds up to 1).
+plain: The trick is to ask yourself **"100% of what?"** If the question says "the share of each **model** that is manual", the model is the thing that should add to 100%, so each model's row must add to 1: `normalize="index"` (the rows are the first argument).
+```python
+d = pd.DataFrame({"model": ["A1", "A1", "A1", "A1", "A3", "A3"],
+                  "transmission": ["Manual", "Manual", "Manual", "Auto", "Manual", "Auto"]})
+counts = pd.crosstab(d["model"], d["transmission"])
+print(counts)
+print()
+print(counts.sum(axis=1))          # the row totals: 4 cars of model A1, 2 of model A3
+```
+step: 1. normalize="index": every count divided by **its own row's total**
+```python
+print(pd.crosstab(d["model"], d["transmission"], normalize="index"))
+```
+step: 2. What pandas just did, by hand (so you can see there is no magic)
+```python
+print(counts.div(counts.sum(axis=1), axis=0))     # each row divided by its row total
+print("A1 manual: 3 / 4 =", 3 / 4, "   A3 manual: 1 / 2 =", 1 / 2)
+```
+step: 3. normalize="columns" and normalize="all"
+```python
+print(pd.crosstab(d["model"], d["transmission"], normalize="columns"))   # each column adds to 1
+print()
+print(pd.crosstab(d["model"], d["transmission"], normalize="all"))       # the whole table adds to 1 (3 / 6 = 0.5 for A1 manual)
+```
+step: 4. Check that you picked the right one: the thing that should add to 100% must add to 1
+```python
+by_row = pd.crosstab(d["model"], d["transmission"], normalize="index")
+print(by_row.sum(axis=1))          # rows add to 1: correct for "share within each model"
+print(by_row.sum(axis=0))          # columns do NOT add to 1 here, and that is fine
+```
+step: 5. Percentages: multiply by 100 and round (normalize gives fractions)
+```python
+print((by_row * 100).round(1))
+```
+step: 6. On real data: the 10 most sold models, share of each transmission within each model
+```python
+top10 = df["model"].value_counts().head(10).index
+sub = df[df["model"].isin(top10)]
+share = pd.crosstab(sub["model"], sub["transmission"], normalize="index")
+print((share * 100).round(1))
+print(share.sum(axis=1).round(2).tolist())      # ten 1.0s: every model adds up to 100%
+```
+step: 7. Plot it: each bar is one model, so every bar reaches 100% and the colours show the mix
+```python
+ax = share.plot(kind="bar", stacked=True, title="Transmission mix by model",
+                xlabel="Model", ylabel="Share of sales")
+ax.legend(title="Transmission", bbox_to_anchor=(1.02, 1), loc="upper left")
+plt.tight_layout()
+```
+step: 8. Why counts alone mislead (and normalize fixes it): compare the counts and the shares side by side
+```python
+print(pd.crosstab(sub["model"], sub["transmission"]).head(3))
+print((share * 100).round(0).head(3))
+```
+note: **Reading the table.** After `normalize="index"`, the number in row A1 / column Manual means "of all A1 sales, this share was manual". After `normalize="columns"` the same cell would mean "of all manual sales, this share were A1". Same table layout, different sentence.
+note: Quick rule: `index` = rows add to 1; `columns` = columns add to 1; `all` = everything adds to 1. `normalize=True` is the same as `"all"`. `normalize=False` (the default) gives counts.
+note: Add `margins=True` to get a total row and column. With `normalize` the margins are the overall shares.
+note: The one-column version of the same idea is `df["col"].value_counts(normalize=True)` (shares of the whole). The `groupby` version is `counts / counts.groupby("model").transform("sum")` ([[group-transform]]).
+mistake: `pd.crosstab(a, b, normalize=True)` expecting row shares -> `normalize=True` divides by the grand total, use `normalize="index"` for shares within each row.
+mistake: Forgetting that the result is a fraction (0.42) -> multiply by 100 and round for percentages: `(share * 100).round(1)`.
+mistake: Swapping `"index"` and `"columns"` (rows add up to 1 when you needed columns) -> check `share.sum(axis=1)` against what should add to 100%.
+mistake: `normalize="rows"` -> the values are `"index"`, `"columns"` and `"all"` (rows is not accepted).
+see: crosstab-basic, crosstab-percent, crosstab-plot, group-share, group-transform, which-percent
+
+=== unstack-explained | How unstack works: turn one index level into columns (and stack to go back)
+topic: group
+sub: groupby
+data: cleandt
+level: Essential
+trouble: yes
+kind: guide
+tags: unstack, stack, how does unstack work, unstack level, unstack fill_value, multiindex to columns, two level index to table, groupby two columns then unstack, long to wide, wide to long, reshape, pivot the result, turn rows into columns, move index level to columns, groupby result has two index levels, series with multiindex, make a grid, one column per category, plot groupby two keys, reset_index, flatten multiindex
+ask: What does unstack do in pandas; How do I use unstack after groupby; How do I turn the groupby result into a table with one column per category; How do I undo unstack; What is the difference between unstack and pivot_table; How do I plot a groupby with two keys
+plain: `groupby` with **two** keys gives a result with **two index levels** (a "MultiIndex"): one row per combination. `unstack()` takes the **innermost** index level (the last key) and turns its values into **columns**. The outer level stays down the side. The result is a normal grid (rows x columns), which is easier to read and is the shape that `plot()` expects.
+plain: Picture it as a pivot: `groupby(["region", "fuel_type"])` gives rows like (Leinster, Diesel), (Leinster, Petrol), ... and `unstack()` spreads the fuel types across the top so there is **one row per region** and **one column per fuel type**. `stack()` does the opposite.
+```python
+g = df.groupby(["region", "fuel_type"])["sale_amount"].sum()
+print(g)                      # a Series with a two-level index: (region, fuel_type)
+print(g.index.names)
+```
+step: 1. unstack(): the last level (fuel_type) moves across the top
+```python
+grid = g.unstack()
+print(grid)
+print(grid.shape)
+```
+step: 2. Choose which level goes across the top: a name or a number (0 is the outer level, -1 the inner)
+```python
+print(g.unstack("region"))           # regions across the top, fuel types down the side
+print(g.unstack(0).equals(g.unstack("region")))     # level 0 is region, so these are the same
+```
+step: 3. Counting: use size() then unstack, and fill_value=0 for combinations that never happen
+```python
+counts = df.groupby(["region", "fuel_type"]).size()
+print(counts.unstack())
+print(df.groupby(["region", "transmission"]).size().unstack(fill_value=0).head(3))   # fill_value replaces NaN
+```
+step: 4. Why bother: the grid plots in one line (each COLUMN becomes a set of bars or a line)
+```python
+counts.unstack().plot(kind="bar", title="Sales by region and fuel type", xlabel="Region", ylabel="Number of sales")
+plt.tight_layout()
+```
+step: 5. Time series: months down the side, one column per category (the shape for a multi-line chart)
+```python
+monthly = df.groupby([pd.Grouper(key="date", freq="ME"), "fuel_type"]).size().unstack(fill_value=0)
+print(monthly.head(4))
+monthly.plot(title="Monthly sales by fuel type", ylabel="Number of sales")
+```
+step: 6. stack() goes the other way: columns back into an index level (a long table)
+```python
+long = grid.stack()
+print(long.head(4))
+print(grid.stack().equals(g.dropna()))            # the same as the original groupby result
+```
+step: 7. Back to ordinary columns with reset_index (when you need to filter or merge afterwards)
+```python
+flat = g.reset_index()
+print(flat.head(3))
+print(grid.reset_index().head(2))                # after unstack, the outer level is still the index
+```
+step: 8. The same grid three ways (pick whichever you remember)
+```python
+a = df.groupby(["region", "fuel_type"])["sale_amount"].sum().unstack()
+b = df.pivot_table(index="region", columns="fuel_type", values="sale_amount", aggfunc="sum")
+print(a.round(0).equals(b.round(0)))
+print(pd.crosstab(df["region"], df["fuel_type"], values=df["sale_amount"], aggfunc="sum").round(0).equals(a.round(0)))
+```
+step: 9. The error you get on a one-level index (no second key to move across the top)
+```python raises
+df["region"].value_counts().unstack()
+```
+note: `unstack()` needs a **MultiIndex**: it only makes sense after a `groupby` with two or more keys (or `set_index` with two columns). On a normal one-level index it raises `ValueError: index must be a MultiIndex to unstack` (step 9).
+note: With three keys, `unstack()` moves the last one; `unstack(level=[1, 2])` moves two levels at once.
+note: Missing combinations become `NaN` (a region that never sold an electric car). Use `fill_value=0` for counts and totals, or leave `NaN` for averages (an average of nothing is not 0).
+note: `pivot_table` is `groupby` + `unstack` in one call; `crosstab` is the same for counts. Use `unstack` when you already have the groupby result, `pivot_table` when you are starting from the raw table ([[pivot-table]]).
+mistake: `df.groupby("region")["sale_amount"].sum().unstack()` -> `unstack` needs two group keys: `groupby(["region", "fuel_type"])`.
+mistake: Plotting the long Series and getting one bar per combination -> `.unstack()` first so each column becomes a series on the chart.
+mistake: Expecting the group names to be columns after `groupby` -> they are the index; `reset_index()` brings them back ([[group-reset-index]]).
+see: group-multiple-keys, pivot-table, crosstab-basic, time-monthly-by-category, group-reset-index, time-pivot-wide

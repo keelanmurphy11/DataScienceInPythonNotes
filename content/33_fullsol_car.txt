@@ -1,0 +1,514 @@
+=== fs-car-1a | Full solution: load the car sales file from a web address (tab separated) and check it
+topic: fullsol
+sub: Car sales task: all parts
+data: none
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, task 1a, task 1 part a, car sales task, load tsv from url, download and load dataset, read_csv sep tab, tab separated file from a web address, load and check shape, mock exam solution, sample exam solution, mock exam, sample exam, car sales task, car sales, data preparation, task 1, load, clean
+ask: mock exam task 1a; sample exam task 1a; Download and load the car sales dataset stored in tab-separated format at the link; load the car sales dataset
+plain: **Question.** Load the car sales data, which is a **tab-separated** file at a web address. Each row is one car sale (date, make, model, year, transmission, fuel_type, mileage, region, sale_amount).
+plain: **Plan.** (1) `pd.read_csv(url, sep="\t")` (a `.tsv` file uses tabs, not commas), (2) check the shape, the column names and the first rows so you know the load worked, (3) note the data types. Nothing is cleaned yet.
+```python
+import pandas as pd
+
+url = "http://mlg.ucd.ie/modules/python/sample/cars.tsv"
+df = pd.read_csv(url, sep="\t")        # sep="\t" because the file is tab separated
+print(df.shape)                        # (rows, columns)
+df.head()
+```
+step: Check the columns and their types (always do this straight after loading)
+```python
+print(df.columns.tolist())
+print(df.dtypes)
+```
+step: What goes wrong if you forget sep="\t": everything lands in ONE column
+```python
+wrong = pd.read_csv(url)
+print(wrong.shape)
+print(wrong.columns.tolist())
+```
+step: Optional: the missing values are already visible here (Task 1b deals with them)
+```python
+df.info()
+```
+note: **What to write in the Markdown cell:** "The data is stored in tab-separated format, so I loaded it with `pd.read_csv` and `sep="\t"` directly from the URL. It has 3848 rows and 9 columns (one row per car sale)." (Use your own numbers.)
+note: This site cannot reach the course web address, so the examples here run on a **stand-in file with the same columns**. Its counts (rows, missing rows, categories, monthly sales by fuel type) were set to match a real run of this task, so the counts printed in these full solutions are the ones you should see. Mileage, prices, ages and the day of the month are simulated, so those numbers will differ in your notebook.
+note: If the download fails in your notebook, save the file from the browser into the notebook folder and use `pd.read_csv("cars.tsv", sep="\t")`.
+mistake: `pd.read_csv(url)` without `sep` -> one column called `date\tmake\tmodel...`; add `sep="\t"`.
+mistake: Printing `df.shape()` -> `shape` is an attribute: `df.shape` (no brackets).
+see: load-url, load-tsv, load-check, look-first, fs-car-1b, fs-car-all
+
+=== fs-car-1b | Full solution: report the percentage of rows with missing values, then remove them
+topic: fullsol
+sub: Car sales task: all parts
+data: none
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, task 1b, task 1 part b, percentage of rows with missing values, count missing rows, dropna, remove rows with missing values, isna any axis 1, how many rows have a missing value, percent missing, mock exam solution, sample exam solution, mock exam, sample exam, car sales task, car sales, data preparation, task 1, load, clean
+ask: mock exam task 1b; sample exam task 1b; Report the percentage of rows with missing values and remove these rows from the dataset
+plain: **Question.** Report the **percentage of rows** that have a missing value, then remove those rows.
+plain: **Plan.** (1) `df.isna()` marks every missing cell; `.any(axis=1)` collapses each row to True if **any** column is missing, (2) the number of True rows divided by the number of rows, times 100, is the percentage, (3) `dropna()` removes those rows (assign it back!), (4) check nothing is missing now.
+```python
+import pandas as pd
+
+df = pd.read_csv("http://mlg.ucd.ie/modules/python/sample/cars.tsv", sep="\t")
+
+rows_before = len(df)
+rows_missing = df.isna().any(axis=1).sum()          # rows with at least one missing value
+pct = rows_missing / rows_before * 100
+print(f"{rows_missing} of {rows_before} rows have a missing value: {pct:.2f}%")
+```
+step: Which columns are the gaps in? (useful for the Markdown explanation)
+```python
+print(df.isna().sum())
+```
+step: Remove the rows and report what happened
+```python
+df = df.dropna()                                    # assign the result back, or nothing changes
+print(f"Removed {rows_missing} rows; {len(df)} rows remain (was {rows_before})")
+print("Missing values left:", df.isna().sum().sum())
+```
+note: **What to write in the Markdown cell:** "2.91% of the rows (112 of 3848) contained at least one missing value. These rows were removed with `dropna()` because they are a small share of the data, leaving 3736 rows."
+note: "Percentage of **rows**" is not the same as the percentage of **cells**: one missing value anywhere makes the whole row count. `df.isna().mean()` gives the percentage per column, which is a different question.
+note: Dropping is reasonable here because the share is small and the question asks for it. When a lot of rows are affected, fill the gaps instead ([[missing-choose]]).
+mistake: `df.dropna()` on its own line -> the result is thrown away. Write `df = df.dropna()`.
+mistake: `df.isna().sum() / len(df) * 100` -> that is the percentage **per column**. For rows use `df.isna().any(axis=1).mean() * 100`.
+see: missing-pct-rows, missing-drop, missing-count, fs-car-1a, fs-car-1c, fs-count-missing
+
+=== fs-car-1c | Full solution: find irregular categories (cardinality), fix them, and report unique values before and after
+topic: fullsol
+sub: Car sales task: all parts
+data: none
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, task 1c, task 1 part c, irregular cardinality, number of unique values before and after cleaning, clean categorical columns, replace abbreviations, nunique, inconsistent categories, cardinality of 1, constant feature, map P D E to petrol diesel electric, Auto to Automatic, mock exam solution, sample exam solution, mock exam, sample exam, car sales task, car sales, data preparation, task 1, load, clean
+ask: mock exam task 1c; sample exam task 1c; Examine the extent to which there are features with irregular cardinality; report the number of unique values before and after cleaning
+plain: **Question.** Check **every categorical feature** for irregular cardinality (a different number of distinct values than there should be), fix the problems, and report the number of unique values **before and after** cleaning for each affected feature.
+plain: **Plan.** (1) Record `nunique()` for all categorical columns **before** you change anything, (2) look at the distinct values of each column to see which ones are abbreviations, typos or case variants, (3) map each variant to one label with `replace`, (4) record `nunique()` again and put before and after in one table.
+```python
+import pandas as pd
+
+df = pd.read_csv("http://mlg.ucd.ie/modules/python/sample/cars.tsv", sep="\t").dropna()     # after Task 1b
+
+cat_cols = ["make", "model", "transmission", "fuel_type", "region"]
+before = df[cat_cols].nunique()                     # take the BEFORE counts first
+print(before)
+```
+step: Look at the distinct values in each column: which counts are not what you expect?
+```python
+for col in cat_cols:
+    print(col, df[col].unique().tolist())
+```
+step: Look closer at the two suspicious columns (the abbreviations are real categories of cars, so no rows are lost)
+```python
+print(df["transmission"].value_counts())
+print(df["fuel_type"].value_counts())
+```
+step: Fix: map each abbreviation to the full label (Auto is Automatic; D, P, E are the first letters of the fuel types)
+```python
+df["transmission"] = df["transmission"].replace({"Auto": "Automatic"})
+df["fuel_type"] = df["fuel_type"].replace({"D": "Diesel", "P": "Petrol", "E": "Electric"})
+
+print(df["transmission"].value_counts())
+print(df["fuel_type"].value_counts())
+```
+step: Report before and after in one table
+```python
+after = df[cat_cols].nunique()
+print(pd.DataFrame({"before": before, "after": after}))
+```
+note: **What to write in the Markdown cell:** "`transmission` had 4 distinct values (Manual, Semi-Auto, Automatic and `Auto`, an abbreviation of Automatic) and `fuel_type` had 6 (Petrol, Diesel, Electric and the single letters P, D, E). I mapped the abbreviations to the full labels, giving 3 values each. `model` (8) and `region` (4) were already consistent. `make` has a cardinality of 1 (every car is an Audi): that is not a spelling problem, but a constant feature carries no information, so I note it and would drop it before modelling."
+note: Why `make` matters: the lecture notes say a cardinality of **1** (the same value in every row) may suggest a **redundant feature or a possible error** in the data. Mention it even though nothing needs fixing, because the question asks about the **extent** of the problem across all features.
+note: Compute the counts in code rather than typing them into the Markdown: it shows your work and avoids slips.
+note: If the real file had other spelling variants (different case, trailing spaces), clean first with `.str.strip().str.title()` (or `.str.lower()`) and then use `replace`. Only map values you have **seen** in `value_counts()` ([[card-clean-str]], [[card-mapping]]).
+mistake: Typing "before: 4, after: 3" by hand -> `df[col].nunique()` before and after.
+mistake: Cleaning first and counting afterwards -> the "before" number is lost. Take `before = df[cat_cols].nunique()` first.
+mistake: Only checking the columns you expect to be dirty -> loop over all categorical columns, including `make` and `region`.
+see: card-what, card-find, card-mapping, card-before-after, card-clean-str, fs-car-1b, fs-car-2a
+
+=== fs-car-2a | Full solution: plot the total sale amount for each region
+topic: fullsol
+sub: Car sales task: all parts
+data: none
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, task 2a, task 2 part a, total sale amount by region, plot total by category, bar chart of totals, groupby sum plot, sales per region, relationship between region and sale amount, mock exam solution, sample exam solution, mock exam, sample exam, car sales task, car sales, feature exploration, task 2, plots, charts
+ask: mock exam task 2a; sample exam task 2a; Produce a plot showing how the total sale amount for cars sold in the full dataset relates to the region
+plain: **Question.** Plot how the **total sale amount** (all cars, all regions) relates to the **region** of the sale.
+plain: **Plan.** (1) Add up `sale_amount` for each region with `groupby("region")["sale_amount"].sum()`, (2) sort the totals so the bars read from largest to smallest, (3) draw a **bar chart** (categories on the x axis, a total on the y axis) with a title and axis labels.
+```python
+import pandas as pd
+import matplotlib.pyplot as plt
+
+df = pd.read_csv("http://mlg.ucd.ie/modules/python/sample/cars.tsv", sep="\t").dropna()    # after Task 1b
+
+totals = df.groupby("region")["sale_amount"].sum().sort_values(ascending=False)
+print(totals)
+```
+step: The chart (labelled, y axis written out in full instead of 1e7)
+```python
+ax = totals.plot(kind="bar", rot=0, title="Total sale amount by region",
+                 xlabel="Region", ylabel="Total sale amount (EUR)")
+ax.ticklabel_format(style="plain", axis="y")          # 30000000 instead of 3e7
+plt.tight_layout()
+```
+step: Sales are not only about money: does the order just reflect how many cars each region sold?
+```python
+summary = df.groupby("region")["sale_amount"].agg(cars="count", total="sum", average="mean").round(0)
+print(summary.sort_values("total", ascending=False))
+```
+note: **What to write in the Markdown cell:** "Leinster has the largest total sale amount, followed by Munster and Connacht, with Ulster far behind. The ranking follows the number of cars sold in each region (the average price per sale is about the same everywhere), so the differences in totals come from sales volume, not from higher prices."
+note: Total (sum) is the right summary here because the question says "total sale amount". If it said "typical" or "average" you would use `mean()`.
+note: A bar chart is the right chart for one number per category. Sorting the bars makes the ranking readable at a glance.
+mistake: `df.groupby("region").sum()` on the whole table -> text columns make it fail or give nonsense; pick the column: `df.groupby("region")["sale_amount"].sum()`.
+mistake: Forgetting the title and axis labels -> add `title=`, `xlabel=` and `ylabel=` (units: EUR).
+mistake: `sale_amount.plot(kind="hist")` -> a histogram shows one distribution, not totals per category.
+see: group-total-by-region, plot-bar, plot-labels, fs-car-1c, fs-car-2b, fs-total-by-category
+
+=== fs-car-2b | Full solution: relationship between model and transmission for the most frequently sold models
+topic: fullsol
+sub: Car sales task: all parts
+data: none
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, task 2b, task 2 part b, relationship between model and transmission, top 10 most frequent models, crosstab of two categorical features, normalize index, stacked bar chart, isin top 10, is the model related to the transmission, mock exam solution, sample exam solution, mock exam, sample exam, car sales task, car sales, feature exploration, task 2, plots, charts
+ask: mock exam task 2b; sample exam task 2b; Investigate the relationship between the model and the transmission of the cars; restrict your analysis to the 10 most frequently sold models
+plain: **Question.** Investigate how the **model** relates to the **transmission**, using only the **10 most frequently sold models**.
+plain: **Plan.** (1) The 10 most frequent models are `df["model"].value_counts().head(10)` (if there are fewer than 10 models, you simply get all of them), (2) keep only those rows with `isin`, (3) count model against transmission with `pd.crosstab`, (4) turn the counts into **shares within each model** with `normalize="index"` so models with different sales volumes can be compared, (5) plot the shares as stacked bars and describe what you see.
+```python
+import pandas as pd
+import matplotlib.pyplot as plt
+
+df = pd.read_csv("http://mlg.ucd.ie/modules/python/sample/cars.tsv", sep="\t").dropna()
+df["transmission"] = df["transmission"].replace({"Auto": "Automatic"})                  # after Task 1c
+df["fuel_type"] = df["fuel_type"].replace({"D": "Diesel", "P": "Petrol", "E": "Electric"})
+
+top10 = df["model"].value_counts().head(10)
+print(top10)
+print("models in the data:", df["model"].nunique())             # only 8, so all of them are kept
+sub = df[df["model"].isin(top10.index)]
+print(df.shape, sub.shape)                                      # check the filter worked
+```
+step: Counts: how many of each transmission for each model
+```python
+counts = pd.crosstab(sub["model"], sub["transmission"])
+print(counts)
+```
+step: Shares within each model (normalize="index": every row adds up to 1)
+```python
+share = pd.crosstab(sub["model"], sub["transmission"], normalize="index")
+print((share * 100).round(1))
+```
+step: Plot the shares: each bar is one model, the colours are the transmission mix
+```python
+ax = share.plot(kind="bar", stacked=True, rot=0, title="Transmission mix for each model",
+                xlabel="Model", ylabel="Share of sales")
+ax.legend(title="Transmission", bbox_to_anchor=(1.02, 1), loc="upper left")
+plt.tight_layout()
+```
+step: Also useful: the overall mix, to compare each model with
+```python
+print((sub["transmission"].value_counts(normalize=True) * 100).round(1))
+```
+note: **What to write in the Markdown cell:** "Transmission clearly depends on the model. Manual is the most common transmission overall (about 45% of sales), but not a majority. The A1 (74% manual) and the A3 (58%) are mostly manual, the A4, Q2 and Q3 are close to even between manual and the other two, while the A5, A6 and Q5 are mostly automatic or semi-automatic (the Q5 is only 6% manual). So the larger and more expensive models are sold with a manual gearbox much less often."
+note: Use the **shares** to compare models: raw counts mix two things (how popular a model is and how often it is manual). The count table is still worth printing because it shows how many cars each share is based on.
+note: The question says "10 most frequently sold" but the data has only 8 models: `head(10)` copes with that. Say so in a sentence.
+note: Use `normalize="index"` (rows add to 1) because the rows are the models and the question is "within each model" ([[crosstab-normalize-explained]]).
+mistake: Reading raw counts as "this model is mostly manual" -> compare shares: `normalize="index"`.
+mistake: Calling something "the majority" when it is 45% -> a majority is more than 50%; use "most common".
+mistake: Printing `df.shape` twice to check the filter -> compare `df.shape` with `sub.shape`.
+see: crosstab-normalize-explained, crosstab-percent, crosstab-plot, filter-isin, freq-topn, fs-car-2a, fs-car-2c
+
+=== fs-car-2c | Full solution: derive the age of each car at the time of sale and plot it
+topic: fullsol
+sub: Car sales task: all parts
+data: none
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, task 2c, task 2 part c, derive age of car, age at time of sale, new feature from date and year, dt.year minus year, plot the age distribution, histogram of age, bar chart count per age, discuss trends in markdown, mock exam solution, sample exam solution, mock exam, sample exam, car sales task, car sales, feature exploration, task 2, plots, charts
+ask: mock exam task 2c; sample exam task 2c; Derive a new feature giving the age of each car in years at the time of sale; create a plot illustrating the age of the cars; briefly discuss the trends
+plain: **Question.** Create a new column with the **age of each car (in years) when it was sold**, plot the ages, and describe the trends in a Markdown cell.
+plain: **Plan.** (1) The sale date is text, so convert it with `pd.to_datetime`, (2) the age is the **year of the sale minus the car's year**: `df["date"].dt.year - df["year"]`, (3) sanity-check it (no negative ages), (4) plot how many cars there are at each age (a bar chart of `value_counts` or a histogram), (5) describe it.
+```python
+import pandas as pd
+import matplotlib.pyplot as plt
+
+df = pd.read_csv("http://mlg.ucd.ie/modules/python/sample/cars.tsv", sep="\t").dropna()    # after Task 1b
+
+print(df["date"].dtype)                                     # text (str/object), not a date yet
+df["date"] = pd.to_datetime(df["date"])
+print(df["date"].dtype)
+
+df["age"] = df["date"].dt.year - df["year"]                 # year of sale minus year of the car
+print(df["age"].describe().round(1))
+print("negative ages:", (df["age"] < 0).sum())              # should be 0
+```
+step: Plot: how many cars were sold at each age (a bar for each whole number of years)
+```python
+age_counts = df["age"].value_counts().sort_index()
+ax = age_counts.plot(kind="bar", title="Number of cars sold at each age",
+                     xlabel="Age at sale (years)", ylabel="Number of cars")
+plt.tight_layout()
+```
+step: The same information as a histogram (the usual choice for a numeric feature)
+```python
+ax = df["age"].plot(kind="hist", bins=15, rwidth=0.9, title="Age of cars at the time of sale",
+                    xlabel="Age at sale (years)", ylabel="Number of cars")
+```
+step: Numbers to support the discussion
+```python
+print("median age:", df["age"].median(), "   mean age:", round(df["age"].mean(), 1))
+print("share aged 5 or younger:", round((df["age"] <= 5).mean() * 100, 1), "%")
+print(age_counts.head(8).to_dict())
+```
+note: **What to write in the Markdown cell:** "Most cars sold are young: the median age is about 3 years and roughly 88% of sales are of cars aged 5 or younger. The distribution is right-skewed with a long thin tail of older cars (a few are 10 to 14 years old). The most common ages are 1 and 4 years, so there are two peaks rather than a smooth decline; ages 0 and 6 and above are much less common. The dealerships therefore mostly sell nearly new and recent used cars." (Check the figures against your own output: your peaks may sit at different ages.)
+note: `year` in this data is the car's year, and the sale date has a year too, so a whole-year difference is the natural age. If the date also had months you could use days / 365.25, but the question asks for years.
+note: The two plots show the same thing. A bar chart of `value_counts().sort_index()` shows one bar per age; a histogram groups the ages into bins. Either is fine: label the axes.
+mistake: `pd.to_datetime(df["year"])` -> a year like 2021 is read as 2021 nanoseconds after 1970. Use `df["date"].dt.year - df["year"]`.
+mistake: Using the **current** year instead of the sale year -> the age is at the **time of sale**, so use the sale date.
+mistake: Plotting `value_counts()` without `sort_index()` -> the bars come out ordered by frequency, not by age.
+see: new-age-at-sale, plot-hist, plot-bar, time-dt-parts, fs-car-2b, fs-car-3a
+
+=== fs-car-3a | Full solution: keep only Leinster and Munster, report the percentage kept and the sales in each region
+topic: fullsol
+sub: Car sales task: all parts
+data: none
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, task 3a, task 3 part a, filter two regions, isin, percentage of rows retained, number of sales from each region, leinster or munster, filter then count, mock exam solution, sample exam solution, mock exam, sample exam, car sales task, car sales, time series, dates, task 3
+ask: mock exam task 3a; sample exam task 3a; Filter the dataset to only include cars sold in either the Leinster or Munster region; report the percentage of rows retained and the number of sales from each of the two regions
+plain: **Question.** Keep only the cars sold in **Leinster or Munster**, report the **percentage of rows retained**, and the **number of sales from each** of the two regions.
+plain: **Plan.** (1) `df["region"].isin(["Leinster", "Munster"])` is True for rows in either region, (2) use it to filter, (3) `len(filtered) / len(df) * 100` is the percentage kept, (4) `value_counts()` on the filtered region column gives the sales per region.
+```python
+import pandas as pd
+
+df = pd.read_csv("http://mlg.ucd.ie/modules/python/sample/cars.tsv", sep="\t").dropna()     # after Task 1b
+df["transmission"] = df["transmission"].replace({"Auto": "Automatic"})
+df["fuel_type"] = df["fuel_type"].replace({"D": "Diesel", "P": "Petrol", "E": "Electric"})   # after Task 1c
+
+lm = df[df["region"].isin(["Leinster", "Munster"])]
+pct_kept = len(lm) / len(df) * 100
+print(f"{len(lm)} of {len(df)} rows kept: {pct_kept:.2f}%")
+print(lm["region"].value_counts())
+```
+step: Check the filter did what you meant
+```python
+print(lm["region"].unique())
+print(df["region"].value_counts())                     # the same two counts appear in the full table
+```
+note: **What to write in the Markdown cell:** "Filtering to Leinster and Munster keeps 2277 of the 3736 cleaned rows (60.95%): 1260 sales in Leinster and 1017 in Munster."
+note: The percentage is taken out of the dataset **you are filtering** (the cleaned data after Task 1). State that in a sentence: it would be 59.17% if you divided by the original 3848 rows.
+note: `isin` is the tool for "one of these values". Two conditions joined with `|` also work: `(df["region"] == "Leinster") | (df["region"] == "Munster")` (each condition in brackets).
+mistake: `df["region"] == "Leinster" or "Munster"` -> use `isin([...])`, or `|` with brackets.
+mistake: `df[df["region"] == "Leinster" & df["region"] == "Munster"]` -> a row cannot be in both regions; you want OR (`|`), not AND (`&`).
+mistake: Computing the percentage from the wrong table -> `len(filtered) / len(df)`, not `len(filtered) / len(filtered)`.
+see: filter-isin, filter-retained, filter-multiple, which-count, fs-car-2c, fs-car-3b
+
+=== fs-car-3b | Full solution: monthly number of sales for each fuel type, three time series on one figure
+topic: fullsol
+sub: Car sales task: all parts
+data: none
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, task 3b, task 3 part b, monthly number of sales for each fuel type, time series per category, monthly count per fuel type, groupby grouper month unstack, three lines on one chart, resample monthly count, mock exam solution, sample exam solution, mock exam, sample exam, car sales task, car sales, time series, dates, task 3
+ask: mock exam task 3b; sample exam task 3b; create time series showing the monthly number of sales for each fuel type; visualise all three time series on a single figure
+plain: **Question.** Using the Leinster and Munster data, build **one time series per fuel type** (number of sales per month) and draw all three on **one figure**.
+plain: **Plan.** (1) The date must be a real date: `pd.to_datetime`, (2) group by **month and fuel type** and count the rows: `groupby([pd.Grouper(key="date", freq="ME"), "fuel_type"]).size()`, (3) `unstack()` moves the fuel types into columns, giving one row per month and one column per fuel type, (4) `plot()` draws one line per column.
+```python
+import pandas as pd
+import matplotlib.pyplot as plt
+
+df = pd.read_csv("http://mlg.ucd.ie/modules/python/sample/cars.tsv", sep="\t").dropna()
+df["transmission"] = df["transmission"].replace({"Auto": "Automatic"})
+df["fuel_type"] = df["fuel_type"].replace({"D": "Diesel", "P": "Petrol", "E": "Electric"})
+df["date"] = pd.to_datetime(df["date"])
+lm = df[df["region"].isin(["Leinster", "Munster"])]                   # Task 3a
+
+monthly = lm.groupby([pd.Grouper(key="date", freq="ME"), "fuel_type"]).size().unstack(fill_value=0)
+print(monthly)                                                         # rows = months, columns = fuel types
+```
+step: Plot all three series on one figure
+```python
+ax = monthly.plot(marker="o", title="Monthly sales by fuel type (Leinster and Munster)",
+                  xlabel="Month", ylabel="Number of sales")
+ax.legend(title="Fuel type")
+plt.tight_layout()
+```
+step: Check: the table must account for every filtered row
+```python
+print(monthly.sum().to_dict(), monthly.to_numpy().sum(), len(lm))
+```
+note: **What to write in the Markdown cell:** "I counted the sales in each calendar month for each fuel type and plotted the three series together. Petrol is the most common fuel type in almost every month and Electric the least. All three series fall sharply in December and peak in January."
+note: `freq="ME"` means month end (pandas 2.2 and later; older pandas uses `"M"`). `"MS"` (month start) works on every version and is fine too.
+note: `unstack(fill_value=0)` is what turns the fuel types into columns, so that `plot()` draws one line each. A month with no sales of a fuel type becomes 0 instead of a gap ([[unstack-explained]]).
+note: The same table with resample: `lm.set_index("date").groupby("fuel_type").resample("ME").size().unstack(0)`. Use whichever you remember.
+mistake: Forgetting `pd.to_datetime` -> `Grouper` on a text column fails; convert the date column first.
+mistake: `lm.groupby(["date", "fuel_type"]).size()` -> that groups by **day**, not month. Use `pd.Grouper(key="date", freq="ME")`.
+mistake: Plotting without `unstack()` -> one long line of combinations. Unstack so each fuel type is a column.
+mistake: Counting `sale_amount` totals instead of the **number** of sales -> use `size()` (or `count()`), not `sum()`.
+see: time-monthly-by-category, unstack-explained, time-plot-multi, time-resample, fs-car-3a, fs-car-3c
+
+=== fs-car-3c | Full solution: 3-month rolling average for each fuel type, plotted together, with a discussion
+topic: fullsol
+sub: Car sales task: all parts
+data: none
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, task 3c, task 3 part c, 3 month rolling average for each fuel type, moving average of monthly sales, rolling window, plot rolling averages together, discuss patterns in the time series, smoothing, mock exam solution, sample exam solution, mock exam, sample exam, car sales task, car sales, time series, dates, task 3
+ask: mock exam task 3c; sample exam task 3c; calculate a 3-month rolling average for each fuel type; plot all three rolling averages together on a single figure; briefly discuss the patterns in the time series
+plain: **Question.** From the monthly time series of Task 3b, compute a **3-month rolling average** for each fuel type, plot the three together, and discuss the patterns.
+plain: **Plan.** (1) Build the monthly table of Task 3b, (2) `monthly.rolling(3).mean()` averages each month with the two before it, for every column at once, (3) plot the result on one figure, (4) describe the pattern with numbers.
+```python
+import pandas as pd
+import matplotlib.pyplot as plt
+
+df = pd.read_csv("http://mlg.ucd.ie/modules/python/sample/cars.tsv", sep="\t").dropna()
+df["fuel_type"] = df["fuel_type"].replace({"D": "Diesel", "P": "Petrol", "E": "Electric"})
+df["date"] = pd.to_datetime(df["date"])
+lm = df[df["region"].isin(["Leinster", "Munster"])]
+monthly = lm.groupby([pd.Grouper(key="date", freq="ME"), "fuel_type"]).size().unstack(fill_value=0)   # Task 3b
+
+rolling = monthly.rolling(3).mean()                  # 3-month average, one column per fuel type
+print(rolling.round(1))
+```
+step: Plot the three rolling averages together
+```python
+ax = rolling.plot(marker="o", title="3-month rolling average of monthly sales",
+                  xlabel="Month", ylabel="Average number of sales")
+ax.legend(title="Fuel type")
+plt.tight_layout()
+```
+step: Raw series and rolling average together for one fuel type: the smoothing is easy to see
+```python
+ax = monthly["Petrol"].plot(label="monthly count", marker="o", alpha=0.5)
+rolling["Petrol"].plot(ax=ax, label="3-month average", linewidth=2.5)
+ax.set_title("Petrol: monthly sales and 3-month rolling average")
+ax.set_ylabel("Number of sales")
+ax.legend()
+```
+step: Numbers for the discussion
+```python
+print(monthly.idxmax().dt.strftime("%b %Y").to_dict())            # month of the raw peak for each fuel type
+print(rolling.idxmax().dt.strftime("%b %Y").to_dict())            # month of the highest rolling average
+print(rolling.idxmin().dt.strftime("%b %Y").to_dict())            # lowest rolling average
+print(rolling.iloc[2:].mean().round(1).to_dict())
+```
+note: **What to write in the Markdown cell:** "Petrol is the most common fuel type throughout (rolling averages of roughly 58 to 111 sales a month), then Diesel (53 to 87), with Electric far lower (28 to 48) but following the same shape as the others. All three dip in December and rise again afterwards, reaching their highest 3-month average in March. The raw monthly counts have a sharp one-month spike in January that the rolling average spreads over January to March, which makes the underlying pattern clearer. The first two months have no rolling value because a 3-month window is not full yet. There is no strong long-term trend in the 12 months; the main pattern is the December dip and January surge, which might relate to registration periods, but the data alone cannot show that."
+note: `rolling(3)` gives `NaN` for the first two rows because there are not three months yet: that is expected, not a bug. `min_periods=1` would fill them using the shorter windows.
+note: `rolling` works on each column separately, which is why one call handles all three fuel types.
+note: The window is counted in rows. That is months here only because the table has one row per month (no missing months).
+mistake: `monthly.rolling(3)` without `.mean()` -> a rolling object is printed, not numbers.
+mistake: Rolling over the raw rows (`lm.rolling(3)`) -> roll the **monthly** table, not the individual sales.
+mistake: Plotting the raw series instead of the rolling averages (or forgetting the legend) -> plot `rolling`, and label the figure.
+see: time-rolling, time-rolling-plot, time-moving-average-lecture, fs-car-3b, fs-car-all
+
+=== fs-car-all | Full solution: the whole car sales task from start to finish (Tasks 1, 2 and 3 in one notebook)
+topic: fullsol
+sub: Car sales task: all parts
+data: none
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, whole notebook, all three tasks, car sales dataset, data preparation feature exploration time series, everything in order, start to finish, copy the whole solution, task 1 task 2 task 3, mock exam solution, sample exam solution, mock exam, sample exam, car sales task, car sales, time series, dates, task 3
+ask: mock exam full solution; sample exam complete answer; complete mock exam solution; all tasks in one notebook; car sales exam solution
+plain: **Question.** The three related tasks on the car sales data: (1) prepare the data, (2) explore the features, (3) analyse the time series. This is the complete notebook in order. Each part also has its own page with more explanation (links at the bottom).
+```python
+# Setup
+import pandas as pd
+import matplotlib.pyplot as plt
+%matplotlib inline
+```
+step: Task 1a: load the tab-separated file from the web address
+```python
+df = pd.read_csv("http://mlg.ucd.ie/modules/python/sample/cars.tsv", sep="\t")
+print(df.shape)
+```
+step: Task 1b: percentage of rows with missing values, then remove them
+```python
+n_before = len(df)
+n_missing = df.isna().any(axis=1).sum()
+print(f"{n_missing / n_before * 100:.2f}% of rows have missing values")
+df = df.dropna()
+print(f"Removed {n_missing} rows, {len(df)} remain (was {n_before})")
+```
+step: Task 1c: irregular cardinality (before, fix, after)
+```python
+cat_cols = ["make", "model", "transmission", "fuel_type", "region"]
+before = df[cat_cols].nunique()
+for col in cat_cols:
+    print(col, df[col].unique().tolist())
+
+df["transmission"] = df["transmission"].replace({"Auto": "Automatic"})
+df["fuel_type"] = df["fuel_type"].replace({"D": "Diesel", "P": "Petrol", "E": "Electric"})
+print(pd.DataFrame({"before": before, "after": df[cat_cols].nunique()}))
+```
+step: Markdown for Task 1 (type this in a Markdown cell)
+```text
+**Task 1.** The file is tab-separated, so I loaded it with sep="\t". 2.91% of the rows (112 of 3848) had a missing value and were removed, leaving 3736 rows.
+Irregular cardinality: transmission had 4 values (Auto is an abbreviation of Automatic) and fuel_type had 6 (P, D and E are abbreviations of Petrol, Diesel and Electric). I mapped the abbreviations to the full labels, giving 3 values each. model (8) and region (4) were consistent. make has only one value (Audi), a constant feature that carries no information.
+```
+step: Task 2a: total sale amount for each region
+```python
+totals = df.groupby("region")["sale_amount"].sum().sort_values(ascending=False)
+ax = totals.plot(kind="bar", rot=0, title="Total sale amount by region", xlabel="Region", ylabel="Total sale amount (EUR)")
+ax.ticklabel_format(style="plain", axis="y")
+plt.tight_layout()
+plt.show()
+print(totals)
+```
+step: Task 2b: model against transmission for the most frequent models (shares within each model)
+```python
+top10 = df["model"].value_counts().head(10).index
+sub = df[df["model"].isin(top10)]
+print(pd.crosstab(sub["model"], sub["transmission"]))
+share = pd.crosstab(sub["model"], sub["transmission"], normalize="index")
+ax = share.plot(kind="bar", stacked=True, rot=0, title="Transmission mix for each model", xlabel="Model", ylabel="Share of sales")
+ax.legend(title="Transmission", bbox_to_anchor=(1.02, 1), loc="upper left")
+plt.tight_layout()
+plt.show()
+```
+step: Task 2c: age at the time of sale, and a plot
+```python
+df["date"] = pd.to_datetime(df["date"])
+df["age"] = df["date"].dt.year - df["year"]
+print(df["age"].describe().round(1))
+ax = df["age"].value_counts().sort_index().plot(kind="bar", title="Number of cars sold at each age",
+                                                 xlabel="Age at sale (years)", ylabel="Number of cars")
+plt.tight_layout()
+plt.show()
+```
+step: Markdown for Task 2 (type this in a Markdown cell)
+```text
+**Task 2.** (a) Leinster has the highest total sale amount, then Munster and Connacht, then Ulster; the order follows the number of cars sold.
+(b) Transmission depends on the model: the A1 and A3 are mostly manual, the A5, A6 and Q5 mostly automatic or semi-automatic, the others in between. Shares within each model are used so that models with different sales volumes can be compared.
+(c) Age = sale year minus car year. Most cars are young (about 88% are 5 years old or younger), with peaks at 1 and 4 years and a long thin tail of older cars up to 14 years.
+```
+step: Task 3a: Leinster and Munster only
+```python
+lm = df[df["region"].isin(["Leinster", "Munster"])]
+print(f"{len(lm)} of {len(df)} rows kept ({len(lm) / len(df) * 100:.2f}%)")
+print(lm["region"].value_counts())
+```
+step: Task 3b: monthly number of sales for each fuel type, one figure
+```python
+monthly = lm.groupby([pd.Grouper(key="date", freq="ME"), "fuel_type"]).size().unstack(fill_value=0)
+ax = monthly.plot(marker="o", title="Monthly sales by fuel type (Leinster and Munster)", xlabel="Month", ylabel="Number of sales")
+ax.legend(title="Fuel type")
+plt.tight_layout()
+plt.show()
+```
+step: Task 3c: 3-month rolling average for each fuel type, one figure
+```python
+rolling = monthly.rolling(3).mean()
+ax = rolling.plot(marker="o", title="3-month rolling average of monthly sales", xlabel="Month", ylabel="Average number of sales")
+ax.legend(title="Fuel type")
+plt.tight_layout()
+plt.show()
+print(rolling.round(1))
+```
+step: Markdown for Task 3 (type this in a Markdown cell)
+```text
+**Task 3.** 2277 of 3736 rows (60.95%) are from Leinster (1260) or Munster (1017). Petrol is the most common fuel type in most months (Diesel is higher in June and December) and Electric is the least common in every month; all three follow the same shape: a sharp dip in December and a spike in January. The 3-month rolling average smooths the January spike over January to March and peaks in March for every fuel type; the first two months are empty because the window is not full. There is no strong long-term trend over the 12 months.
+```
+note: Run **Kernel > Restart and Run All** before you submit: if the notebook runs from top to bottom without an error, it is safe. Cells that depend on earlier cells (like `lm` and `monthly`) are the usual source of trouble.
+note: The numbers in the Markdown above (2.91%, 112 of 3848, 2277, 60.95%, 1260 and 1017) are the ones the real file gives. Check yours against your own output, and write the discussion in your own words.
+see: fs-car-1a, fs-car-1b, fs-car-1c, fs-car-2a, fs-car-2b, fs-car-2c, fs-car-3a, fs-car-3b, fs-car-3c

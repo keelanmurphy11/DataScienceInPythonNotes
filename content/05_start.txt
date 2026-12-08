@@ -50,6 +50,7 @@ plain: **Press `/` anywhere to jump to the search box.** Type in plain English:
 - an **error message** ("KeyError", "object is not callable", "could not convert string to float"),
 - a **function name** (`groupby`, `crosstab`, `to_datetime`).
 **If you do not know what it is called, describe it in your own words** ("put two tables together", "how many of each kind", "add up as we go along"): every entry carries a line of small print, **Also searchable as**, with the everyday phrases that lead to it, and results show **Related searches** you can click. The **Which one do I need?** guides (home page, "Not sure what it is called?") compare the options for combining, selecting, changing, counting, ranking, percentages and monthly totals side by side.
+**Looking for a complete worked answer?** Search `full solution` to list every full solution (grouped by type), or add a word to narrow them: `full solution: count`, `full solution: missing`, `full solution: plot`, `full solution: time series`, `full solution: regression`, `full solution: text`, `full solution: car sales` (the car sales task, all parts). Each one gives the question, a plan, the code with its real output, the sentence to write in the Markdown cell and the usual mistakes.
 Spelling mistakes are fine. **Arrow keys** move through results, **Enter** opens one, **Esc** clears. Each result shows a snippet of the code and the output so you often do not need to open it. Every entry ends with **See also** links, and the home page lists the **A to Z** index and the errors.
 note: If you get nothing, try fewer or different words ("average per group" instead of "mean of column for each category").
 see: start-quick-lookup
@@ -90,6 +91,11 @@ level: Essential
 kind: guide
 tags: quick lookup, I want to, how do I, which entry, cheat sheet, index of tasks, find the right recipe, task list, what to use for, map of tasks, jump table
 plain: Find the job, open the entry. Searching the same words in the box works too.
+**Want a complete worked answer? Search "full solution"**
+- Every full solution, grouped (car sales task, counting, groups and tables, cleaning, plots, dates and time series, models, text mining, Python and file formats): search `full solution`
+- Only the ones about one thing: `full solution: count`, `full solution: missing`, `full solution: plot`, `full solution: time series`, `full solution: regression`
+- The whole car sales task in one page: [[fs-car-all]]
+- How `normalize="index"` works in a crosstab: [[crosstab-normalize-explained]]; how `unstack()` works: [[unstack-explained]]
 **Not sure what it is called? Start with a "which one do I need?" guide**
 - Put two tables together (merge, concat, join, two Series side by side): [[which-combine]]
 - Get a column, a row, a cell, rows by condition or by date: [[which-select]]
@@ -175,6 +181,6 @@ plain: Every topic in one place, grouped the way the lectures are.
 - **Text mining (Lecture 10):** [[text-countvectorizer]], [[text-stopwords]], [[text-tfidf]], [[text-similarity]], [[text-classify-pipeline]]
 - **Dates and time series (Lecture 11):** [[time-types]], [[time-parse]], [[time-dt-all]], [[time-timedelta]], [[time-resample]], [[time-rolling]], [[time-concepts]], [[time-recipes-index]]
 - **Lecture examples by hand:** [[model-knn-by-hand]], [[model-eval-by-hand]], [[text-challenges-jaguar]], [[time-moving-average-lecture]], [[time-stationary]]
-- **Practice:** worked solutions to the practice sets in "Worked practice questions".
+- **Practice:** search `full solution` for complete worked answers with explanations (the car sales task, counting, groups, cleaning, plots, time series, models, text mining, Python and file formats), starting with [[fs-car-all]]; worked solutions to the practice sets are in "Worked practice questions".
 note: Web APIs and HTML scraping are covered as concepts only: [[load-web-concepts]].
 see: start-quick-lookup
