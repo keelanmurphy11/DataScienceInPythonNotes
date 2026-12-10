@@ -12,7 +12,7 @@ Q = [
 ("what is %b and %B in a date format", ["time-format-codes"]),
 ("date format with month name like March 4, 2025", ["time-format-codes", "time-parse-formats"]),
 ("12 hour clock AM PM format", ["time-format-codes"]),
-("date format string for 04/03/2025", ["time-format-codes", "time-parse"]),
+("date format string for 04/03/2025", ["time-format-codes", "time-parse", "dtm-format-cookbook"]),
 ("my dates are in different formats", ["time-parse-formats"]),
 ("03/04/2025 is that march or april", ["time-parse-formats"]),
 ("dayfirst", ["time-parse-formats", "time-parse"]),
@@ -44,7 +44,7 @@ Q = [
 ("number of days between two dates", ["time-between-dates", "time-timedelta"]),
 ("calculate age in years from date of birth", ["time-timedelta"]),
 ("total_years attribute error", ["time-timedelta"]),
-("convert timedelta to hours", ["time-timedelta"]),
+("convert timedelta to hours", ["time-timedelta", "dur-units"]),
 ("add one month to a date", ["time-offsets"]),
 ("add 3 months to every date in a column", ["time-offsets"]),
 ("last day of the month", ["time-offsets", "time-floor-round"]),
@@ -132,8 +132,8 @@ Q = [
 ("when are deliveries late", ["time-case-delivery"]),
 ("maximum drawdown", ["time-case-stock"]),
 ("stock volatility", ["time-case-stock", "time-stock-returns"]),
-("all the datetime functions", ["time-recipes-index", "time-dt-all"]),
-("date cheat sheet", ["time-recipes-index"]),
+("all the datetime functions", ["time-recipes-index", "time-dt-all", "dtm-cheatsheet"]),
+("date cheat sheet", ["time-recipes-index", "dtm-cheatsheet"]),
 ]
 
 if __name__ == "__main__":

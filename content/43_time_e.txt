@@ -312,6 +312,7 @@ plain: **2. Take a date apart or build one**
 - Month or quarter labels: [[time-period-dtype]]. Make a run of dates: [[time-date-range]]
 plain: **3. Do arithmetic with dates**
 - Days between two dates: [[time-between-dates]], [[time-timedelta]] (age in years too)
+- **Minutes (or hours, seconds) between a start and an end column:** [[dur-minutes]]. All the Timedelta units and the `.dt.seconds` trap: [[dur-units]]. Negative, missing and overnight durations: [[dur-check]]. Durations from clock-time text: [[dur-clock-text]]
 - Add months or years, month ends: [[time-offsets]]. Working days and weekends: [[time-business-days]]
 - Time zones: [[time-timezone]]
 plain: **4. Select rows by date**
@@ -337,5 +338,11 @@ plain: **9. Predict from dates**
 - Lag features: [[time-lag-features]]. Split by time: [[time-train-test-split]]. Date features for models: [[time-date-features]]. Simple forecasts: [[time-forecast-basic]]
 plain: **10. Worked use cases**
 - Monthly sales report: [[time-case-monthly-report]]. Late deliveries: [[time-case-delivery]]. Stock risk and return: [[time-case-stock]]. Whole workflow: [[recipe-time-series]]
+plain: **11. The plain Python `datetime` module (one value at a time)**
+- Overview and which class to use: [[dtm-overview]]. Create, read and change a date: [[dtm-create]]
+- Text to date: [[dtm-strptime]]. Date to text: [[dtm-strftime]]. Which format string for my text: [[dtm-format-cookbook]]
+- Durations (`timedelta`): [[dtm-timedelta]]. Calculations (add days, age, add months, month end, loops): [[dtm-arithmetic]]
+- Weekday, week number, calendar: [[dtm-weekday-calendar]]. Time zones: [[dtm-timezones]]. Timestamps and the `time` module: [[dtm-timestamp-time-module]]
+- Plain Python and pandas together: [[dtm-to-pandas]], [[dtm-cheatsheet]]. Error messages: [[dtm-errors]]
 note: Ten lines to remember: `pd.to_datetime(col, format=...)`, `df["date"].dt.<part>`, `df.resample("ME", on="date").sum()`, `groupby(df["date"].dt.to_period("M"))`, `s.rolling(3).mean()`, `s.shift(1)`, `s.diff()`, `s.pct_change()`, `s.cumsum()`, `pd.date_range(start, end, freq="D")`.
 see: start-quick-lookup, time-types, recipe-time-series

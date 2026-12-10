@@ -1,0 +1,898 @@
+=== dtm-overview | The datetime module at a glance: date, time, datetime, timedelta, timezone (which one to use)
+topic: time
+sub: The datetime module
+data: none
+level: Essential
+kind: guide
+tags: datetime module, python datetime, import datetime, from datetime import datetime, datetime.datetime, datetime.date, datetime.time, datetime.timedelta, datetime.timezone, which datetime class, date vs datetime, module has no attribute, plain python dates, standard library dates, datetime overview, datetime cheat sheet, datetime classes
+err: AttributeError: type object 'datetime.datetime' has no attribute 'datetime'
+plain: The `datetime` module is part of standard Python (nothing to install). It holds **five classes**. Learn which is which and the rest of the section is easy.
+- **`date`:** a calendar day only: year, month, day. `date(2025, 3, 4)`.
+- **`time`:** a time of day only: hour, minute, second, microsecond. `time(14, 30)`.
+- **`datetime`:** a date **and** a time together. This is the one you use most: `datetime(2025, 3, 4, 14, 30)`.
+- **`timedelta`:** a **duration** (a length of time, such as 90 minutes or 3 days). Subtracting two datetimes gives one.
+- **`timezone`** (plus `tzinfo`): a fixed offset from UTC such as +01:00. For named zones like `Europe/Dublin` use `zoneinfo.ZoneInfo`.
+plain: Pandas has a matching type for each one (see [[dtm-to-pandas]]): `Timestamp` for `datetime`, `Timedelta` for `timedelta`. Use the plain module for **one value at a time** (a single date typed into your code, one parsed string, a loop). Use pandas for **whole columns**.
+step: 1. Two ways to import (pick one and stay with it)
+```python
+import datetime as dt                      # then write dt.datetime, dt.date, dt.timedelta
+a = dt.datetime(2025, 3, 4, 14, 30)
+print(type(a), "|", a)
+
+from datetime import datetime, date, timedelta     # then write datetime(...), date(...), timedelta(...)
+b = datetime(2025, 3, 4, 14, 30)
+print(type(b), "|", b)
+```
+step: 2. The five classes side by side
+```python
+import datetime as dt
+items = [("date", dt.date(2025, 3, 4)),
+         ("time", dt.time(14, 30, 5)),
+         ("datetime", dt.datetime(2025, 3, 4, 14, 30, 5)),
+         ("timedelta", dt.timedelta(hours=1, minutes=30)),
+         ("timezone", dt.timezone(dt.timedelta(hours=1)))]
+for name, obj in items:
+    print(f"{name:10} {str(obj):22} {type(obj).__name__}")
+```
+step: 3. What you get when you combine them
+```python
+import datetime as dt
+start = dt.datetime(2025, 3, 4, 14, 30)
+end = dt.datetime(2025, 3, 4, 16, 5)
+print(end - start, "| type:", type(end - start).__name__)       # datetime - datetime = timedelta
+print(start + dt.timedelta(days=1), "| datetime + timedelta = datetime")
+print(start.date(), "|", start.time(), "<- split a datetime into its two halves")
+```
+step: The name clash trap: `datetime` is both a module and a class
+```python raises
+from datetime import datetime
+datetime.datetime(2025, 3, 4)
+```
+mistake: `from datetime import datetime` and then `datetime.datetime(...)` -> after that import, `datetime` already **is** the class. Write `datetime(2025, 3, 4)`. If you wrote `import datetime` instead, write `datetime.datetime(2025, 3, 4)`.
+mistake: `import datetime` and then `datetime(2025, 3, 4)` -> `TypeError: 'module' object is not callable`. The module needs the class name after it: `datetime.datetime(2025, 3, 4)`.
+mistake: Using `datetime.time` for a duration -> a `time` is a clock time (14:30). A **length** of time is a `timedelta`.
+note: Quick rule: a column of dates is a pandas job ([[time-parse]]). One date, a loop, or arithmetic on a typed-in value is a `datetime` job.
+note: The module's own name in code is lower case `datetime`; the class inside is also `datetime`. That is the cause of most "no attribute" errors here ([[dtm-errors]]).
+see: dtm-create, dtm-timedelta, dtm-to-pandas, dtm-cheatsheet, time-types
+
+=== dtm-create | Create and inspect dates: date(), datetime(), now(), today(), attributes, replace, combine
+topic: time
+sub: The datetime module
+data: none
+level: Essential
+kind: recipe
+tags: create a date, make a datetime, datetime constructor, datetime.now, datetime.today, date.today, current date and time, today's date, year month day, hour minute second, microsecond, replace, combine date and time, datetime.min, datetime.max, compare dates, date attributes, current time python, get today's date in python, date of today, datetime now without microseconds
+plain: Build a value with the class name and the numbers (**year, month, day, hour, minute, second, microsecond**, in that order). Hour onwards are optional and default to 0. Once you have a value, read its parts with **attributes** (no brackets).
+step: 1. Create a date, a time and a datetime
+```python
+from datetime import date, time, datetime
+d = date(2025, 3, 4)                    # year, month, day
+t = time(14, 30, 15)                    # hour, minute, second
+dt1 = datetime(2025, 3, 4, 14, 30, 15)  # all of them
+dt2 = datetime(2025, 3, 4)              # time defaults to midnight
+print(d, "|", t, "|", dt1, "|", dt2)
+```
+step: 2. The current date and time (the output changes every time you run it)
+```python noexec
+from datetime import date, datetime
+print(date.today())                         # today's date
+print(datetime.now())                       # right now, including microseconds
+print(datetime.now().replace(microsecond=0))   # right now, rounded down to the second
+```
+step: 3. Read the parts
+```python
+from datetime import datetime
+x = datetime(2025, 3, 4, 14, 30, 15, 250000)
+print(x.year, x.month, x.day, "|", x.hour, x.minute, x.second, x.microsecond)
+print(x.date(), "<- date part |", x.time(), "<- time part")
+```
+step: 4. `replace` makes a changed **copy** (datetimes are immutable: they never change in place)
+```python
+from datetime import datetime
+x = datetime(2025, 3, 4, 14, 30, 15)
+print(x.replace(hour=0, minute=0, second=0), "<- start of that day")
+print(x.replace(day=1), "<- first of the month")
+print(x.replace(year=2026), "<- same day next year")
+print(x, "<- the original is unchanged")
+```
+step: 5. Combine a date and a time, and split them again
+```python
+from datetime import date, time, datetime
+d, t = date(2025, 3, 4), time(9, 45)
+joined = datetime.combine(d, t)
+print(joined, "|", joined.date() == d, joined.time() == t)
+```
+step: 6. Compare, sort and find the earliest and latest
+```python
+from datetime import datetime
+a, b, c = datetime(2025, 3, 4, 9), datetime(2025, 3, 4, 17), datetime(2024, 12, 31, 23, 59)
+print(a < b, a == b, c < a)
+print(sorted([a, b, c]))
+print("earliest:", min(a, b, c), "| latest:", max(a, b, c))
+print(datetime.min, "|", datetime.max, "<- the smallest and largest datetime that exist")
+```
+step: 7. Impossible values raise an error straight away
+```python raises
+from datetime import date
+date(2025, 2, 30)
+```
+mistake: `x.month()` -> attributes have **no brackets**: `x.month`. (Methods such as `x.date()` and `x.weekday()` do.)
+mistake: `x.year = 2026` -> `AttributeError: attribute 'year' of 'datetime.datetime' objects is not writable`. Use `x = x.replace(year=2026)`.
+mistake: `datetime(2025, 4, 31)` -> April has 30 days. Out-of-range values raise `ValueError: day is out of range for month`.
+mistake: Comparing a `date` with a `datetime` (`date(2025,3,4) == datetime(2025,3,4)`) -> they are different types and never equal. Convert one: `dt1.date() == d`.
+note: Month and day are **1-based** (January is 1). Hour, minute and second start at 0.
+note: In pandas, `pd.Timestamp.now()` and `pd.Timestamp.today()` do the same job and compare cleanly with a datetime column.
+see: dtm-strptime, dtm-strftime, dtm-arithmetic, dtm-overview, py-datetime
+
+=== dtm-strptime | Text to datetime: strptime, fromisoformat and what a format must match
+topic: time
+sub: The datetime module
+data: none
+level: Essential
+trouble: yes
+kind: recipe
+tags: strptime, parse a date, string to datetime, text to date, convert string to date python, datetime.strptime, fromisoformat, iso date, parse iso 8601, ValueError time data does not match format, unconverted data remains, parse date with month name, parse time only, 12 hour clock parse, date from text, read a date in python, parse date string
+err: ValueError: time data '4/3/2025' does not match format '%Y-%m-%d'
+plain: `datetime.strptime(text, format)` ("string **p**arse time") turns **text** into a `datetime`. The format says where each part sits using the codes in [[time-format-codes]] (`%d` day, `%m` month, `%Y` 4-digit year, `%H` hour, `%M` minute, `%S` second, `%b` short month, `%B` full month name, `%A` weekday, `%p` AM/PM). The format must match the text **exactly**, including every `-`, `/`, space and letter.
+step: 1. The basic pattern
+```python
+from datetime import datetime
+d = datetime.strptime("04/03/2025", "%d/%m/%Y")
+print(d, "|", type(d).__name__, "|", d.year, d.month, d.day)
+```
+step: 2. Different layouts need different formats
+```python
+from datetime import datetime
+examples = [("2025-03-04 14:05:09", "%Y-%m-%d %H:%M:%S"),
+            ("4 March 2025", "%d %B %Y"),
+            ("Mar-04-2025", "%b-%d-%Y"),
+            ("Tuesday, 4 March 2025", "%A, %d %B %Y"),
+            ("4.3.2025", "%d.%m.%Y"),
+            ("25/3/4", "%y/%m/%d"),
+            ("2025-063", "%Y-%j"),
+            ("2025-03-04 14:05:09.123456", "%Y-%m-%d %H:%M:%S.%f")]
+for text, fmt in examples:
+    print(f"{text:28} {fmt:22} {datetime.strptime(text, fmt)}")
+```
+step: 3. 12-hour clock and AM/PM (`%I` hour 1-12, `%p` AM or PM)
+```python
+from datetime import datetime
+print(datetime.strptime("4 March 2025 at 2:05pm", "%d %B %Y at %I:%M%p"))
+print(datetime.strptime("07:45 AM", "%I:%M %p"))
+```
+step: 4. A time with no date gets the date **1900-01-01**. Keep only the time part if that is what you want
+```python
+from datetime import datetime
+t = datetime.strptime("14:05", "%H:%M")
+print(t, "<- the date is a placeholder")
+print(t.time(), "<- keep just the time")
+```
+step: 5. ISO text (`YYYY-MM-DD` or `YYYY-MM-DD HH:MM:SS`) needs no format at all: `fromisoformat`
+```python
+from datetime import datetime, date
+print(datetime.fromisoformat("2025-03-04"))
+print(datetime.fromisoformat("2025-03-04 14:05:09"))
+print(datetime.fromisoformat("2025-03-04T14:05:09"))
+print(date.fromisoformat("2025-03-04"))
+```
+step: 6. Parsing a list of strings, skipping the bad ones
+```python
+from datetime import datetime
+raw = ["04/03/2025", "05/03/2025", "not a date", "31/02/2025", ""]
+good, bad = [], []
+for text in raw:
+    try:
+        good.append(datetime.strptime(text, "%d/%m/%Y"))
+    except ValueError as err:
+        bad.append(text)
+print(len(good), "parsed:", [g.date().isoformat() for g in good])
+print(len(bad), "failed:", bad)
+```
+step: 7. The usual error: the format does not match the text
+```python raises
+from datetime import datetime
+datetime.strptime("4/3/2025", "%Y-%m-%d")
+```
+step: 8. Extra text left over after the format is also an error
+```python raises
+from datetime import datetime
+datetime.strptime("2025-03-04 14:05", "%Y-%m-%d")
+```
+mistake: `strptime("04/03/2025", "%d-%m-%Y")` -> copy the separators from the text: the format is `"%d/%m/%Y"`.
+mistake: `strptime("2025-03-04 14:05", "%Y-%m-%d")` -> `unconverted data remains: 14:05`. Add the time to the format: `"%Y-%m-%d %H:%M"`.
+mistake: `%M` for the month -> `%M` is minutes; the month is `%m`. `%y` (2 digits) is not `%Y` (4 digits).
+mistake: Guessing day-first or month-first for `04/03/2025` -> the text does not say. Look at the data (any value above 12 in the first slot proves day-first), then choose `%d/%m` or `%m/%d` on purpose.
+mistake: Passing a `datetime` or a number to `strptime` -> it only takes **text**. A date that is already a `datetime` needs no parsing.
+note: Two-digit years follow POSIX: `00`-`68` become 2000-2068 and `69`-`99` become 1969-1999. Prefer 4-digit years.
+note: Parsing is **case-insensitive for names** (`mar`, `MAR` and `Mar` all work for `%b`) but depends on the computer's language settings for non-English names.
+note: Whole column of text? Do not loop with `strptime`. Use `pd.to_datetime(col, format="...")`: [[time-parse]], [[time-parse-formats]].
+see: dtm-strftime, dtm-format-cookbook, time-format-codes, time-parse, dtm-errors
+
+=== dtm-strftime | Datetime to text: strftime, isoformat, f-string formatting and print layouts
+topic: time
+sub: The datetime module
+data: none
+level: Essential
+kind: recipe
+tags: strftime, format a date, datetime to string, date to text, date format output, print date nicely, isoformat, f-string date, format date in f-string, month name, weekday name, strftime codes, date as dd/mm/yyyy, date as text, format datetime python, custom date format, leading zero, day without leading zero
+plain: `x.strftime(format)` ("string **f**ormat time") turns a date or datetime into **text** laid out the way you describe. It uses the same codes as `strptime` ([[time-format-codes]]). Anything that is not a code is copied as it is.
+step: 1. Several layouts of one timestamp
+```python
+from datetime import datetime
+x = datetime(2025, 3, 4, 14, 5, 9)
+for fmt in ["%d/%m/%Y", "%Y-%m-%d", "%d %B %Y", "%b %d, %Y", "%A %d %B %Y", "%H:%M", "%H:%M:%S", "%I:%M %p",
+            "%Y-%m-%d %H:%M:%S", "%d/%m/%y", "%B %Y", "%Y%m%d", "%j", "Week %U"]:
+    print(f"{fmt:20} {x.strftime(fmt)}")
+```
+step: 2. ISO text with `isoformat` (sorts correctly as text, and is what most files use)
+```python
+from datetime import datetime, date
+x = datetime(2025, 3, 4, 14, 5, 9)
+print(x.isoformat(), "|", x.isoformat(sep=" "), "|", x.isoformat(timespec="minutes"))
+print(date(2025, 3, 4).isoformat(), "|", str(x), "<- str() gives almost the same")
+```
+step: 3. Formatting inside an f-string: put the code after a colon
+```python
+from datetime import datetime
+x = datetime(2025, 3, 4, 14, 5, 9)
+print(f"Order placed on {x:%d %B %Y} at {x:%H:%M}")
+print(f"{x:%A}, week {x:%U} of the year, day {x:%j}")
+print("{:%Y-%m-%d}".format(x), "|", format(x, "%d/%m/%Y"))
+```
+step: 4. Leading zeros, or none: `%d` always gives 2 digits. To drop the zero, convert the number yourself
+```python
+from datetime import datetime
+x = datetime(2025, 3, 4, 9, 5)
+print(x.strftime("%d/%m/%Y"), "<- always two digits")
+print(f"{x.day}/{x.month}/{x.year}", "<- no leading zeros")
+print(f"{x.day}/{x.month}/{x.year} {x.hour}:{x.minute:02d}", "<- minute padded to 2 digits by :02d")
+```
+step: 5. Text you add yourself, and the literal percent sign
+```python
+from datetime import datetime
+x = datetime(2025, 3, 4, 14, 5)
+print(x.strftime("Date: %d.%m.%Y | Time: %H.%M | 100%% sure"))
+```
+step: 6. Lists of dates to text (a file name, a label)
+```python
+from datetime import date, timedelta
+start = date(2025, 3, 1)
+names = [f"report_{(start + timedelta(days=i)):%Y%m%d}.csv" for i in range(3)]
+print(names)
+```
+mistake: `x.strftime("%d/%m/%Y")` on a **text** value -> `strftime` belongs to date/datetime objects. A string needs `strptime` first.
+mistake: `str(x)` when you need `dd/mm/yyyy` -> `str(x)` always gives `YYYY-MM-DD HH:MM:SS`. Use `strftime`.
+mistake: `%m` vs `%M` -> `%m` is the month number, `%M` is minutes.
+mistake: Using `%-d` -> only works on Mac and Linux, fails on Windows (`%#d` there). Use `x.day` instead.
+note: A formatted date is **text**. Do not subtract or sort it as a date: as text, `"05/03/2025"` (5 March) sorts before `"10/01/2025"` (10 January). Keep the real date for calculations and format only for display.
+note: In pandas the same job is `df["date"].dt.strftime("%d/%m/%Y")` ([[time-strftime]]).
+see: dtm-strptime, dtm-format-cookbook, time-format-codes, time-strftime
+
+=== dtm-format-cookbook | Which format string matches my text? A cookbook of 30 real date layouts
+topic: time
+sub: The datetime module
+data: none
+level: Essential
+kind: guide
+tags: date format cookbook, which format code, format for 4 March 2025, format for 2025-03-04T14:05:09Z, format with timezone, format for 14:05, format for dd mmm yyyy, how to write the format string, strptime examples, date format examples, common date formats, to_datetime format examples, ISO 8601 format, T and Z in a date, month name format, am pm format, timestamp with milliseconds, format examples list, 20250304 format
+plain: Copy the layout of your text, then swap each part for its code: **`%Y`** 2025, **`%y`** 25, **`%m`** 03, **`%B`** March, **`%b`** Mar, **`%d`** 04, **`%A`** Tuesday, **`%a`** Tue, **`%H`** 14, **`%I`** 02, **`%M`** 05, **`%S`** 09, **`%f`** microseconds, **`%p`** PM, **`%j`** day of year, **`%z`** `+0100`. Every other character (`/ - : , . space T Z`) is written exactly as it appears. The table below is built by running each pair, so every line is correct.
+```python
+from datetime import datetime
+pairs = [("2025-03-04", "%Y-%m-%d"),
+         ("04/03/2025", "%d/%m/%Y"),
+         ("03/04/2025", "%m/%d/%Y"),
+         ("4/3/2025", "%d/%m/%Y"),
+         ("04-03-2025", "%d-%m-%Y"),
+         ("04.03.2025", "%d.%m.%Y"),
+         ("04/03/25", "%d/%m/%y"),
+         ("20250304", "%Y%m%d"),
+         ("4 Mar 2025", "%d %b %Y"),
+         ("04Mar2025", "%d%b%Y"),
+         ("4 March 2025", "%d %B %Y"),
+         ("March 4, 2025", "%B %d, %Y"),
+         ("Mar 4 2025", "%b %d %Y"),
+         ("Tue 4 Mar 2025", "%a %d %b %Y"),
+         ("Tuesday, 4 March 2025", "%A, %d %B %Y"),
+         ("March 2025", "%B %Y"),
+         ("2025-03-04 14:05", "%Y-%m-%d %H:%M"),
+         ("2025-03-04 14:05:09", "%Y-%m-%d %H:%M:%S"),
+         ("2025-03-04T14:05:09", "%Y-%m-%dT%H:%M:%S"),
+         ("2025-03-04T14:05:09Z", "%Y-%m-%dT%H:%M:%SZ"),
+         ("2025-03-04 14:05:09.123456", "%Y-%m-%d %H:%M:%S.%f"),
+         ("2025-03-04 14:05:09 +0100", "%Y-%m-%d %H:%M:%S %z"),
+         ("04/03/2025 14:05", "%d/%m/%Y %H:%M"),
+         ("04/03/2025 2:05 PM", "%d/%m/%Y %I:%M %p"),
+         ("04/03/2025 02:05:09 pm", "%d/%m/%Y %I:%M:%S %p"),
+         ("4 March 2025 at 2:05pm", "%d %B %Y at %I:%M%p"),
+         ("14:05", "%H:%M"),
+         ("14:05:09", "%H:%M:%S"),
+         ("2:05 PM", "%I:%M %p"),
+         ("2025-063", "%Y-%j")]
+rows = []
+for text, fmt in pairs:
+    rows.append({"text": text, "format": fmt, "parsed": datetime.strptime(text, fmt).isoformat(sep=" ")})
+print(pd.DataFrame(rows).to_string(index=False))
+```
+step: Same text, two possible formats: only one is right for your data
+```python
+from datetime import datetime
+print(datetime.strptime("03/04/2025", "%d/%m/%Y").date(), "<- day first: 3 April")
+print(datetime.strptime("03/04/2025", "%m/%d/%Y").date(), "<- month first: 4 March")
+```
+step: Going the other way: the same code works for writing
+```python
+from datetime import datetime
+x = datetime(2025, 3, 4, 14, 5, 9)
+print(x.strftime("%d %B %Y, %I:%M %p"))
+print(x.strftime("%A %d/%m/%y"))
+```
+mistake: Writing `T` as a code (`%T`) -> the `T` in ISO text is a plain letter: `%Y-%m-%dT%H:%M:%S`. (Or skip formats and use `fromisoformat`: [[dtm-strptime]].)
+mistake: A trailing `Z` left out of the format -> `Z` is a literal letter meaning UTC. Include it (`...%SZ`) and the result is a **naive** datetime; use `fromisoformat` (Python 3.11+) or `%z` if you need it timezone-aware.
+note: A day or month written without a leading zero (`4/3/2025`) still matches `%d` and `%m`: `strptime` accepts `4` as well as `04`.
+note: `%b` and `%B` accept either case, but spelling must match the language of the computer (English here). Spelling `Sept` is not valid for `%b`: `Sep`.
+note: For a whole pandas column use the same format string in `pd.to_datetime(col, format=...)`.
+see: dtm-strptime, dtm-strftime, time-format-codes, time-parse-formats
+
+=== dtm-timedelta | timedelta in plain Python: build, read, convert to minutes and hours, and the `.seconds` trap
+topic: time
+sub: The datetime module
+data: none
+level: Essential
+trouble: yes
+kind: recipe
+tags: timedelta, datetime.timedelta, duration python, difference of two datetimes, timedelta days seconds, total_seconds, timedelta to minutes, timedelta to hours, timedelta seconds trap, timedelta .seconds, timedelta has no months, timedelta no years, timedelta divmod, format timedelta as HH:MM:SS, negative timedelta, sum of timedeltas, average of timedeltas, timedelta in minutes, how long between two times, elapsed time
+err: TypeError: __new__() got an unexpected keyword argument 'months'
+plain: A `timedelta` is a **length of time**. You get one by subtracting two datetimes, or build one yourself: `timedelta(days=, seconds=, microseconds=, milliseconds=, minutes=, hours=, weeks=)`. There is **no months or years** (they are not a fixed length).
+step: 1. Build one (every argument is optional, any mix is fine, they add up)
+```python
+from datetime import timedelta
+print(timedelta(days=2))
+print(timedelta(hours=1, minutes=30))
+print(timedelta(weeks=1, days=2, hours=3))
+print(timedelta(minutes=90) == timedelta(hours=1, minutes=30), "<- the same length however it is written")
+print(timedelta(seconds=-45), "|", timedelta(hours=1.5), "<- decimals are fine")
+```
+step: 2. Python stores only **days, seconds and microseconds**. `.seconds` is just the leftover **after whole days are removed**
+```python
+from datetime import timedelta
+t = timedelta(days=1, hours=2, minutes=3, seconds=4, microseconds=500000)
+print(repr(t))
+print("days:", t.days, "| seconds:", t.seconds, "| microseconds:", t.microseconds)
+print("total_seconds():", t.total_seconds(), "<- the whole length in seconds")
+```
+step: 3. Convert to any unit by dividing `total_seconds()` (this is the safe route)
+```python
+from datetime import timedelta
+t = timedelta(days=1, hours=2, minutes=3, seconds=4)
+secs = t.total_seconds()
+print("seconds:", secs)
+print("minutes:", secs / 60)
+print("hours  :", secs / 3600)
+print("days   :", secs / 86400)
+print("minutes (direct):", t / timedelta(minutes=1), "<- dividing by a timedelta also works")
+```
+step: 4. Read a duration as hours, minutes and seconds with `divmod`
+```python
+from datetime import timedelta
+t = timedelta(hours=2, minutes=3, seconds=4)
+total = int(t.total_seconds())
+hours, rest = divmod(total, 3600)
+minutes, seconds = divmod(rest, 60)
+print(hours, "h", minutes, "min", seconds, "s")
+print(f"{hours:02d}:{minutes:02d}:{seconds:02d}", "<- clock style")
+print(str(t), "<- str() already gives H:MM:SS for under a day")
+```
+step: 5. Arithmetic: add, subtract, scale, compare and divide durations
+```python
+from datetime import timedelta
+a, b = timedelta(hours=2), timedelta(minutes=45)
+print(a + b, "|", a - b, "|", b * 2, "|", a / 4)
+print(a > b, "|", a / b, "<- how many b fit in a (a number)")
+print(a // b, "<- whole times it fits |", a % b, "<- what is left over")
+print(abs(timedelta(minutes=-90)), "| negative:", -timedelta(minutes=90))
+```
+step: 6. Sum and average a list of durations (give `sum` a starting timedelta)
+```python
+from datetime import timedelta
+trips = [timedelta(minutes=m) for m in (12, 25, 31, 9)]
+total = sum(trips, timedelta())
+print("total:", total, "| average:", total / len(trips), "| longest:", max(trips))
+print("average in minutes:", total.total_seconds() / 60 / len(trips))
+```
+step: 7. Negative durations look odd: the **days** go negative and the seconds stay positive
+```python
+from datetime import datetime
+early, late = datetime(2025, 3, 4, 10, 0), datetime(2025, 3, 4, 8, 30)
+back = late - early
+print(repr(back), "<- 90 minutes backwards")
+print("days:", back.days, "| seconds:", back.seconds, "| total_seconds:", back.total_seconds())
+print("minutes:", back.total_seconds() / 60)
+```
+step: 8. Months and years do not exist
+```python raises
+from datetime import timedelta
+timedelta(months=1)
+```
+mistake: `(end - start).seconds` for the duration in seconds -> `.seconds` ignores whole days (1 day 2 hours gives 7200). Use `(end - start).total_seconds()`.
+mistake: `(end - start).minutes` or `.hours` -> neither exists. Use `.total_seconds() / 60` and `/ 3600`.
+mistake: `timedelta(months=1)` or `timedelta(years=1)` -> not allowed. Use `dateutil.relativedelta`, `pd.DateOffset(months=1)` or the helper in [[dtm-arithmetic]].
+mistake: `sum(durations)` on timedeltas -> `TypeError: unsupported operand type(s) for +: 'int' and 'datetime.timedelta'`. Start the sum at a timedelta: `sum(durations, timedelta())`.
+mistake: Assuming `timedelta(days=1)` is "the same time tomorrow" -> it is exactly 24 hours. Across a clock change in a **timezone-aware** value that is the wrong "same time" ([[dtm-timezones]]).
+note: `days` can be negative, `0 <= seconds < 86400` and `0 <= microseconds < 1_000_000` always hold. That is why `.seconds` looks "wrong".
+note: In pandas the same trap exists as `.dt.seconds`; use `.dt.total_seconds()` ([[dur-units]]).
+see: dtm-arithmetic, dur-minutes, dur-units, time-timedelta, dtm-errors
+
+=== dtm-arithmetic | Calculations with dates: add days, difference, age, add months, month end, next weekday, loops
+topic: time
+sub: The datetime module
+data: none
+level: Essential
+kind: recipe
+tags: date arithmetic python, add days to a date, subtract days, days between two dates, number of days between, age in years python, calculate age, add months to a date, last day of the month, first day of next month, next monday, next weekday, loop over dates, list of dates between, every day between two dates, days until, countdown, days remaining, working days between, business days between, date plus 30 days, 90 days from today, week number, same date next year
+plain: Rules that cover almost every date calculation: **datetime + timedelta = datetime**, **datetime - timedelta = datetime**, **datetime - datetime = timedelta**, and `date - date` also gives a timedelta (whole days). You cannot add two dates together.
+step: 1. Add and subtract time
+```python
+from datetime import datetime, date, timedelta
+x = datetime(2025, 3, 4, 14, 30)
+print(x + timedelta(days=30), "<- 30 days later")
+print(x - timedelta(weeks=2), "<- two weeks earlier")
+print(x + timedelta(hours=36), "<- crosses midnight correctly")
+print(date(2025, 3, 4) + timedelta(days=90), "<- a date plus days stays a date")
+```
+step: 2. The difference between two dates or datetimes
+```python
+from datetime import datetime, date
+print(date(2025, 12, 25) - date(2025, 3, 4))
+print((date(2025, 12, 25) - date(2025, 3, 4)).days, "days")
+gap = datetime(2025, 3, 4, 17, 45) - datetime(2025, 3, 4, 9, 15)
+print(gap, "|", gap.total_seconds() / 60, "minutes |", gap.total_seconds() / 3600, "hours")
+```
+step: 3. Days until and days since a date
+```python
+from datetime import date
+today = date(2025, 3, 4)                    # in real use: date.today()
+deadline = date(2025, 5, 1)
+print((deadline - today).days, "days remaining")
+print((today - date(2025, 1, 1)).days, "days since 1 January")
+```
+step: 4. Age in whole years (subtract the years, then take one off if the birthday has not happened yet)
+```python
+from datetime import date
+
+def age_in_years(born, on):
+    years = on.year - born.year
+    if (on.month, on.day) < (born.month, born.day):
+        years -= 1
+    return years
+
+print(age_in_years(date(2003, 5, 20), date(2025, 3, 4)), "<- birthday still to come")
+print(age_in_years(date(2003, 3, 4), date(2025, 3, 4)), "<- birthday today")
+print(round((date(2025, 3, 4) - date(2003, 5, 20)).days / 365.25, 2), "<- decimal approximation")
+```
+step: 5. Add months (a timedelta cannot): use `calendar.monthrange` to clip to the last day
+```python
+import calendar
+from datetime import date
+
+def add_months(d, n):
+    month_index = d.month - 1 + n
+    year = d.year + month_index // 12
+    month = month_index % 12 + 1
+    day = min(d.day, calendar.monthrange(year, month)[1])
+    return date(year, month, day)
+
+print(add_months(date(2025, 1, 31), 1), "<- 31 Jan + 1 month is clipped to 28 Feb")
+print(add_months(date(2025, 11, 15), 3), "<- crosses into next year")
+print(add_months(date(2025, 3, 15), -4), "<- negative goes back")
+```
+step: 6. First and last day of a month
+```python
+import calendar
+from datetime import date, timedelta
+d = date(2025, 2, 14)
+first = d.replace(day=1)
+last = d.replace(day=calendar.monthrange(d.year, d.month)[1])
+next_first = (first + timedelta(days=32)).replace(day=1)
+print(first, last, next_first, "| days in month:", calendar.monthrange(d.year, d.month)[1])
+print(calendar.isleap(2024), calendar.isleap(2025), "<- leap years")
+```
+step: 7. The next Monday (or any weekday): `weekday()` is 0 for Monday up to 6 for Sunday
+```python
+from datetime import date, timedelta
+d = date(2025, 3, 4)                        # a Tuesday
+days_ahead = (0 - d.weekday()) % 7 or 7     # 0 = Monday; "or 7" makes today count as "not this week"
+print(d.strftime("%A"), "->", d + timedelta(days=days_ahead), (d + timedelta(days=days_ahead)).strftime("%A"))
+```
+step: 8. Every date from one day to another (a loop or a list comprehension)
+```python
+from datetime import date, timedelta
+start, end = date(2025, 3, 1), date(2025, 3, 8)
+n_days = (end - start).days
+days = [start + timedelta(days=i) for i in range(n_days + 1)]
+print([d.strftime("%a %d") for d in days])
+weekdays_only = [d for d in days if d.weekday() < 5]
+print(len(days), "days |", len(weekdays_only), "weekdays")
+```
+step: 9. Compare with a cut-off, sort and pick the nearest
+```python
+from datetime import date
+dates = [date(2025, 3, 20), date(2025, 1, 5), date(2025, 6, 1)]
+cutoff = date(2025, 3, 1)
+print([d.isoformat() for d in dates if d >= cutoff], "<- on or after the cut-off")
+target = date(2025, 3, 4)
+print(min(dates, key=lambda d: abs((d - target).days)), "<- nearest to 4 March")
+```
+mistake: `datetime(2025, 3, 4) + datetime(2025, 3, 5)` -> `TypeError: unsupported operand type(s) for +`. Two dates cannot be added; only a date and a timedelta.
+mistake: `date - datetime` -> `TypeError: unsupported operand type(s) for -: 'datetime.date' and 'datetime.datetime'`. Make both the same type: `dt1.date() - d` or `dt1 - datetime.combine(d, time())`.
+mistake: `d + timedelta(months=1)` -> months are not a timedelta argument. Use `add_months` above, or pandas `pd.DateOffset(months=1)` ([[time-offsets]]).
+mistake: `(end - start).days` as the whole duration of a trip that lasts hours -> it counts **whole days only** (0 for a 5-hour gap). Use `total_seconds()`.
+mistake: `age = (today - born).days / 365` -> close but wrong near birthdays. Use the `age_in_years` rule.
+note: For working days between two dates in plain Python, count weekdays in a loop (step 8). In pandas use `np.busday_count` or `pd.bdate_range` ([[time-business-days]]).
+note: The same calculations on a whole column are in [[time-timedelta]] and [[time-offsets]].
+see: dtm-timedelta, dtm-weekday-calendar, time-timedelta, time-offsets, dur-minutes
+
+=== dtm-weekday-calendar | Weekday, week number, day of year and the calendar module
+topic: time
+sub: The datetime module
+data: none
+level: Essential
+kind: recipe
+tags: weekday, day of the week python, weekday name, isoweekday, isocalendar, iso week number, week number of the year, day of year, calendar module, calendar.monthrange, calendar.isleap, calendar month, number of days in a month, is it a weekend, weekend check, monday is 0, sunday is 6, quarter of the year, calendar.month_name, calendar.day_name, toordinal
+plain: `d.weekday()` gives **Monday = 0 ... Sunday = 6**. `d.isoweekday()` gives **Monday = 1 ... Sunday = 7**. For names use `strftime("%A")` or the `calendar` module. For week numbers use `isocalendar()`.
+step: 1. Weekday number and name
+```python
+from datetime import date
+d = date(2025, 3, 4)
+print("weekday():", d.weekday(), "| isoweekday():", d.isoweekday(), "|", d.strftime("%A"), "|", d.strftime("%a"))
+for i in range(7):
+    day = date(2025, 3, 3 + i)
+    print(i, day.strftime("%A"), "weekend" if day.weekday() >= 5 else "weekday")
+```
+step: 2. Week number, ISO year and day of the year
+```python
+from datetime import date
+d = date(2025, 3, 4)
+iso = d.isocalendar()
+print(iso, "<- (year, week, weekday)")
+print("ISO week:", iso.week, "| ISO year:", iso.year, "| day of year:", d.timetuple().tm_yday, "|", d.strftime("%j"))
+print(date(2024, 12, 30).isocalendar(), "<- the ISO year can differ from the calendar year near 1 January")
+```
+step: 3. The `calendar` module: days in a month, leap years, names, a printed month
+```python
+import calendar
+print(calendar.monthrange(2025, 2), "<- (weekday the month starts on, days in the month)")
+print(calendar.monthrange(2024, 2)[1], "days in February 2024 (leap year)")
+print(calendar.isleap(2024), calendar.leapdays(2000, 2025), "<- leap years between 2000 and 2024")
+print(list(calendar.month_name)[1:4], list(calendar.day_name)[:3], list(calendar.month_abbr)[1:4])
+print(calendar.month(2025, 3))
+```
+step: 4. Quarter, month name and a weekend check written as small functions
+```python
+from datetime import date
+def quarter(d):
+    return (d.month - 1) // 3 + 1
+
+def is_weekend(d):
+    return d.weekday() >= 5
+
+for d in [date(2025, 2, 14), date(2025, 5, 3), date(2025, 12, 31)]:
+    print(d, "| Q" + str(quarter(d)), "|", d.strftime("%B"), "| weekend:", is_weekend(d))
+```
+step: 5. Count how many of each weekday fall in a range of dates
+```python
+from collections import Counter
+from datetime import date, timedelta
+start = date(2025, 3, 1)
+counts = Counter((start + timedelta(days=i)).strftime("%A") for i in range(31))
+print(counts)
+```
+mistake: Thinking Sunday is 0 or that `weekday()` starts at 1 -> `weekday()`: Monday 0, Sunday 6. `isoweekday()`: Monday 1, Sunday 7.
+mistake: `d.isocalendar()[1]` for the week number as a plain integer is fine, but `d.strftime("%U")` and `%W` are **different** week numbers (Sunday-start or Monday-start). Pick one and say which.
+mistake: `calendar.monthrange(2025, 2)[0]` taken as the number of days -> `[0]` is the weekday the month starts on; the number of days is `[1]`.
+note: The pandas versions are `dt.dayofweek` (Monday = 0), `dt.day_name()`, `dt.isocalendar().week`, `dt.quarter`, `dt.is_leap_year` ([[time-dt-all]]).
+see: dtm-arithmetic, time-dt-all, time-dt-parts
+
+=== dtm-timezones | Time zones in plain Python: naive vs aware, timezone, zoneinfo, astimezone
+topic: time
+sub: The datetime module
+data: none
+level: Essential
+kind: recipe
+tags: timezone python, zoneinfo, ZoneInfo, aware datetime, naive datetime, tzinfo, astimezone, convert time zone, UTC, daylight saving, DST, Europe/Dublin, America/New_York, can't compare offset-naive and offset-aware, utc offset, utcoffset, timezone.utc, replace tzinfo, localize, current time in utc, datetime.now timezone
+err: TypeError: can't compare offset-naive and offset-aware datetimes
+plain: A datetime is **naive** (no time zone, just numbers on a clock) or **aware** (it carries an offset from UTC). Most data files hold naive local times, and that is fine as long as every value is in the same zone. You only need time zones when you **mix places** or must **compare with UTC**. Use `zoneinfo.ZoneInfo("Europe/Dublin")` for named zones (it knows daylight saving) and `timezone.utc` for UTC.
+step: 1. Naive and aware values
+```python
+from datetime import datetime, timezone, timedelta
+from zoneinfo import ZoneInfo
+naive = datetime(2025, 7, 1, 12, 0)
+utc = datetime(2025, 7, 1, 12, 0, tzinfo=timezone.utc)
+dublin = datetime(2025, 7, 1, 12, 0, tzinfo=ZoneInfo("Europe/Dublin"))
+fixed = datetime(2025, 7, 1, 12, 0, tzinfo=timezone(timedelta(hours=5, minutes=30)))
+for name, x in [("naive", naive), ("utc", utc), ("dublin", dublin), ("fixed +05:30", fixed)]:
+    print(f"{name:13} {x.isoformat():28} offset: {x.utcoffset()}")
+```
+step: 2. Convert between zones with `astimezone` (same moment, different clock)
+```python
+from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
+x = datetime(2025, 7, 1, 12, 0, tzinfo=timezone.utc)
+for zone in ["Europe/Dublin", "America/New_York", "Asia/Tokyo", "Australia/Sydney"]:
+    print(f"{zone:18} {x.astimezone(ZoneInfo(zone)).strftime('%Y-%m-%d %H:%M %Z (%z)')}")
+```
+step: 3. Daylight saving is handled for you: Dublin is UTC+0 in winter and UTC+1 in summer
+```python
+from datetime import datetime
+from zoneinfo import ZoneInfo
+dub = ZoneInfo("Europe/Dublin")
+for month in (1, 7):
+    x = datetime(2025, month, 15, 12, 0, tzinfo=dub)
+    print(x.strftime("%d %b %H:%M %Z"), "| offset", x.utcoffset())
+```
+step: 4. `replace(tzinfo=...)` only **labels** a naive time, `astimezone` **converts**
+```python
+from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
+naive = datetime(2025, 7, 1, 12, 0)
+labelled = naive.replace(tzinfo=ZoneInfo("Europe/Dublin"))
+print(labelled, "<- same clock numbers, now labelled Dublin")
+print(labelled.astimezone(timezone.utc), "<- the real UTC moment")
+```
+step: 5. Now in UTC, and the current time in another zone (the output changes every run)
+```python noexec
+from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
+print(datetime.now(timezone.utc))
+print(datetime.now(ZoneInfo("Europe/Dublin")))
+```
+step: 6. Subtracting aware datetimes compares real moments, whatever the zone
+```python
+from datetime import datetime
+from zoneinfo import ZoneInfo
+dep = datetime(2025, 7, 1, 8, 0, tzinfo=ZoneInfo("Europe/Dublin"))
+arr = datetime(2025, 7, 1, 11, 30, tzinfo=ZoneInfo("America/New_York"))
+print(arr - dep, "<- the real flight time, not the 3 h 30 min the clock numbers suggest")
+```
+step: 7. Mixing naive and aware is an error
+```python raises
+from datetime import datetime, timezone
+datetime(2025, 7, 1, 12, 0) < datetime(2025, 7, 1, 12, 0, tzinfo=timezone.utc)
+```
+mistake: `datetime.utcnow()` -> deprecated in Python 3.12+. Use `datetime.now(timezone.utc)`.
+mistake: `naive.replace(tzinfo=ZoneInfo(...))` to "convert" -> that keeps the clock numbers and only attaches a label. To change zones, start from an **aware** value and call `astimezone`.
+mistake: Subtracting a naive and an aware datetime -> `TypeError: can't subtract offset-naive and offset-aware datetimes`. Make both naive (`x.replace(tzinfo=None)`) or both aware.
+mistake: Using a fixed `timezone(timedelta(hours=1))` for "Irish time" -> it never changes with daylight saving. Use `ZoneInfo("Europe/Dublin")`.
+note: In pandas: `s.dt.tz_localize("Europe/Dublin")` labels a naive column, `s.dt.tz_convert("UTC")` converts it ([[time-timezone]]).
+note: If a data set has no time zone information, treat all values as one local time and carry on. You do not need to invent a zone.
+see: dtm-arithmetic, dtm-errors, time-timezone, dtm-timestamp-time-module
+
+=== dtm-timestamp-time-module | Unix timestamps, fromtimestamp and the time module (time.time, sleep, perf_counter)
+topic: time
+sub: The datetime module
+data: none
+level: Essential
+kind: recipe
+tags: unix timestamp, timestamp python, datetime.timestamp, fromtimestamp, epoch seconds, time module, time.time, time.sleep, perf_counter, time a piece of code, how long does code take, stopwatch, timeit, time.strftime, time.localtime, datetime.time vs time module, timestamp to datetime, datetime to timestamp, milliseconds since 1970, measure runtime, elapsed time of a function
+plain: Two different things are called "time": the **`datetime.time` class** (a time of day such as 14:30) and the **`time` module** (seconds since 1970 and stopwatches). A **Unix timestamp** is the number of seconds since 1 January 1970 UTC.
+step: 1. Datetime to timestamp and back (use UTC so the numbers do not depend on your computer)
+```python
+from datetime import datetime, timezone
+x = datetime(2025, 3, 4, 14, 30, tzinfo=timezone.utc)
+ts = x.timestamp()
+print(ts, "<- seconds since 1970")
+print(datetime.fromtimestamp(ts, tz=timezone.utc), "<- back again")
+print(datetime.fromtimestamp(0, tz=timezone.utc), "<- timestamp 0 is the start of 1970")
+```
+step: 2. Milliseconds (a common unit in web data): divide by 1000 first
+```python
+from datetime import datetime, timezone
+ms = 1741098600000
+print(datetime.fromtimestamp(ms / 1000, tz=timezone.utc))
+```
+step: 3. The `time` module as a stopwatch (the numbers change every run)
+```python noexec
+import time
+start = time.perf_counter()
+total = sum(i * i for i in range(1_000_000))
+elapsed = time.perf_counter() - start
+print(f"took {elapsed:.3f} seconds")
+time.sleep(0.5)          # pause for half a second
+print(time.time())       # seconds since 1970 right now
+```
+step: 4. `time.strftime` and `time.localtime` do the formatting job for a timestamp
+```python
+import time
+print(time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime(0)), "<- gmtime = UTC, localtime = your zone")
+```
+step: 5. The pandas versions: `pd.to_datetime(numbers, unit="s")` and `.astype("int64")`
+```python
+s = pd.to_datetime(pd.Series([0, 1741098600]), unit="s")
+print(s.tolist())
+```
+mistake: `from datetime import time` and then `time.time()` -> `time` is now the **class** (a clock time), which has no `time()` method. Import the module as `import time` (and a class as `import datetime as dt` -> `dt.time(...)`).
+mistake: `datetime.fromtimestamp(ms)` with milliseconds -> year out of range error. Divide by 1000.
+mistake: `datetime.fromtimestamp(ts)` with no `tz` and expecting UTC -> it gives your computer's local time. Pass `tz=timezone.utc` for a result that is the same on every machine.
+note: Timestamps near 1.7 billion are seconds, near 1.7 trillion are milliseconds. See [[time-epoch]] for whole columns and [[err-datetime-1970]] for the "everything is 1970" problem.
+see: time-epoch, err-datetime-1970, dtm-timezones, dtm-overview
+
+=== dtm-to-pandas | Convert between datetime and pandas: Timestamp, Timedelta, to_datetime, to_pydatetime
+topic: time
+sub: The datetime module
+data: none
+level: Essential
+kind: guide
+tags: pandas timestamp to datetime, datetime to pandas timestamp, to_pydatetime, pd.Timestamp, pd.Timedelta, to_pytimedelta, python datetime vs pandas, convert datetime to timestamp, convert timestamp to datetime, pd.to_datetime of a datetime, use datetime with a dataframe, compare datetime with pandas column, datetime64, datetime.date in a column, date object column, convert date column to datetime, mix datetime and timestamp
+plain: Pandas wraps the standard types, so they convert both ways: **`datetime` ⇄ `pd.Timestamp`**, **`timedelta` ⇄ `pd.Timedelta`**. A pandas `Timestamp` **is** a `datetime` (it can be used wherever one is), and a `Timedelta` **is** a `timedelta`.
+step: 1. Plain Python to pandas and back
+```python
+import datetime as dt
+x = dt.datetime(2025, 3, 4, 14, 30)
+ts = pd.Timestamp(x)
+print(type(ts).__name__, ts)
+print(type(ts.to_pydatetime()).__name__, ts.to_pydatetime())
+print(isinstance(ts, dt.datetime), "<- a Timestamp is a datetime")
+td = pd.Timedelta(dt.timedelta(minutes=90))
+print(type(td).__name__, td, "|", type(td.to_pytimedelta()).__name__)
+```
+step: 2. Use a plain `datetime` or `date` to filter a column (both sides are compared as dates)
+```python
+df = pd.DataFrame({"when": pd.to_datetime(["2025-02-01", "2025-03-04", "2025-04-20"]), "v": [1, 2, 3]})
+import datetime as dt
+cutoff = dt.datetime(2025, 3, 1)
+print(df[df["when"] >= cutoff])
+print(df[df["when"] >= pd.Timestamp(dt.date(2025, 3, 1))])
+```
+step: 3. A column of Python `date` objects is **not** a datetime column: convert it
+```python
+import datetime as dt
+col = pd.Series([dt.date(2025, 3, 4), dt.date(2025, 3, 5)])
+print(col.dtype, "<- object: no .dt accessor")
+fixed = pd.to_datetime(col)
+print(fixed.dtype, fixed.dt.day_name().tolist())
+```
+step: 4. Pick one value out of a column and use the plain methods on it
+```python
+s = pd.to_datetime(pd.Series(["2025-03-04 14:30", "2025-03-05 09:00"]))
+first = s.iloc[0]
+print(type(first).__name__, "|", first.year, first.strftime("%d %B %Y"), "|", first.to_pydatetime())
+print(s.dt.strftime("%d %B %Y").tolist(), "<- the column version of strftime")
+```
+step: 5. `Timestamp` has extras plain `datetime` lacks (day_name, floor, normalize, nanoseconds)
+```python
+ts = pd.Timestamp("2025-03-04 14:37:41")
+print(ts.day_name(), "|", ts.floor("h"), "|", ts.ceil("h"), "|", ts.normalize(), "|", ts.round("15min"))
+print(ts.quarter, ts.is_month_end, ts.days_in_month, ts.dayofyear)
+```
+mistake: `pd.Timestamp("2025-03-04") - datetime.date(2025, 3, 1)` -> mixing a Timestamp with a plain `date` is not supported. Convert: `pd.Timestamp(date)`.
+mistake: Comparing a datetime column with a **string** (`df["when"] > "03/04/2025"`) -> the string is guessed (month first!). Use `pd.Timestamp("2025-03-04")` or an ISO string.
+mistake: `df["when"].dt.to_pydatetime()` assumed to give a column -> it returns an array of datetime objects; keep the pandas column for analysis and use `.dt` for everything.
+note: In pandas 3 timestamps usually have **microsecond** resolution (`datetime64[us]`), older versions nanoseconds. Everything in these notes works for both.
+note: Rule of thumb: parse with pandas, calculate with pandas, use plain `datetime` only for single typed-in values or small loops.
+see: dtm-overview, time-types, time-parse, dtm-cheatsheet
+
+=== dtm-errors | Date and time error messages and what they mean (datetime module and to_datetime)
+topic: time
+sub: The datetime module
+data: none
+level: Essential
+trouble: yes
+kind: guide
+tags: datetime error, date error messages, module object is not callable, type object has no attribute, unsupported operand type, can't compare offset-naive, unconverted data remains, does not match format, day is out of range for month, month must be in 1..12, year is out of range, TimedeltaProperties object has no attribute, Can only use .dt accessor, strptime() argument 1 must be str, datetime not JSON serializable, Object of type datetime is not JSON serializable, can't subtract offset-naive and offset-aware, Cannot convert from timedelta64
+err: TypeError: 'module' object is not callable
+plain: Every common date error, produced here on purpose, with the fix. Run each one to recognise it next time.
+step: 1. `import datetime` then `datetime(...)`
+```python raises
+import datetime
+datetime(2025, 3, 4)
+```
+step: 2. `from datetime import datetime` then `datetime.datetime`
+```python raises
+from datetime import datetime
+datetime.datetime(2025, 3, 4)
+```
+step: 3. Format and text do not match
+```python raises
+from datetime import datetime
+datetime.strptime("2025/03/04", "%Y-%m-%d")
+```
+step: 4. Left-over text (the format is too short)
+```python raises
+from datetime import datetime
+datetime.strptime("2025-03-04 14:05", "%Y-%m-%d")
+```
+step: 5. A date that does not exist
+```python raises
+from datetime import date
+date(2025, 13, 1)
+```
+step: 6. Adding two datetimes
+```python raises
+from datetime import datetime
+datetime(2025, 3, 4) + datetime(2025, 3, 5)
+```
+step: 7. A `date` minus a `datetime`
+```python raises
+from datetime import date, datetime
+date(2025, 3, 4) - datetime(2025, 3, 3)
+```
+step: 8. Using `.dt` on a column that is still text
+```python raises
+s = pd.Series(["2025-03-04", "2025-03-05"])
+s.dt.year
+```
+step: 9. `.hours` and `.minutes` do not exist on a timedelta
+```python raises
+from datetime import timedelta
+timedelta(minutes=90).hours
+```
+step: 10. A datetime inside `json.dumps`
+```python raises
+import json
+from datetime import datetime
+json.dumps({"when": datetime(2025, 3, 4)})
+```
+step: 11. ...and the fix: convert to ISO text first (and back with `fromisoformat`)
+```python
+import json
+from datetime import datetime
+text = json.dumps({"when": datetime(2025, 3, 4, 14, 30).isoformat()})
+print(text)
+print(datetime.fromisoformat(json.loads(text)["when"]))
+```
+step: 12. Converting a pandas timedelta column with `astype("timedelta64[m]")` (fails in pandas 3)
+```python raises
+pd.Series(pd.to_timedelta(["90min"])).astype("timedelta64[m]")
+```
+mistake: Treating all of these as "pandas is broken" -> nearly always the value is the wrong **type** (text instead of datetime, date instead of datetime, naive instead of aware). Print `type(x)` or `df["col"].dtype` first.
+note: Messages for the most common cases: [[err-dt-accessor]] (`.dt` on text), [[err-time-mismatch]] (format mismatch), [[err-datetime-1970]], [[err-resample-index]].
+see: dtm-overview, dtm-strptime, err-dt-accessor, err-time-mismatch, dur-units
+
+=== dtm-cheatsheet | Dates cheat sheet: plain Python datetime and pandas side by side
+topic: time
+sub: The datetime module
+data: none
+level: Essential
+kind: guide
+tags: datetime cheat sheet, pandas dates cheat sheet, date cheatsheet, plain python vs pandas dates, timedelta cheat sheet, format codes cheat sheet, equivalent in pandas, what is the pandas version of strptime, pandas version of timedelta, all date operations, quick reference dates, revision sheet dates, one page dates
+plain: The same operation in plain Python (one value) and in pandas (a whole column). Left: the plain `datetime` way. Right: the pandas way. Output below is produced by running each pair.
+```python
+import datetime as dt
+s = pd.Series(["04/03/2025 14:30", "05/03/2025 09:15"])
+col = pd.to_datetime(s, format="%d/%m/%Y %H:%M")          # pandas: parse a column
+x = dt.datetime.strptime("04/03/2025 14:30", "%d/%m/%Y %H:%M")   # plain: parse one value
+end = pd.Series(pd.to_datetime(["2025-03-04 15:45", "2025-03-05 11:00"]))
+rows = [
+ ("parse text",           'datetime.strptime(t, fmt)',        'pd.to_datetime(s, format=fmt)'),
+ ("format as text",       'x.strftime(fmt)',                  's.dt.strftime(fmt)'),
+ ("year / month / day",   'x.year, x.month, x.day',           's.dt.year, s.dt.month, s.dt.day'),
+ ("hour / minute",        'x.hour, x.minute',                 's.dt.hour, s.dt.minute'),
+ ("weekday number",       'x.weekday()  (Mon = 0)',           's.dt.dayofweek  (Mon = 0)'),
+ ("weekday name",         'x.strftime("%A")',                 's.dt.day_name()'),
+ ("date only",            'x.date()',                         's.dt.date  or  s.dt.normalize()'),
+ ("time only",            'x.time()',                         's.dt.time'),
+ ("add 3 days",           'x + timedelta(days=3)',            's + pd.Timedelta(days=3)'),
+ ("add 1 month",          'helper (add_months)',              's + pd.DateOffset(months=1)'),
+ ("difference",           'end - start   (timedelta)',        'end - start   (timedelta column)'),
+ ("minutes between",      '(end - start).total_seconds() / 60', '(end - start).dt.total_seconds() / 60'),
+ ("whole days between",   '(end - start).days',               '(end - start).dt.days'),
+ ("start of the day",     'x.replace(hour=0, minute=0, second=0)', 's.dt.normalize()'),
+ ("round down to hour",   'x.replace(minute=0, second=0)',    's.dt.floor("h")'),
+ ("now",                  'datetime.now()',                   'pd.Timestamp.now()'),
+ ("time zone",            'x.astimezone(ZoneInfo(z))',        's.dt.tz_localize(z) / tz_convert(z)'),
+ ("seconds since 1970",   'x.timestamp()',                    'pd.to_datetime(n, unit="s")'),
+ ("range of dates",       '[d0 + timedelta(days=i) ...]',     'pd.date_range(a, b, freq="D")'),
+]
+check = {"parse text": (x, col.iloc[0]),
+         "format as text": (x.strftime("%d %b %Y"), col.dt.strftime("%d %b %Y").iloc[0]),
+         "weekday name": (x.strftime("%A"), col.dt.day_name().iloc[0]),
+         "minutes between": ((dt.datetime(2025, 3, 4, 15, 45) - x).total_seconds() / 60,
+                              ((end - col).dt.total_seconds() / 60).iloc[0])}
+print(pd.DataFrame(rows, columns=["task", "plain datetime (one value)", "pandas (whole column)"]).to_string(index=False))
+print()
+for k, (a, b) in check.items():
+    print(f"{k:16} plain: {a!s:22} pandas: {b}")
+```
+note: The format codes are identical in both: `%Y %m %d %H %M %S %B %b %A %a %p %I %j` ([[time-format-codes]]).
+note: A `timedelta` is `Timedelta` in pandas, and `total_seconds()` is `.dt.total_seconds()` on a column.
+note: Pandas also has things plain `datetime` does not: `resample`, `rolling`, `shift`, `date_range`, `groupby` on dates ([[time-recipes-index]]).
+see: dtm-overview, dtm-to-pandas, time-recipes-index, time-format-codes

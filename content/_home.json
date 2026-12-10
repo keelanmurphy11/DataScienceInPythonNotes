@@ -48,6 +48,10 @@
    "time-parse"
   ],
   [
+   "Minutes between a start and an end time",
+   "dur-minutes"
+  ],
+  [
    "Monthly counts for each category on one plot",
    "time-monthly-by-category"
   ],

@@ -137,6 +137,8 @@ plain: Find the job, open the entry. Searching the same words in the box works t
 - Turn text into dates, fix formats: [[time-parse]], [[time-format-codes]], [[time-parse-formats]]
 - Year, month, weekday from a date: [[time-dt-parts]], [[time-dt-all]]
 - Difference between dates, add time: [[time-timedelta]], [[time-offsets]]
+- Minutes between a start and an end time (a duration column): [[dur-minutes]], [[dur-units]], [[dur-check]]
+- The plain `datetime` module (dates, formats, timedelta, time zones): [[dtm-overview]], [[dtm-cheatsheet]]
 - Monthly totals, per category: [[time-resample]], [[time-monthly-count]], [[time-monthly-by-category]]
 - Rolling average, cumulative totals, changes: [[time-rolling]], [[time-cumulative]], [[time-shift-diff]]
 - Every date task in one index: [[time-recipes-index]]
@@ -180,7 +182,7 @@ plain: Every topic in one place, grouped the way the lectures are.
 - **Visualisation (Lecture 7):** [[plot-choose]], [[plot-bar]], [[plot-hist]], [[plot-scatter]], [[plot-box]], [[plot-labels]]
 - **Modelling (Lectures 8 and 9):** [[model-corr]], [[model-linear]], [[model-linear-multiple]], [[model-split]], [[model-knn]], [[model-tree]], [[model-confusion]], [[model-cv]], [[model-overfit]]
 - **Text mining (Lecture 10):** [[text-countvectorizer]], [[text-stopwords]], [[text-tfidf]], [[text-similarity]], [[text-classify-pipeline]]
-- **Dates and time series (Lecture 11):** [[time-types]], [[time-parse]], [[time-dt-all]], [[time-timedelta]], [[time-resample]], [[time-rolling]], [[time-concepts]], [[time-recipes-index]]
+- **Dates and time series (Lecture 11):** [[time-types]], [[time-parse]], [[time-dt-all]], [[time-timedelta]], [[dur-minutes]], [[dtm-overview]], [[time-resample]], [[time-rolling]], [[time-concepts]], [[time-recipes-index]]
 - **Lecture examples by hand:** [[model-knn-by-hand]], [[model-eval-by-hand]], [[text-challenges-jaguar]], [[time-moving-average-lecture]], [[time-stationary]]
 - **Practice:** search `full solution` for complete worked answers with explanations (the car sales task, counting, groups, cleaning, plots, time series, models, text mining, Python and file formats), starting with [[fs-car-all]]; worked solutions to the practice sets are in "Worked practice questions". **Lab tasks:** every task of labs 1 to 9 with its solution is listed in [[start-lab-index]] (search `lab 4`, `lab 7` ...).
 note: Web APIs and HTML scraping are covered as concepts only: [[load-web-concepts]].

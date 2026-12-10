@@ -1,0 +1,332 @@
+=== dur-minutes | Duration in minutes between a start time and an end time (two datetime columns)
+topic: time
+sub: Durations
+data: none
+level: Essential
+trouble: yes
+kind: recipe
+tags: duration in minutes, minutes between two datetimes, time between start and end, trip duration, rental duration, how long did it take, start_time end_time, end minus start, duration column, derive a new feature duration, total_seconds, dt.total_seconds, convert timedelta to minutes, datetime to minutes, how to get datetime to minutes, hours between two timestamps, duration of each row, elapsed minutes, time difference in minutes pandas, new feature from two dates
+ask: Derive a new feature: the duration of each trip in minutes; How do I get the minutes between two timestamps; Calculate the length of each rental
+err: AttributeError: 'TimedeltaProperties' object has no attribute 'minutes'
+plain: To get a **duration in minutes** from a start and an end column you need three moves: (1) make both columns real dates with `pd.to_datetime`, (2) **subtract** them (a column of `Timedelta`s), (3) turn that into a plain number with **`.dt.total_seconds() / 60`**. The data here are made-up scooter trips with a `start_time` and an `end_time`, stored as text in the file.
+```python
+trips = pd.read_csv("scooter_trips.csv")
+for col in ["start_time", "end_time"]:
+    trips[col] = pd.to_datetime(trips[col])                                         # 1. text -> datetime
+trips["duration_min"] = (trips["end_time"] - trips["start_time"]).dt.total_seconds() / 60   # 2. subtract  3. seconds / 60
+trips[["start_time", "end_time", "duration_min"]].head(3).round({"duration_min": 2})
+```
+step: 1. Load the file and look at the types: the times arrive as **text** (`str`/`object`), so they cannot be subtracted yet
+```python
+trips = pd.read_csv("scooter_trips.csv")
+print(trips.dtypes)
+trips[["trip_id", "start_time", "end_time"]].head(4)
+```
+step: 2. Convert both columns to datetime (the layout is ISO, so no format is needed; `format=` makes it explicit and faster)
+```python
+for col in ["start_time", "end_time"]:
+    trips[col] = pd.to_datetime(trips[col], format="%Y-%m-%d %H:%M:%S")
+print(trips[["start_time", "end_time"]].dtypes)
+```
+step: 3. Subtract: end minus start is a column of **Timedelta** (a length of time, not yet a number of minutes)
+```python
+trips["duration"] = trips["end_time"] - trips["start_time"]
+print(trips["duration"].dtype)
+trips[["start_time", "end_time", "duration"]].head(4)
+```
+step: 4. Convert to **minutes**: seconds divided by 60 (this is the line to remember)
+```python
+trips["duration_min"] = trips["duration"].dt.total_seconds() / 60
+trips[["start_time", "end_time", "duration", "duration_min"]].head(4).round({"duration_min": 2})
+```
+step: 5. The same result in one line, and the other ways to write it
+```python
+a = (trips["end_time"] - trips["start_time"]).dt.total_seconds() / 60       # seconds / 60
+b = (trips["end_time"] - trips["start_time"]) / pd.Timedelta(minutes=1)     # how many 1-minute lengths fit
+print(np.allclose(a, b, equal_nan=True), "<- both give the same numbers")
+print("hours  :", ((trips["end_time"] - trips["start_time"]).dt.total_seconds() / 3600).head(3).round(3).tolist())
+print("seconds:", (trips["end_time"] - trips["start_time"]).dt.total_seconds().head(3).tolist())
+```
+step: 6. Whole minutes instead of decimals (choose rounding on purpose: down, nearest, or up)
+```python
+m = trips["duration_min"]
+print(pd.DataFrame({"decimal": m, "floor": np.floor(m), "round": m.round(0), "ceil": np.ceil(m)}).head(4))
+print("or keep the Timedelta and round it:", trips["duration"].dt.floor("min").head(2).tolist())
+```
+step: 7. Always check the new column: missing values, negative durations and absurdly large ones are all possible
+```python
+print(trips["duration_min"].describe().round(1))
+print("missing:", trips["duration_min"].isna().sum(), "| negative:", (trips["duration_min"] < 0).sum(),
+      "| longer than 24 h:", (trips["duration_min"] > 24 * 60).sum())
+```
+step: 8. Use it: average duration per group (after removing the invalid rows, see [[dur-check]])
+```python
+valid = trips[(trips["duration_min"] > 0) & (trips["duration_min"] <= 24 * 60)]
+print(valid.groupby("user_type")["duration_min"].agg(["count", "mean", "median"]).round(1))
+```
+mistake: `(end - start).dt.minutes` -> a Timedelta column has **no** `.minutes` (and no `.hours`). Use `.dt.total_seconds() / 60`.
+mistake: `(end - start).dt.seconds / 60` -> `.dt.seconds` is only the seconds **left over after whole days**, so a 26-hour trip shows as 2 hours. Use `.dt.total_seconds()` ([[dur-units]]).
+mistake: Subtracting before converting -> `TypeError: unsupported operand type(s) for -: 'str' and 'str'`. Run `pd.to_datetime` on both columns first ([[time-parse]]).
+mistake: `trips["duration"].astype("timedelta64[m]")` -> fails in pandas 3 (only s, ms, us, ns exist). Divide instead: `trips["duration"] / pd.Timedelta(minutes=1)`.
+mistake: Doing the calculation **before** dealing with missing end times -> they become `NaT` and then `NaN` minutes; that is correct, but they will be left out of `mean()` silently. Count them ([[dur-check]]).
+mistake: Describing the average of an uncleaned duration column -> a few negative values or a trip lasting two days drag the mean far from the typical trip. Check first.
+note: `.dt.total_seconds()` exists on a **column**. On a single Timedelta (one value) use `td.total_seconds()`, and on a plain Python `timedelta` too ([[dtm-timedelta]]).
+note: **What to write in the Markdown cell:** "The duration in minutes was derived by converting start_time and end_time to datetime, subtracting them and dividing the total seconds by 60. Rows with a missing end time have no duration; trips with a negative duration (end before start) and trips longer than a day look like recording errors and are removed before analysing."
+note: The same pattern with a **date** pair (order and delivery date) gives days: `.dt.days` or `/ pd.Timedelta(days=1)` ([[time-timedelta]]).
+see: dur-units, dur-check, dur-clock-text, fs-dur-trips, time-timedelta, dtm-timedelta, time-parse
+
+=== dur-units | Timedelta units: seconds, minutes, hours, days, components, `.dt.seconds` vs total_seconds, text like "1h 30m"
+topic: time
+sub: Durations
+data: none
+level: Essential
+trouble: yes
+kind: guide
+tags: timedelta units, timedelta to seconds, timedelta to hours, timedelta to days, dt.components, dt.seconds, dt.days, dt.total_seconds, seconds attribute only, timedelta seconds not total, to_timedelta, parse 1h 30m, "90min" to timedelta, timedelta text, floor round timedelta, format timedelta as hh:mm, timedelta mean sum, astype timedelta64, timedelta64[m], pd.Timedelta constructor, timedelta to string
+err: ValueError: Cannot convert from timedelta64[us] to timedelta64[m]. Supported resolutions are 's', 'ms', 'us', 'ns'
+plain: A pandas `Timedelta` column can be turned into numbers in several ways, and **they do not all mean the same thing**. This table-by-example shows each one on the same three durations.
+step: 1. Three durations to test with (1 h 30 min, 26 h 5 min 30 s, and 45 seconds)
+```python
+d = pd.Series(pd.to_timedelta(["01:30:00", "1 days 02:05:30", "00:00:45"]))
+d
+```
+step: 2. The right conversions: divide by a Timedelta, or use `.dt.total_seconds()`
+```python
+out = pd.DataFrame({"duration": d,
+                    "total seconds": d.dt.total_seconds(),
+                    "minutes": d.dt.total_seconds() / 60,
+                    "hours": d / pd.Timedelta(hours=1),
+                    "days (decimal)": d / pd.Timedelta(days=1)})
+out.round({"total seconds": 3, "minutes": 3, "hours": 3, "days (decimal)": 3})
+```
+step: 3. The traps: `.dt.days` and `.dt.seconds` each show only **one part** of the duration
+```python
+trap = pd.DataFrame({"duration": d, ".dt.days": d.dt.days, ".dt.seconds": d.dt.seconds,
+                     "total_seconds()": d.dt.total_seconds()})
+trap
+```
+step: 4. `.dt.components` splits a duration into days, hours, minutes and seconds (good for display)
+```python
+d.dt.components[["days", "hours", "minutes", "seconds"]]
+```
+step: 5. Show a duration as `HH:MM:SS` text (build it from the total seconds)
+```python
+secs = d.dt.total_seconds().astype(int)
+label = (secs // 3600).astype(str).str.zfill(2) + ":" + ((secs % 3600) // 60).astype(str).str.zfill(2) + ":" + (secs % 60).astype(str).str.zfill(2)
+print(label.tolist(), "<- hours can exceed 24 here: 26:05:30")
+```
+step: 6. Make timedeltas from numbers and from text (`unit` is needed for plain numbers)
+```python
+print(pd.to_timedelta([90, 45], unit="min").tolist())
+print(pd.to_timedelta(["1h 30m", "90min", "01:30:00", "2 days 3 hours"]).tolist())
+print(pd.Timedelta(minutes=90), "|", pd.Timedelta("1 days 02:00:00"), "|", pd.Timedelta(hours=1, minutes=30) == pd.Timedelta("90min"))
+```
+step: 7. Round down or to the nearest minute, and keep the Timedelta
+```python
+print(d.dt.floor("min").tolist())
+print(d.dt.round("h").tolist())
+print((d / pd.Timedelta(minutes=1)).round(0).astype(int).tolist(), "<- whole minutes as plain integers")
+```
+step: 8. Summaries of a duration column keep working as durations
+```python
+print("mean:", d.mean(), "| sum:", d.sum(), "| longest:", d.max())
+print("mean in minutes:", round(d.mean() / pd.Timedelta(minutes=1), 2))
+```
+step: 9. `astype("timedelta64[m]")` no longer works in pandas 3
+```python raises
+d.astype("timedelta64[m]")
+```
+mistake: `d.dt.seconds` used as "the duration in seconds" -> for 1 day 02:05:30 it shows 7530, not 93930. Use `d.dt.total_seconds()`.
+mistake: `d.dt.days` used as the number of days -> it is whole days only (0 for 1 h 30 min). For a decimal: `d / pd.Timedelta(days=1)`.
+mistake: `pd.to_timedelta([90, 45])` with no unit -> numbers default to **nanoseconds**. Say `unit="min"`.
+mistake: `d.dt.hours` or `d.dt.minutes` -> do not exist. Use `d.dt.components.hours` / `.minutes` (the **part** of the day), or divide by a Timedelta.
+mistake: Plotting a Timedelta column directly -> convert to a number first (`d / pd.Timedelta(minutes=1)`), then plot it.
+note: Dividing by `pd.Timedelta(minutes=1)` and dividing `total_seconds()` by 60 are the same thing. Pick one and use it everywhere.
+note: In older pandas (2.x) `astype("timedelta64[m]")` silently truncated; pandas 3 refuses. The division always works.
+see: dur-minutes, dtm-timedelta, time-timedelta, dur-clock-text
+
+=== dur-check | Check a duration column: missing end times, negative durations, overnight and very long trips
+topic: time
+sub: Durations
+data: none
+level: Essential
+kind: recipe
+tags: negative duration, end before start, duration check, missing end time, NaT, remove invalid durations, durations longer than a day, outliers in duration, overnight trip, crosses midnight, swapped start and end, clean duration, wrong timestamps, impossible durations, filter durations
+plain: Once you have a duration column ([[dur-minutes]]), look for four kinds of problem before you trust any average: (1) **missing** end (or start) times, (2) **negative** durations (end before start: swapped or mistyped), (3) **extremely long** durations (a trip left open for a day), (4) **crossing midnight**, which is *fine* (the date changes, the duration is still right as long as the date is in the column).
+step: 1. Build the column and count each problem
+```python
+trips = pd.read_csv("scooter_trips.csv", parse_dates=["start_time", "end_time"])
+trips["duration_min"] = (trips["end_time"] - trips["start_time"]).dt.total_seconds() / 60
+n = len(trips)
+print("rows:", n)
+print("missing end time   :", trips["end_time"].isna().sum())
+print("negative duration  :", (trips["duration_min"] < 0).sum())
+print("longer than 24 hours:", (trips["duration_min"] > 24 * 60).sum())
+print("cross midnight (valid):", ((trips["start_time"].dt.date != trips["end_time"].dt.date) & trips["duration_min"].between(0, 24 * 60)).sum())
+```
+step: 2. Look at the actual rows before deciding what to do
+```python
+bad = trips[trips["duration_min"].isna() | (trips["duration_min"] < 0) | (trips["duration_min"] > 24 * 60)]
+bad[["trip_id", "start_time", "end_time", "duration_min"]].sort_values("duration_min")
+```
+step: 3. Trips that cross midnight are normal: check a few so you know the calculation is right
+```python
+over = trips[(trips["start_time"].dt.date != trips["end_time"].dt.date) & trips["duration_min"].between(0, 24 * 60)]
+over[["trip_id", "start_time", "end_time", "duration_min"]].head(4).round({"duration_min": 1})
+```
+step: 4. Keep only valid rows (positive and at most 24 hours; a missing duration fails both tests, so it is dropped too)
+```python
+valid = trips[(trips["duration_min"] > 0) & (trips["duration_min"] <= 24 * 60)].copy()
+print(len(valid), "valid rows of", n, "|", n - len(valid), "removed")
+print(valid["duration_min"].describe().round(1))
+```
+step: 5. See how much the problem rows distorted the average
+```python
+print("mean with all rows :", round(trips["duration_min"].mean(), 1), "minutes")
+print("mean after cleaning:", round(valid["duration_min"].mean(), 1), "minutes")
+print("median is more robust:", round(trips["duration_min"].median(), 1), "vs", round(valid["duration_min"].median(), 1))
+```
+step: 6. A sensible upper limit can come from the data instead of a guess (e.g. the IQR fence)
+```python
+q1, q3 = valid["duration_min"].quantile([0.25, 0.75])
+fence = q3 + 1.5 * (q3 - q1)
+print(f"upper fence: {fence:.1f} min | trips above it: {(valid['duration_min'] > fence).sum()}")
+```
+mistake: `df[df["duration_min"] > 0]` and thinking missing values stay -> `NaN > 0` is False, so missing rows disappear. That is fine, but **count** them so you can report it.
+mistake: Removing every trip whose end date differs from the start date -> those are mostly good overnight trips; only the duration decides.
+mistake: Taking the absolute value of a negative duration to "fix" it -> you do not know which time is wrong. Treat it as invalid, or swap start and end only if you can justify it.
+mistake: Deleting rows without saying how many and why -> say it in a Markdown cell ("9 trips had no end time; 3 ended before they started; 2 lasted over a day").
+note: There is no single right cut-off for "too long". Pick a reason (a trip cannot exceed a day; the IQR fence) and state it.
+see: dur-minutes, dur-units, missing-count, out-iqr, fs-dur-trips
+
+=== dur-clock-text | Duration from text: clock times ("14:05"), mm:ss, "1h 30m", separate date and time columns
+topic: time
+sub: Durations
+data: none
+level: Essential
+kind: recipe
+tags: duration from text, time only column, HH:MM to minutes, hh:mm:ss to seconds, mm:ss to seconds, minutes from clock times, start time and end time without a date, crossing midnight, overnight shift, combine date and time columns, separate date column and time column, track length, run time, song length minutes, 1h 30m to minutes, text to timedelta, hours and minutes to decimal hours, work hours, shift length
+plain: Not every file stores two full timestamps. Here are the other layouts you will meet. The idea is always: get a real **datetime or timedelta**, subtract if you have two, then convert to the unit you want.
+step: 1. A length written as text (`"HH:MM:SS"`, `"mm:ss"` or `"1h 30m"`): `to_timedelta`
+```python
+tracks = pd.DataFrame({"title": ["A", "B", "C"], "length": ["03:45", "12:08", "1:02:30"]})
+# "mm:ss" must be padded to "00:mm:ss" so pandas reads minutes, not hours
+tracks["td"] = pd.to_timedelta(tracks["length"].apply(lambda t: "00:" + t if t.count(":") == 1 else t))
+tracks["minutes"] = tracks["td"].dt.total_seconds() / 60
+tracks
+```
+step: 2. Texts such as "1h 30m" or "90min" are read directly
+```python
+print(pd.to_timedelta(pd.Series(["1h 30m", "90min", "2h", "45s"])).dt.total_seconds().div(60).tolist(), "<- minutes")
+```
+step: 3. Separate **date** and **time** columns: join them as text, then parse
+```python
+log = pd.DataFrame({"day": ["2025-03-04", "2025-03-04"], "start": ["09:15", "22:30"], "end": ["11:45", "01:10"]})
+log["start_dt"] = pd.to_datetime(log["day"] + " " + log["start"])
+log["end_dt"] = pd.to_datetime(log["day"] + " " + log["end"])
+log[["day", "start", "end"]]
+```
+step: 4. The end time **earlier** than the start means the event crossed midnight: add a day
+```python
+log["end_dt"] = log["end_dt"].where(log["end_dt"] >= log["start_dt"], log["end_dt"] + pd.Timedelta(days=1))
+log["minutes"] = (log["end_dt"] - log["start_dt"]).dt.total_seconds() / 60
+log[["start_dt", "end_dt", "minutes"]]
+```
+step: 5. Time-of-day only (no date at all): give both the same dummy date and use the rule from step 4
+```python
+t = pd.DataFrame({"in": ["08:30", "23:15"], "out": ["17:00", "06:45"]})
+a = pd.to_datetime(t["in"], format="%H:%M")
+b = pd.to_datetime(t["out"], format="%H:%M")
+b = b.where(b >= a, b + pd.Timedelta(days=1))
+t["hours"] = (b - a).dt.total_seconds() / 3600
+t
+```
+step: 6. Hours and minutes in separate **number** columns
+```python
+w = pd.DataFrame({"hours": [1, 0, 2], "minutes": [30, 45, 5]})
+w["total_minutes"] = w["hours"] * 60 + w["minutes"]
+w["as_timedelta"] = pd.to_timedelta(w["hours"], unit="h") + pd.to_timedelta(w["minutes"], unit="min")
+w
+```
+step: 7. The plain `datetime` version for one pair of clock times
+```python
+from datetime import datetime, timedelta
+a = datetime.strptime("22:30", "%H:%M")
+b = datetime.strptime("01:10", "%H:%M")
+if b < a:
+    b += timedelta(days=1)
+print((b - a).total_seconds() / 60, "minutes")
+```
+mistake: `pd.to_timedelta("03:45")` read as 3 hours 45 minutes, not 3 minutes 45 seconds -> add `00:` in front for `mm:ss` text (step 1).
+mistake: Subtracting two **time-only** values that cross midnight -> you get a negative number. Add a day to the end when it is earlier than the start.
+mistake: `pd.to_datetime(log["day"], log["start"])` -> two columns do not go together like that; join them as text first: `log["day"] + " " + log["start"]`.
+mistake: `pd.Timedelta(hours=1, minutes=30)` for a whole column -> that makes one value. Use `pd.to_timedelta(col, unit="h")` for a column.
+note: A time-only parse (`format="%H:%M"`) puts every value on 1 January 1900. Only the difference matters.
+see: dur-minutes, dur-units, dtm-timedelta, time-from-columns, time-parse
+
+=== fs-dur-trips | Full solution: how long do the trips last? Derive the duration in minutes, clean it, plot and describe it
+topic: fullsol
+sub: Dates and time series
+data: none
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, derive a new feature duration, duration in minutes, plot the new feature, trip duration histogram, rental duration, start time and end time, discuss the distribution of duration, new feature from two timestamps, duration by group, bike rentals, scooter trips, total_seconds, histogram and box plot of duration
+ask: Derive a new feature: the duration of each trip in minutes, plot it and discuss; Calculate the length of each rental from start and end times; Create a duration feature and describe its distribution
+plain: **Question.** The table has a `start_time` and an `end_time` for each trip (stored as text). Create a new feature: the **duration of each trip in minutes**. Plot it and discuss.
+plain: **Plan.** (1) convert both columns with `pd.to_datetime`, (2) subtract and convert with `.dt.total_seconds() / 60`, (3) check for missing, negative and extremely long durations and remove them, (4) describe and plot the distribution (histogram and box plot), (5) compare the typical duration across user types, (6) discuss. The trips are made-up practice data.
+```python
+trips = pd.read_csv("scooter_trips.csv")
+for col in ["start_time", "end_time"]:
+    trips[col] = pd.to_datetime(trips[col])
+trips["duration_min"] = (trips["end_time"] - trips["start_time"]).dt.total_seconds() / 60
+print(trips[["start_time", "end_time", "duration_min"]].head(3).round({"duration_min": 2}))
+```
+step: Check the new feature before using it: missing, negative and extreme values
+```python
+print(trips["duration_min"].describe().round(1))
+print("missing:", trips["duration_min"].isna().sum(), "| negative:", (trips["duration_min"] < 0).sum(),
+      "| over 24 hours:", (trips["duration_min"] > 24 * 60).sum())
+```
+step: Remove the invalid rows and say how many (a duration must be positive and at most one day)
+```python
+valid = trips[(trips["duration_min"] > 0) & (trips["duration_min"] <= 24 * 60)].copy()
+print(len(trips), "rows ->", len(valid), "kept |", len(trips) - len(valid), "removed")
+s = valid["duration_min"]
+print(s.describe().round(1))
+print("median:", round(s.median(), 1), "| skewness:", round(s.skew(), 2))
+```
+step: Plot the distribution: histogram (shape) and box plot (summary and outliers)
+```python
+fig, axes = plt.subplots(1, 2, figsize=(9, 3.5))
+s.plot(kind="hist", bins=25, rwidth=0.9, ax=axes[0], title="Trip duration")
+axes[0].set_xlabel("Duration (minutes)")
+axes[0].set_ylabel("Number of trips")
+s.plot(kind="box", ax=axes[1], title="Trip duration")
+axes[1].set_ylabel("Duration (minutes)")
+plt.tight_layout()
+```
+step: Compare groups: is the typical duration different by user type?
+```python
+by_user = valid.groupby("user_type")["duration_min"].agg(["count", "mean", "median"]).round(1)
+print(by_user)
+ax = valid.boxplot(column="duration_min", by="user_type", figsize=(6, 3.5), grid=False)
+ax.set_title("Trip duration by user type")
+ax.figure.suptitle("")
+ax.set_xlabel("User type")
+ax.set_ylabel("Duration (minutes)")
+```
+step: Does a longer trip cost more? (a quick check on the relationship with fare)
+```python
+print("correlation duration vs fare:", round(valid["duration_min"].corr(valid["fare"]), 2))
+ax = valid.plot(kind="scatter", x="duration_min", y="fare", alpha=0.5, figsize=(6, 3.5), title="Fare against duration")
+ax.set_xlabel("Duration (minutes)")
+ax.set_ylabel("Fare (EUR)")
+```
+note: **What to write in the Markdown cell:** "The duration is the end time minus the start time in minutes. 9 trips have no end time, 3 end before they start and 2 last more than a day; these look like recording errors and were removed (14 of 420). The remaining durations are right-skewed: most trips last between about 9 and 20 minutes (median about 14), but a tail of longer trips pulls the mean above the median and the box plot marks them as outliers. Casual users ride longer on average than members and students. Duration and fare are almost perfectly correlated, so the fare is largely a function of time and carries little extra information."
+note: The same steps work for rentals, deliveries, calls or sessions: two timestamps, subtract, `total_seconds() / 60`, clean, plot.
+note: `Timedelta` is not plottable directly: that is why the minutes are converted to a plain number first ([[dur-units]]).
+mistake: `(end - start).dt.seconds / 60` -> only the seconds part after whole days; use `.dt.total_seconds() / 60` ([[dur-units]]).
+mistake: Plotting the raw duration with the two extreme trips included -> the histogram squeezes into one bar at the left. Remove or cap the invalid values first (and report them).
+mistake: Describing the average only -> give the median and the spread; the distribution is skewed.
+mistake: Forgetting to say how many rows were removed and why.
+see: dur-minutes, dur-check, dur-units, fs-plot-distribution, fs-plot-compare-groups, plot-hist, plot-box, time-timedelta

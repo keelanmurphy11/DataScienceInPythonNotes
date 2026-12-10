@@ -43,7 +43,7 @@ mistake: `df["date"].dt.year` when the column dtype is `object` or `str` -> conv
 mistake: Mixing `datetime.datetime.now()` with a pandas column -> use `pd.Timestamp.now()` or `pd.Timestamp.today()`; they compare cleanly with a datetime64 column.
 note: In pandas 3 a converted column usually shows `datetime64[us]` (microseconds); older pandas shows `datetime64[ns]`. Everything in these notes works for both.
 note: Check the type of any column with `df["date"].dtype`.
-see: time-parse, time-dt-all, time-timedelta, time-period-dtype, time-recipes-index
+see: time-parse, time-dt-all, time-timedelta, time-period-dtype, time-recipes-index, dtm-overview, dtm-to-pandas
 
 === time-format-codes | Date format codes (%Y %m %d %H %M %b %B %A): the full table with examples
 topic: time
@@ -82,7 +82,7 @@ mistake: `%d/%m/%Y` on text like `2025-03-04` -> copy the layout of the real tex
 mistake: `pd.to_datetime(s, date_format="...")` -> in `to_datetime` the argument is `format=`. (`date_format=` belongs to `read_csv`.)
 note: Month **number** `%m`, month **name** `%B`, short name `%b`. Weekday name `%A`, short `%a`.
 note: Python writes `%-d` (no leading zero) on Mac and Linux only; on Windows use `%#d`. Avoid it: strip zeros another way if you need to.
-see: time-parse, time-strftime, time-parse-formats, err-time-mismatch
+see: time-parse, time-strftime, time-parse-formats, err-time-mismatch, dtm-format-cookbook
 
 === time-parse-formats | Parse messy dates: mixed formats, errors="coerce", dayfirst, two-digit years
 topic: time
@@ -295,7 +295,7 @@ print(ts.strftime("Sales on %A %d %B %Y"))
 mistake: Grouping on `"%b %Y"` labels then plotting -> the months appear in alphabetical order. Group on the real date (`resample`, `to_period`) and format the labels afterwards.
 mistake: Calling `.strftime` on text -> convert to datetime first. `.dt.strftime` needs `datetime64`.
 mistake: Doing maths on the strftime result -> it is text now. Keep a datetime column and make labels only when displaying.
-see: time-format-codes, time-dt-all, time-period-dtype, group-mean-by
+see: time-format-codes, time-dt-all, time-period-dtype, group-mean-by, dtm-strftime
 
 === time-floor-round | Strip the time or snap to the hour, day, week or month (normalize, floor, round)
 topic: time
@@ -385,7 +385,7 @@ mistake: `(a - b).days` on a column -> a column needs `.dt`: `(a - b).dt.days`. 
 mistake: Subtracting text columns -> convert both to datetime first ([[time-parse]]).
 note: "Age at sale" of a car is just `df["date"].dt.year - df["year"]` (a datetime column minus a plain integer year): see [[new-age-at-sale]].
 note: `.dt.days` is the **whole-days part** only (1 day 23 hours gives 1). Use `/ pd.Timedelta(days=1)` for a decimal.
-see: time-between-dates, new-age-at-sale, time-offsets, time-types
+see: time-between-dates, new-age-at-sale, time-offsets, time-types, dur-minutes, dur-units, dtm-timedelta
 
 === time-offsets | Add months, years or business days: DateOffset, MonthEnd, BDay
 topic: time

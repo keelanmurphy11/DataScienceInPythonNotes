@@ -33,7 +33,7 @@ Q = [
 ("what does %s mean in a string", ["py-percent-format"]),
 ("why is there %% in autopct", ["py-percent-format", "plot-pie"]),
 ("random number between 1 and 10", ["py-random"]),
-("today's date in python", ["py-datetime"]),
+("today's date in python", ["py-datetime", "dtm-create"]),
 ("get help on a function", ["py-help"]),
 ("only the last output is shown", ["py-show-output"]),
 ("show two dataframes in one cell", ["py-show-output"]),

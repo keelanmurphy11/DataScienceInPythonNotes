@@ -147,6 +147,7 @@
     return best.slice(0, 4);
   }
 
+  var PYDATE_CUE = /\b(python|datetime|datetimes|isoformat|fromisoformat|zoneinfo|isocalendar|isoweekday|monthrange|astimezone|fromtimestamp|perf_counter|to_pydatetime|tzinfo)\b/i;
   function searchCore(query, fsMode) {
     var raw = query.trim();
     if (!raw) return { list: [], terms: [], fuzzyNote: [] };
@@ -223,6 +224,7 @@
       if (e.id.indexOf("which-") === 0 && qn >= 2) s *= 0.86;   /* the "which one do I need?" guides are broad: specific recipes win near-ties */
       if ((e.kind === "walkthrough" || e.kind === "fullsol") && !wantSet) s *= (e.id.indexOf("fs-lab-") === 0 ? 0.5 : 0.35);   /* lab tasks are phrased exactly like their solutions: damp them much less */
       //   /* worked practice solutions rank below the recipes unless asked for */
+      if (e.id.indexOf("dtm-") === 0 && !PYDATE_CUE.test(raw)) s *= 0.6;   /* plain-Python date entries: the pandas answer leads unless the question is about Python or the datetime module */
       if (e.pr) s *= 1.15;                                    /* the most commonly needed recipes win near-ties */
       if (e.tp === "err" && !errIntent) s *= 0.8;             /* error pages only lead when the query sounds like a problem */
       if (e.id === lq.replace(/ /g, "-")) s += 60;

@@ -687,12 +687,12 @@ print([m for m in dir(pd.Series([1])) if m.startswith("rol")])
 note: Search the pandas website for `pandas DataFrame.<method>` for examples; the **examples at the bottom** of each page are the most useful part.
 see: py-jupyter
 
-=== py-datetime | The datetime module: dates and differences in plain Python
+=== py-datetime | Dates in plain Python: the five-line version
 topic: py
 sub: Dates
 data: none
 tags: datetime, date, timedelta, python datetime, strptime, strftime, today, difference between dates, add days, format date string, datetime module
-plain: Plain-Python dates (for a whole column use pandas: [[time-parse]]).
+plain: Plain-Python dates (for a whole column use pandas: [[time-parse]]). This is the short version. The full walkthrough (create, parse, format, `timedelta`, calculations, time zones) starts at [[dtm-overview]].
 ```python
 from datetime import datetime, timedelta
 
@@ -702,7 +702,7 @@ print(d + timedelta(days=30))
 print((datetime(2026, 1, 1) - d).days, "days later")
 ```
 note: Codes: `%d` day, `%m` month number, `%Y` four-digit year, `%y` two-digit year, `%B` month name, `%b` short month, `%H:%M` hour:minute.
-see: time-parse, time-between-dates
+see: dtm-overview, dtm-strptime, dtm-timedelta, dtm-arithmetic, time-parse, time-between-dates
 
 === py-random | random numbers and reproducibility (seed)
 topic: py

@@ -26,7 +26,7 @@ SUB_ORDER = {
                 "Models", "Text", "Python and file formats",
                 "Lab tasks: files and plain Python", "Lab tasks: tables and groups", "Lab tasks: plots", "Lab tasks: models",
                 "Lab tasks: text", "Lab tasks: time series"],
-    "time": ["Start here", "Dates basics", "Formats and parsing", "Date parts and arithmetic", "Time zones and calendars",
+    "time": ["Start here", "Dates basics", "The datetime module", "Formats and parsing", "Date parts and arithmetic", "Durations", "Time zones and calendars",
              "Selecting by date", "Grouping by time", "Resampling", "Rolling and changes", "Reading time series",
              "Analysis with dates", "Stationarity and exploring", "Prediction with dates", "Plotting time series", "Use cases"],
 }
@@ -61,7 +61,7 @@ TOPICS = [
     ("look", "Look at, select and filter data", "Inspect a DataFrame, pick columns and rows, filter, sort, add columns, summary statistics. Lectures 5 and 6."),
     ("prep", "Clean and prepare data", "Missing values, duplicates, data types, irregular categories, outliers, binning, scaling, encoding. Lecture 4."),
     ("group", "Count, group and combine", "value_counts, groupby, crosstab, pivot tables, merge and concat. Lectures 5 and 6."),
-    ("time", "Dates and time series", "Date types and formats, parsing, the .dt accessor, durations, offsets, time zones, resample, rolling and cumulative values, gaps, seasonality and plotting. Lecture 11."),
+    ("time", "Dates and time series", "Date types and formats, parsing, the .dt accessor, the plain Python datetime module, durations (minutes between two times), offsets, time zones, resample, rolling and cumulative values, gaps, seasonality and plotting. Lecture 11."),
     ("plot", "Plotting", "Choose the chart, draw it, label it, read it. Lecture 7."),
     ("model", "Modelling and evaluation", "Correlation, regression, KNN, decision trees, train/test, metrics, cross-validation. Lectures 8 and 9."),
     ("text", "Text mining", "Tokens, document-term matrix, TF-IDF, similarity, text classification. Lecture 10."),
@@ -228,6 +228,7 @@ FIXTURE_FILES = {
     "rainfall.csv": "rainfall.csv",
     "births.csv": "births.csv",
     "airline.csv": "airline.csv",
+    "scooter_trips.csv": "scooter_trips.csv",     # start and end times of trips (src/make_trip_data.py), used by the duration entries
     # stand-ins for the lab files (src/make_lab_data.py): same names and columns as the lab files, plausible but not identical numbers
     "europe.json": "lab_europe.json",
     "contacts.xml": "lab_contacts.xml",

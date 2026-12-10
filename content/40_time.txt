@@ -431,7 +431,7 @@ d
 ```python
 pd.Timestamp("2025-12-11") - pd.Timestamp("2025-12-01")
 ```
-see: time-dt-parts
+see: time-dt-parts, dur-minutes, dtm-arithmetic
 
 === time-compare-two | Compare two time series (two stocks, normalise to 100)
 topic: time
