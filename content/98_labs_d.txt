@@ -1,0 +1,91 @@
+=== start-lab-index | Lab tasks index: every lab (1 to 9), its tasks, and where the solution and the technique are
+topic: start
+sub: Basics
+data: none
+level: Essential
+kind: guide
+tags: lab index, labs, lab tasks, lab solutions, lab 1, lab 2, lab 3, lab 4, lab 5, lab 6, lab 7, lab 8, lab 9, lab1, lab2, lab3, lab4, lab5, lab6, lab7, lab8, lab9, tutorial tasks, practical tasks, all the labs, lab revision, what the labs cover, which entry solves which lab task, olympics, triathlon, restaurants, happiness, music, social media, stock prices, europe json, contacts xml
+ask: Where is the solution to lab 3?; Which entry covers the lab 7 tasks?; List all the lab tasks
+plain: Every lab task, with the **full solution** (the complete answer, step by step, with the sentence to write in the Markdown cell) and the **technique** entries that explain the tools it uses. Search `lab 4` (or any lab number) to list them all. The lab data files are not available to this site, so the code runs on stand-in copies with the same file names and columns; the numbers quoted are from those copies, and **your own run gives your own numbers**.
+plain: **Lab 1: Python essentials (JSON and XML from the web)**
+- Download JSON from a URL, parse it, print name and capital, percentage of EU members, export to CSV: [[fs-lab-json-countries]]
+- Download XML, parse contacts with ElementTree, print a table, export to CSV: [[fs-lab-xml-contacts]]
+- Techniques: [[load-urllib-download]], [[py-key-exists]], [[py-count-percent]], [[py-print-table]], [[load-xml-missing-tags]], [[py-try-except-io]], [[csv-module]], [[load-json-module]], [[load-xml-etree]]
+plain: **Lab 2: cleaning a CSV without pandas (restaurants)**
+- Load with the csv module, rows and features, print a table: [[fs-lab-restaurants-load]]
+- Count missing values per feature and remove those rows ("???" and blanks): [[fs-lab-restaurants-missing]]
+- Unique values, fix cases and misspellings, yes/no to True/False, star symbols to numbers: [[fs-lab-restaurants-clean]]
+- Print the cleaned table, export with json.dump and pickle.dump: [[fs-lab-restaurants-export]]
+- Techniques: [[clean-pure-python]], [[clean-pure-python-missing]], [[clean-pure-python-fix]], [[py-try-except-io]], [[load-pickle]], [[py-dicts]], [[py-sets]]
+plain: **Lab 3: Pandas basics (Olympic medals)**
+- Index by ISO code, shape, columns, top 10 by gold, Total column, filters (20+ gold, 25+ total, bronze only): [[fs-lab-olympics-rank]]
+- WeightedTotal (3/2/1) and medals per million people: [[fs-lab-olympics-weighted]]
+- Techniques: [[sort-topn]], [[filter-multiple]], [[col-create]], [[new-ratio-features]]
+plain: **Lab 4: Pandas analysis (triathlon)**
+- Load from a URL, missing values, dropna, Finish column, fastest 10: [[fs-lab-triathlon-prepare]]
+- Mean and slowest finish, longest segment (idxmax), value_counts, crosstab: [[fs-lab-triathlon-summary]]
+- pd.cut age categories, crosstab, groupby province and age category (observed=False): [[fs-lab-triathlon-agegroups]]
+- Techniques: [[bin-cut]], [[group-observed-category]], [[crosstab-basic]], [[group-mean-by]], [[freq-table]]
+plain: **Lab 5: Plots with pandas (triathlon, cleaned)**
+- Bar charts and a pie chart with percentages: [[fs-lab-plot-bars-pie]]
+- Histograms (all and female only) and three scatter plots: [[fs-lab-plot-hist-scatter]]
+- Technique: [[plot-style-arguments]] (figsize, color, fontsize, rot, bins, rwidth, grid, s, autopct, zorder)
+plain: **Lab 6: Correlation and regression (World Happiness)**
+- Describe, top 5 per measure, correlations, ranked pairs: [[fs-lab-happiness-explore]]
+- Simple regression gdp -> health, regression line on the scatter plot, compare with generosity: [[fs-lab-happiness-simple-regression]]
+- Multiple regression with z-score normalisation, compare coefficients: [[fs-lab-happiness-multiple-regression]]
+- Techniques: [[corr-ranked-pairs]], [[model-linear-arrays-2d]], [[model-linear]], [[model-linear-multiple]], [[scale-standard]]
+plain: **Lab 7: Classification (music genre, KNN)**
+- Class counts, drop non-numeric columns, 60/40 split, KNN k=1, accuracy, F1, confusion matrix: [[fs-lab-music-knn-evaluate]]
+- 5-fold cross-validation, k from 1 to 10, plot, best k, compare feature subsets: [[fs-lab-music-choose-k-subsets]]
+- Techniques: [[model-confusion-plot]], [[model-feature-subsets]], [[model-cv]], [[model-choose-k]], [[model-prf]]
+plain: **Lab 8: Text classification (language detection)**
+- Read a TSV, class counts, CountVectorizer with min_df and no stop-word removal: [[fs-lab-social-vectorise]]
+- KNN with a 70/30 split (twice), then 5-fold cross-validation with per-fold accuracy: [[fs-lab-social-knn-cv]]
+- Technique: [[text-language-detection]]
+plain: **Lab 9: Time series (stock prices)**
+- Load with day/month/year dates, date range, 2021 close prices, combine into one DataFrame: [[fs-lab-stocks-load-select]]
+- 7-day rolling mean plot and monthly resample plot: [[fs-lab-stocks-rolling-monthly]]
+- Techniques: [[time-select-year-column]], [[time-data-range]], [[look-float-format]], [[time-read-parse-dates]], [[time-rolling]], [[time-resample]]
+note: The labs' own wording is paraphrased in the entry titles. Search the **words of the task** (for example "top 10 by gold medals", "percentage of EU members", "average segment times per age category") and the matching full solution comes up first.
+see: start-topic-index, start-quick-lookup, fs-car-all
+
+=== time-data-range | What period does the data cover? Earliest and latest date, number of days and observations per year
+topic: time
+sub: Reading time series
+data: none
+level: Essential
+tags: date range of the data, time range covered by the data, earliest date, latest date, first and last date, index min and max, start and end of time series, .date() to drop the time, how many observations per year, how many days does the data cover, period covered, from datetime import datetime, lab 9
+ask: Check the time range covered by the data; What are the first and last dates in the file?
+plain: With a `DatetimeIndex`, `index.min()` is the first date and `index.max()` the last. They are `Timestamp` objects, so `.date()` drops the time part for a tidy print. Subtract them for the span.
+```python
+import pandas as pd
+
+df = pd.read_csv("stock-meta.csv", index_col="date", parse_dates=True, date_format="%d/%m/%Y")
+
+start, end = df.index.min(), df.index.max()
+print(f"Date range: {start.date()} to {end.date()}")        # .date() -> 2019-01-02 (no 00:00:00)
+print("Span:", end - start)                                 # a Timedelta
+print("Rows:", len(df))
+```
+step: The same with first and last rows (data sorted by date)
+```python
+print(df.index[0].date(), df.index[-1].date())
+print(df.index.is_monotonic_increasing)                     # True: sorted from oldest to newest, so first = min
+```
+step: How many observations in each year, and how many calendar days are covered?
+```python
+print(df.groupby(df.index.year).size())                     # observations per year
+print((end - start).days, "calendar days;", len(df), "trading days")
+```
+step: Is it complete? Compare the rows with the number of days
+```python
+all_days = pd.date_range(start, end, freq="D")
+print(len(all_days) - len(df), "dates between start and end have no row (weekends and holidays)")
+```
+note: `from datetime import datetime` is for building dates by hand (`datetime(2021, 1, 1)`); for a column or index of dates you do not need it, pandas has `Timestamp` and `pd.to_datetime` ([[time-types]], [[time-parse]]).
+note: Also useful when reporting: say the **period** and the **number of observations** before any analysis ([[time-describe]]).
+mistake: `df["date"].min()` -> `KeyError` when `date` is the index, not a column; use `df.index.min()`.
+mistake: Printing the Timestamp itself (`2019-01-02 00:00:00`) in a sentence -> use `.date()`.
+mistake: Calling `min()` on dates that are still **text** -> it compares alphabetically, which is wrong for day/month/year ([[time-read-parse-dates]]).
+see: time-set-index, time-read-parse-dates, time-describe, ts-missing-dates, time-select-year-column, fs-lab-stocks-load-select

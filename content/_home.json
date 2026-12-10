@@ -1,6 +1,7 @@
 {
  "tryit": [
   "full solution",
+  "lab 4",
   "full solution: count",
   "put two tables together",
   "how many of each kind",
@@ -69,6 +70,10 @@
   [
    "Read JSON, XML or CSV with plain Python",
    "load-formats-compare"
+  ],
+  [
+   "Find the solution to a lab task (labs 1 to 9)",
+   "start-lab-index"
   ]
  ],
  "newbie": [

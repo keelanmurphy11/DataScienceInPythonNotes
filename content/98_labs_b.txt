@@ -1,0 +1,509 @@
+=== fs-lab-olympics-rank | Full solution: load the Olympic medals CSV with the country code as the index, rank the top 10 by gold and by a new Total column, and filter countries by medal conditions
+topic: fullsol
+sub: Lab tasks: tables and groups
+data: none
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, lab 3, lab3, olympics2024.csv, olympic medals, paris 2024, medal table, index_col, iso country code as index, number of rows and columns, shape, list of column names, head 15, top 10 by gold medals, sort_values descending, total medals column, gold plus silver plus bronze, loc with conditions, 20 or more gold, 25 or more total, bronze only, no gold or silver, and operator, pandas basics
+ask: Load the CSV with the ISO country code as the index; Show the top 10 countries by gold medals; Create a Total column and show the top 10; Display countries with 20 or more gold medals; Display countries that won only bronze medals
+plain: **Question.** Load `olympics2024.csv` into a DataFrame indexed by the ISO country code and check its size and column names. Show the first 15 rows and the 10 countries with most gold medals. Add a `Total` column and show the top 10 by total. Then show the countries with (1) 20 or more golds, (2) 25 or more medals in total, and (3) only bronze medals (no gold or silver).
+plain: **Plan.** `read_csv(..., index_col="ISO")` makes the country code the row label. `shape` gives rows and columns. `sort_values(by=..., ascending=False).head(10)` ranks. A new column is `df["Total"] = df["Gold"] + df["Silver"] + df["Bronze"]`. Conditions go inside `df.loc[...]`; two conditions need `&` with **brackets** round each.
+```python
+import pandas as pd
+
+# load the dataset with ISO country codes as the index
+olympics_df = pd.read_csv("olympics2024.csv", index_col="ISO")
+
+print(f"Number of countries: {olympics_df.shape[0]}")
+print(f"Number of columns: {olympics_df.shape[1]}")
+print("Column names:", list(olympics_df.columns))
+olympics_df.head(15)
+```
+step: The 10 countries with the most gold medals
+```python
+gold_medal_rankings = olympics_df.sort_values(by="Gold", ascending=False)      # biggest first
+gold_medal_rankings.head(10)
+```
+step: Add the Total column and show the top 10 by total medals
+```python
+olympics_df["Total"] = olympics_df["Gold"] + olympics_df["Silver"] + olympics_df["Bronze"]
+
+total_medal_rankings = olympics_df.sort_values(by="Total", ascending=False)
+total_medal_rankings.head(10)
+```
+step: Criterion 1: 20 or more gold medals
+```python
+high_gold_countries = olympics_df.loc[olympics_df["Gold"] >= 20]
+high_gold_countries
+```
+step: Criterion 2: 25 or more medals in total
+```python
+high_medal_countries = olympics_df.loc[olympics_df["Total"] >= 25]
+print(len(high_medal_countries), "countries")
+high_medal_countries
+```
+step: Criterion 3: only bronze medals (no gold AND no silver AND at least one bronze)
+```python
+bronze_only_countries = olympics_df.loc[
+    (olympics_df["Gold"] == 0) &
+    (olympics_df["Silver"] == 0) &
+    (olympics_df["Bronze"] > 0)
+]
+bronze_only_countries
+```
+step: Another route to the same top 10 (nlargest) and a tidy way to show only some columns
+```python
+print(olympics_df.nlargest(10, "Gold")[["Country", "Gold", "Total"]])           # nlargest = sort descending + head in one call
+```
+note: **What to write in the Markdown cell:** "The file has 53 countries and 5 columns besides the ISO index (Country, Gold, Silver, Bronze, Population). The United States and China are level on gold with 40 each. Adding Total puts the United States first with 126 medals, then China (91), Great Britain (65) and France (64). 3 countries won 20 or more golds, 11 won 25 or more medals in total, and 4 countries (ALB, CPV, PER, TJK) won only bronze."
+note: **Ties:** `sort_values` keeps tied countries in their original order. If the question matters about who is first, add a second key: `sort_values(["Gold", "Silver"], ascending=False)` ([[sort-values]]).
+note: **About the data on this page.** The lab file is not available when this site is built, so the code here runs on a stand-in `olympics2024.csv` with the same columns. The medal numbers are made up; your own file gives your own results. The method is identical.
+mistake: `olympics_df["Gold"] >= 20 & olympics_df["Total"] >= 25` -> `&` binds tighter than `>=`; write `(a >= 20) & (b >= 25)` with brackets ([[filter-multiple]]).
+mistake: Using `and` between two Series -> `ValueError: The truth value of a Series is ambiguous`.
+mistake: `sort_values("Gold")` on its own -> sorts **smallest first**; add `ascending=False` for a top-10.
+mistake: Reading the file without `index_col="ISO"` -> the codes become an ordinary column and the rows are labelled 0, 1, 2 ...
+see: look-first, sort-topn, sort-values, filter-multiple, filter-boolean, col-create, select-loc-iloc, index-set-reset, fs-lab-olympics-weighted
+
+=== fs-lab-olympics-weighted | Full solution: a weighted medal score (gold 3, silver 2, bronze 1) and medals per million people
+topic: fullsol
+sub: Lab tasks: tables and groups
+data: none
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, lab 3, lab3, olympics2024.csv, weighted total, weighted score, weights gold 3 silver 2 bronze 1, constants, per capita, per million population, medals per million, TotalPerPop, top 20, rate per population, normalise by population, new column from other columns, pandas basics
+ask: Create a WeightedTotal column with weights Gold=3, Silver=2, Bronze=1; Create TotalPerPop, the total number of medals per million population; Display the top 20 countries per capita
+plain: **Question.** Create `WeightedTotal` (gold counts 3, silver 2, bronze 1) and show the top 10 by it. Then create `TotalPerPop`, the number of medals per **million** inhabitants, and show the top 20.
+plain: **Plan.** Both are new columns computed from existing columns, so no loop is needed: arithmetic on whole columns works row by row. Put the weights in named constants so the formula is readable. Per million = `Total / (Population / 1_000_000)`.
+```python
+import pandas as pd
+
+olympics_df = pd.read_csv("olympics2024.csv", index_col="ISO")
+olympics_df["Total"] = olympics_df["Gold"] + olympics_df["Silver"] + olympics_df["Bronze"]
+
+# weights for the different medal types
+GOLD_WEIGHT = 3
+SILVER_WEIGHT = 2
+BRONZE_WEIGHT = 1
+
+olympics_df["WeightedTotal"] = (
+    GOLD_WEIGHT * olympics_df["Gold"] +
+    SILVER_WEIGHT * olympics_df["Silver"] +
+    BRONZE_WEIGHT * olympics_df["Bronze"]
+)
+
+weighted_rankings = olympics_df.sort_values(by="WeightedTotal", ascending=False)
+weighted_rankings[["Country", "Gold", "Silver", "Bronze", "Total", "WeightedTotal"]].head(10)
+```
+step: Medals per million inhabitants
+```python
+population_millions = olympics_df["Population"] / 1_000_000          # 1_000_000 is just 1000000 with a readable underscore
+olympics_df["TotalPerPop"] = olympics_df["Total"] / population_millions
+
+per_capita_rankings = olympics_df.sort_values(by="TotalPerPop", ascending=False)
+per_capita_rankings[["Country", "Total", "Population", "TotalPerPop"]].head(20)
+```
+step: Compare the big countries with the per-capita leaders
+```python
+print("Top 5 by total medals:      ", list(olympics_df.nlargest(5, "Total").index))
+print("Top 5 by medals per million:", list(olympics_df.nlargest(5, "TotalPerPop").index))
+```
+note: **What to write in the Markdown cell:** "With weights 3/2/1 the order of the top countries is USA (250), China (198), then France (122). Per million inhabitants the ranking changes completely: New Zealand is first (3.8 medals per million), then Jamaica (2.1) and Australia (2.0), while the countries with the most medals in total (USA and China) do not appear in the top 20 at all because their populations are so large."
+note: **Why per-capita changes the picture:** a total counts how many medals a country won; a rate per million asks how many it won **for its size**. Small countries with a few medals can top the per-capita table ([[new-ratio-features]]).
+note: **About the data on this page.** The lab file is not available when this site is built, so the code here runs on a stand-in `olympics2024.csv` with the same columns. The medal and population numbers are made up; your own file gives your own results.
+mistake: `Total / Population / 1_000_000` -> divides twice and is wrong; `Total / (Population / 1_000_000)` is right.
+mistake: Mixing up the weights so gold and bronze are swapped -> a wrong ranking with no error message; print one row and check it by hand.
+mistake: Calling `sort_values` without `ascending=False` -> the "top 20" is the worst 20.
+see: col-create, new-ratio-features, sort-topn, sort-values, fs-lab-olympics-rank, fs-lab-happiness-explore
+
+=== fs-lab-triathlon-prepare | Full solution: download a triathlon CSV with pandas, count missing values per column, drop incomplete rows, add a Finish column and list the 10 fastest
+topic: fullsol
+sub: Lab tasks: tables and groups
+data: none
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, lab 4, lab4, triathlon.csv, triathlon dataset, irish triathlon, read_csv from url, mlg.ucd.ie, index_col number, display first 20 rows, missing values in each column, isna sum, dropna, athletes who did not finish, how many rows remain, finish time column, swim t1 cycle t2 run, total time, sort by finish, fastest 10 athletes, pandas basics
+ask: Download the CSV from a URL into a DataFrame indexed by bib number; Identify the number of missing values in each column; Remove rows with missing values and say how many remain; Add a Finish column; Show the 10 fastest athletes
+plain: **Question.** Download the triathlon CSV, index it by the bib `Number`, and display the first 20 rows. Count the missing values in each column, remove the athletes with any missing value and report how many rows remain. Add a `Finish` column (Swim + T1 + Cycle + T2 + Run) and check it by listing the 10 fastest athletes.
+plain: **Plan.** `pd.read_csv(url, index_col="Number")` downloads and loads in one step (no urllib needed). `df.isna().sum()` counts missing values per column. `dropna()` removes any row with a missing value. Add the five time columns for `Finish`, then `sort_values("Finish")` (smallest first = fastest) and `head(10)`.
+```python
+import pandas as pd
+
+df = pd.read_csv("http://mlg.ucd.ie/modules/python/triathlon.csv", index_col="Number")
+df.head(20)
+```
+step: Missing values in each column
+```python
+df.isna().sum()
+```
+step: Remove the rows with missing values and report the row counts
+```python
+print(f"Original data contains {len(df)} rows")
+df = df.dropna()
+print(f"Data now contains {len(df)} rows")
+```
+step: Add the Finish column (the total time, in seconds)
+```python
+df["Finish"] = df["Swim"] + df["T1"] + df["Cycle"] + df["T2"] + df["Run"]
+df.head()
+```
+step: Verify by sorting: the 10 fastest athletes (smallest Finish first)
+```python
+df.sort_values(by="Finish").head(10)
+```
+step: The same total in one line, and a check that Place agrees with Finish
+```python
+df["Finish_check"] = df[["Swim", "T1", "Cycle", "T2", "Run"]].sum(axis=1)       # sum across the columns of each row
+print((df["Finish"] == df["Finish_check"]).all())
+print(df.sort_values("Finish")["Place"].head(5).tolist())                       # the fastest finishers have the lowest places
+df = df.drop(columns="Finish_check")
+```
+note: **What to write in the Markdown cell:** "The original data had 160 athletes. Place, Swim, T1, Cycle, T2 and Run each had between 4 and 8 missing values (athletes who did not start or did not finish). After dropping every row with a missing value, 152 athletes remain. The Finish column is the sum of the five segments; sorting by it puts the fastest athlete first."
+note: Why drop rows here? An athlete missing a segment time has no valid `Finish`; with `dropna()` the sum would be NaN. The lab chooses to remove them, and you should **say how many** rows went ([[missing-drop]], [[missing-pct-rows]]).
+note: **About the data on this page.** The lab file sits on a university web server that this site cannot reach, so the code runs on a stand-in copy with the same columns. Your own run gives your own numbers.
+mistake: `df.dropna()` without assigning the result (`df = df.dropna()`) -> nothing changes.
+mistake: Adding the columns **before** dropping the missing rows -> `Finish` becomes NaN for those athletes (a sum with a NaN is NaN), which then hides in later averages.
+mistake: Copying `ascending=False` from the medals task -> the slowest come first; here the smallest time = fastest, so sort ascending.
+mistake: Not using `index_col="Number"` -> the bib number is just another column, and rows are labelled 0, 1, 2 ...
+see: load-url, missing-count, missing-drop, missing-pct-rows, col-create, sort-values, fs-lab-triathlon-summary
+
+=== fs-lab-triathlon-summary | Full solution: average and slowest finish, which segment takes longest, athletes per gender and province, and a cross-tabulation
+topic: fullsol
+sub: Lab tasks: tables and groups
+data: none
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, lab 4, lab4, triathlon.csv, mean finish time, slowest finish time, max, which segment took longest, idxmax, average of each segment, swim cycle run, frequency table, value_counts, number of male and female athletes, athletes per province, crosstab, cross-tabulation, gender by province, pandas basics
+ask: What is the average finishing time and the slowest finishing time?; On average which segment of the race took the longest?; How many female and male athletes competed? How many from each province?; How many female and male athletes were from each province? (cross-tabulation)
+plain: **Question.** For the cleaned triathlon data: give the average and the slowest finish time; say which segment (swim, cycle or run) takes longest on average; count the athletes by gender and by province; and cross-tabulate province against gender.
+plain: **Plan.** `mean()` and `max()` of the `Finish` column answer the first part. Averaging the three segment columns gives a Series; `idxmax()` returns the **label** of its largest value. `value_counts()` is a frequency table for one column and `pd.crosstab(rows, columns)` is one for two.
+```python
+import pandas as pd
+
+df = pd.read_csv("http://mlg.ucd.ie/modules/python/triathlon.csv", index_col="Number").dropna()
+df["Finish"] = df["Swim"] + df["T1"] + df["Cycle"] + df["T2"] + df["Run"]
+
+print(f"Mean finish time = {df['Finish'].mean():.2f}")
+print(f"Slowest finish time = {df['Finish'].max():.2f}")
+```
+step: Which segment takes longest on average?
+```python
+segment_means = df[["Swim", "Cycle", "Run"]].mean()
+print(segment_means.round(2))
+
+longest_segment = segment_means.idxmax()                      # the LABEL of the largest average
+print(f"{longest_segment} took longest (average: {segment_means[longest_segment]:.2f} seconds)")
+```
+step: Athletes by gender and by province (frequency tables)
+```python
+print(df["Gender"].value_counts())
+print(df["Province"].value_counts())
+```
+step: Gender within each province (cross-tabulation)
+```python
+pd.crosstab(df["Province"], df["Gender"])
+```
+step: The same table with totals, and as percentages of each province
+```python
+print(pd.crosstab(df["Province"], df["Gender"], margins=True))
+print(pd.crosstab(df["Province"], df["Gender"], normalize="index").round(3) * 100)      # each row adds to 100
+```
+note: **What to write in the Markdown cell:** "The mean finish time is 5,581 seconds (about 93 minutes) and the slowest athlete took 6,895 seconds. Cycling takes longest on average (about 2,719 seconds). There are 83 male and 69 female athletes. By province: Leinster 75, Munster 37, Ulster 24 and Connacht 16. The cross-tabulation splits each province into male and female counts."
+note: `max()` returns the **value** of the largest; `idxmax()` returns the **label** (here the column name, with a time Series it would be the date) ([[sort-idxmax]]).
+note: Seconds are fine for the answer, but say the unit; divide by 60 to quote minutes.
+mistake: `df[["Swim", "Cycle", "Run"]].max()` instead of `.mean()` -> the slowest athlete in each segment, not the average.
+mistake: `df["Finish"].idxmax()` -> returns the bib **number** of the slowest athlete, not the time; use `.max()` for the time.
+mistake: `pd.crosstab(df["Gender"], df["Province"])` -> the table is rotated; the first argument gives the rows.
+see: stats-basic, sort-idxmax, freq-table, crosstab-basic, crosstab-percent, fs-lab-triathlon-prepare, fs-lab-triathlon-agegroups
+
+=== fs-lab-triathlon-agegroups | Full solution: age categories with pd.cut, counts and cross-tabulation by category, average place by province and average times by age category (groupby)
+topic: fullsol
+sub: Lab tasks: tables and groups
+data: none
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, lab 4, lab4, triathlon.csv, age category, pd.cut, bins, right=False, 16-19 20-29 30-39 40-49 50-65, number of athletes per age category, crosstab age category by gender, average finishing place per province, groupby province, average segment times per age category, groupby observed=False, categorical, pandas basics
+ask: Create an AgeCategory column using pd.cut; How many athletes were in each age category?; How many female versus male athletes in each age category?; What was the average finishing place for each province?; What were the average times for the three segments per age category?
+plain: **Question.** Add an `AgeCategory` column (16-19, 20-29, 30-39, 40-49, 50-65) with `pd.cut`. Count the athletes in each category, cross-tabulate category against gender, give the average finishing `Place` for each province, and the average swim, cycle and run times for each age category.
+plain: **Plan.** `pd.cut(df["Age"], bins=[16, 20, 30, 40, 50, 65], right=False)` puts each age in a bin. With `right=False` each bin **includes its left edge and excludes the right**: `[20, 30)` holds 20 up to 29. Then `value_counts`, `crosstab` and `groupby(...)[...].mean()` as usual. For a category column, pass `observed=False` to `groupby` so empty categories still appear.
+```python
+import pandas as pd
+
+df = pd.read_csv("http://mlg.ucd.ie/modules/python/triathlon.csv", index_col="Number").dropna()
+df["Finish"] = df["Swim"] + df["T1"] + df["Cycle"] + df["T2"] + df["Run"]
+
+bins = [16, 20, 30, 40, 50, 65]
+df["AgeCategory"] = pd.cut(df["Age"], bins=bins, right=False)        # right=False: the bins are [16,20), [20,30) ...
+df[["Age", "AgeCategory"]].head()
+```
+step: How many athletes in each age category?
+```python
+print(df["AgeCategory"].value_counts())                 # sorted by count
+print(df["AgeCategory"].value_counts().sort_index())    # in age order: usually easier to read
+```
+step: Female versus male athletes in each age category
+```python
+pd.crosstab(df["AgeCategory"], df["Gender"])
+```
+step: Average finishing place for each province
+```python
+groups = df.groupby("Province")
+groups["Place"].mean()
+```
+step: Average segment times per age category (observed=False)
+```python
+# observed=False keeps every category in the result, even one with no athletes (the default is not the same in every pandas version)
+groups = df.groupby("AgeCategory", observed=False)
+groups[["Swim", "Cycle", "Run"]].mean()
+```
+step: Nicer labels for the bins
+```python
+labels = ["16-19", "20-29", "30-39", "40-49", "50-65"]
+df["AgeLabel"] = pd.cut(df["Age"], bins=bins, labels=labels, right=False)
+print(df["AgeLabel"].value_counts().sort_index())
+```
+note: **What to write in the Markdown cell:** "There are 55 athletes aged 30-39, 39 aged 20-29, 32 aged 40-49, 20 aged 50-65 and 6 aged 16-19. The average finishing place is best in Munster (68.1) and Connacht (68.3) and worst in Leinster (84.2), though a lower average place is better. Average segment times are listed for each age group."
+note: **A smaller `Place` is better**, so the province with the *lowest* mean place is the best performing. Say that in your answer ([[group-mean-by]]).
+note: The "50-65" label is a name only: with the edges `[50, 65)` an athlete aged exactly 65 would fall outside every bin and get NaN, so check the largest age ([[bin-cut]]).
+note: **About the data on this page.** The lab file sits on a university web server that this site cannot reach, so the code runs on a stand-in copy with the same columns. Your own run gives your own numbers.
+mistake: Leaving out `right=False` -> the bins are `(16, 20]`, so a 20-year-old lands in the 16-19 group.
+mistake: An age equal to the last bin edge -> NaN, because the last edge is excluded.
+mistake: Leaving `observed` out -> the default differs between pandas versions (empty age bands are shown in 2.x and hidden in 3.0); pass `observed=False` to keep every band, or `True` to hide empty ones ([[group-observed-category]]).
+mistake: Reading the mean place the wrong way round -> a lower number is better (1st place beats 80th).
+see: bin-cut, group-observed-category, crosstab-basic, group-mean-by, group-multiple-keys, freq-table, fs-lab-triathlon-summary, fs-lab-plot-bars-pie
+
+=== group-observed-category | groupby on a pd.cut column: observed=False shows empty categories, and sort_index keeps the bins in order
+topic: group
+sub: groupby
+data: none
+level: Essential
+tags: groupby observed false, observed true, categorical groupby warning, futurewarning observed, groupby after pd.cut, empty categories in groupby, age bins groupby, age category mean, sort_index categories, categorical order, groupby on binned column, lab 4
+ask: What does observed=False mean in groupby?; Why do empty age categories appear in my groupby result?
+plain: After `pd.cut`, the column is **categorical**: pandas remembers *all* the bins, including ones that no row falls into. `groupby(col, observed=False)` shows **every** category (an empty one gives NaN for a mean and 0 for a count); `observed=True` shows only the categories that actually occur. **The default depends on your pandas version:** it was `observed=False` in pandas 2.x (with a warning when you left it out) and is `observed=True` from pandas 3.0, so the same code can show or hide the empty group. Write the argument explicitly, as the lab does.
+```python
+ages = pd.DataFrame({"Age": [18, 22, 25, 31, 35, 38, 52, 58], "Time": [90, 85, 88, 80, 82, 95, 100, 105]})
+ages["AgeCategory"] = pd.cut(ages["Age"], bins=[16, 20, 30, 40, 50, 65], right=False)
+
+print(ages.groupby("AgeCategory", observed=False)["Time"].mean())     # [40, 50) has nobody: NaN
+```
+step: Only the categories that exist
+```python
+print(ages.groupby("AgeCategory", observed=True)["Time"].mean())
+```
+step: Counts per category, in bin order
+```python
+print(ages["AgeCategory"].value_counts())                    # sorted by count, empty bin shows 0
+print(ages["AgeCategory"].value_counts().sort_index())       # sorted by bin: youngest first
+print(ages.groupby("AgeCategory", observed=False).size())    # groupby always gives bin order
+```
+step: Several statistics per category
+```python
+print(ages.groupby("AgeCategory", observed=False)["Time"].agg(["count", "mean", "min", "max"]))
+```
+note: The group order for a categorical follows the **bin order**, not alphabetical, which is what you want for age bands ([[bin-cut]]).
+note: Seeing NaN for a mean of an empty bin is correct: there is nothing to average. Do not "fix" it by filling with 0 unless the question asks.
+mistake: Reading the NaN row as an error -> it is an empty category (nothing to average).
+mistake: Converting the category to text before grouping -> the bands sort alphabetically (`"50-65"` before `"6-9"`).
+see: bin-cut, group-mean-by, group-agg-named, freq-table, fs-lab-triathlon-agegroups
+
+=== fs-lab-plot-bars-pie | Full solution: bar charts of athletes per age category and per province, and a pie chart of the percentage by province
+topic: fullsol
+sub: Lab tasks: plots
+data: none
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, lab 5, lab5, triathlon_clean.csv, bar chart, number of athletes per category, value_counts then plot, kind=bar, fontsize, color, figsize, rot, plt.xlabel, plt.ylabel, pie chart, percentage of athletes by province, autopct, colors list, set_ylabel None, remove pie label, matplotlib inline, plotting with pandas
+ask: Use bar charts to visualise the number of athletes per age category and per province; Produce a pie chart showing the percentage of athletes by province
+plain: **Question.** Load `triathlon_clean.csv` (indexed by bib number) and show the first 10 rows. Draw bar charts of the number of athletes per age category and per province, and a pie chart of the percentage of athletes by province.
+plain: **Plan.** A bar chart or pie chart needs **counts first**: `df["col"].value_counts()` gives a Series whose index is the categories and whose values are the heights. Then `series.plot(kind="bar")` or `kind="pie"`. The size, colour and font are arguments of `.plot()`; axis labels are added with `plt.xlabel` and `plt.ylabel`.
+```python
+import pandas as pd
+import matplotlib.pyplot as plt
+# %matplotlib inline          # only for older Jupyter versions: plots then appear inside the notebook
+
+df = pd.read_csv("http://mlg.ucd.ie/modules/python/triathlon_clean.csv", index_col="Number")
+df.head(10)
+```
+step: Bar chart: athletes per age category
+```python
+age_counts = df["AgeCategory"].value_counts()               # categories and their counts
+ax = age_counts.plot(
+    kind="bar",
+    fontsize=12,           # size of the tick labels
+    color="navy",
+    figsize=(6, 4.5),      # width, height in inches
+    rot=45                 # rotate the category labels by 45 degrees
+)
+plt.xlabel("Age Category", fontsize=12)
+plt.ylabel("Number of Athletes", fontsize=12)
+plt.show()
+```
+step: Bar chart: athletes per province
+```python
+province_counts = df["Province"].value_counts()
+ax = province_counts.plot(kind="bar", fontsize=12, color="teal", figsize=(6, 4.5), rot=45)
+plt.xlabel("Province", fontsize=12)
+plt.ylabel("Number of Athletes", fontsize=12)
+plt.show()
+```
+step: Pie chart: percentage of athletes by province
+```python
+province_counts = df["Province"].value_counts()
+ax = province_counts.plot(
+    kind="pie",
+    figsize=(5, 5),
+    fontsize=12,
+    autopct="%.1f%%",                                        # show each slice as a percentage with 1 decimal place
+    colors=["royalblue", "red", "coral", "darkgreen"]        # one colour per slice, in the order of the counts
+)
+ax.set_ylabel(None)                                          # pandas adds the column name as a label: remove it
+plt.show()
+```
+step: Bars in a sensible order instead of by count
+```python
+age_counts = df["AgeCategory"].value_counts().sort_index()   # age order, youngest first
+age_counts.plot(kind="bar", color="navy", rot=45, figsize=(6, 4.5))
+plt.xlabel("Age Category")
+plt.ylabel("Number of Athletes")
+plt.show()
+```
+note: **What to write in the Markdown cell:** "Most athletes are in the 30-39 age category, and the fewest are 16-19. Leinster provides around half of the athletes (49.3%), then Munster (24.3%), Ulster (15.8%) and Connacht (10.5%)."
+note: `autopct="%.1f%%"` is a text format: `%.1f` is a number with one decimal place and `%%` prints a literal percent sign ([[plot-pie]]).
+note: The styling arguments are listed in one place: [[plot-style-arguments]].
+mistake: `.plot(kind="bar")` on the **raw column** -> one bar per athlete; call it on `value_counts()`.
+mistake: `colors=` with fewer colours than slices -> the colours repeat; give one per slice.
+mistake: A stray "count" label on the pie chart -> `ax.set_ylabel(None)` removes it.
+mistake: Putting `plt.xlabel(...)` **after** `plt.show()` -> the label is added to a new, empty figure.
+see: plot-bar, plot-pie, plot-labels, plot-style-arguments, freq-table, plot-setup, fs-lab-plot-hist-scatter
+
+=== fs-lab-plot-hist-scatter | Full solution: histogram of finish times (all athletes and females only) and three scatter plots of the segment times
+topic: fullsol
+sub: Lab tasks: plots
+data: none
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, lab 5, lab5, triathlon_clean.csv, histogram, distribution of finish times, bins, rwidth, grid False, histogram for female athletes only, filter then plot, scatter plot, relationship between swim and cycle, swim and run, cycle and run, kind=scatter, x and y, s marker size, darkblue, figsize, plotting with pandas
+ask: Produce a histogram of the distribution of athlete finish times; Repeat for female athletes only; Produce scatter plots of swim vs cycle, swim vs run and cycle vs run
+plain: **Question.** Draw a histogram of finish times for all athletes, then for female athletes only. Draw three scatter plots: swim vs cycle, swim vs run, and cycle vs run.
+plain: **Plan.** A histogram is one numeric column: `df["Finish"].hist(bins=10)`. For "females only", **filter first**: `df[df["Gender"] == "F"]`, then plot the same column of the filtered table. A scatter plot is `df.plot(kind="scatter", x=..., y=...)`; `s` sets the dot size.
+```python
+import pandas as pd
+import matplotlib.pyplot as plt
+
+df = pd.read_csv("http://mlg.ucd.ie/modules/python/triathlon_clean.csv", index_col="Number")
+
+ax = df["Finish"].hist(
+    bins=10,               # ten bars
+    figsize=(8, 4.5),
+    color="green",
+    grid=False,            # no grid lines behind the bars
+    rwidth=0.9             # each bar fills 90% of its slot, leaving a small gap
+)
+plt.ylabel("Number of Athletes", fontsize=12)
+plt.xlabel("Finish Time (seconds)", fontsize=12)
+plt.show()
+```
+step: Histogram for female athletes only (filter first, then plot)
+```python
+df2 = df[df["Gender"] == "F"]                  # a smaller DataFrame with only the women
+print(len(df2), "female athletes")
+
+ax = df2["Finish"].hist(bins=10, figsize=(8, 4.5), color="green", grid=False, rwidth=0.9)
+plt.ylabel("Number of Athletes", fontsize=12)
+plt.xlabel("Finish Time (seconds)", fontsize=12)
+plt.show()
+```
+step: Scatter plot 1: swim vs cycle
+```python
+ax = df.plot(kind="scatter", figsize=(8, 5), color="darkblue", s=40, fontsize=12, x="Swim", y="Cycle")
+plt.xlabel("Swimming Segment (seconds)", fontsize=12)
+plt.ylabel("Cycling Segment (seconds)", fontsize=12)
+plt.show()
+```
+step: Scatter plot 2: swim vs run
+```python
+ax = df.plot(kind="scatter", figsize=(8, 5), color="darkorange", s=40, fontsize=12, x="Swim", y="Run")
+plt.xlabel("Swimming Segment (seconds)", fontsize=12)
+plt.ylabel("Running Segment (seconds)", fontsize=12)
+plt.show()
+```
+step: Scatter plot 3: cycle vs run
+```python
+ax = df.plot(kind="scatter", figsize=(8, 5), color="darkred", s=40, fontsize=12, x="Cycle", y="Run")
+plt.xlabel("Cycling Segment (seconds)", fontsize=12)
+plt.ylabel("Running Segment (seconds)", fontsize=12)
+plt.show()
+```
+step: Put a number on what the scatter plots show
+```python
+print(df[["Swim", "Cycle", "Run"]].corr().round(2))            # the correlation of each pair of segments
+```
+note: **What to write in the Markdown cell:** "Finish times range from about 4,480 to 6,900 seconds. Most athletes finish between roughly 5,200 and 5,900 seconds (the middle bars), with a longer tail of slower finishers on the right. The histogram for female athletes has the same shape but is centred a little further right (their mean is about 5,660 seconds, compared with about 5,520 for the men). The three scatter plots show upward-sloping clouds: athletes who are slower in one segment tend to be slower in the others, with a moderate correlation of about 0.5 for each pair, but with a lot of spread." (Read the shape from **your own** plots and correlation table.)
+note: **Reading a histogram:** say where the bulk of the values lie, whether it is symmetric or has a long tail to one side, and whether anything is far from the rest ([[plot-hist]]).
+note: **Reading a scatter plot:** say whether the cloud slopes up (positive), down (negative) or is shapeless (no relationship), and how tight it is ([[plot-scatter]]).
+note: All the styling arguments used here are listed in [[plot-style-arguments]].
+mistake: `df[df["Gender"] == "F"]` on its own -> does not change `df`; **assign** it (`df2 = ...`) and plot `df2`.
+mistake: Using `==` with one `=` (`df["Gender"] = "F"`) -> that assigns instead of comparing and overwrites the column.
+mistake: `df.plot(kind="scatter")` without `x=` and `y=` -> `ValueError: scatter requires an x and y column`.
+mistake: Reading the axis as minutes -> it is in seconds; divide by 60 for minutes.
+see: plot-hist, plot-scatter, plot-labels, plot-style-arguments, filter-boolean, stats-basic, fs-lab-plot-bars-pie, fs-lab-happiness-explore
+
+=== plot-style-arguments | Pandas plot styling arguments in one table: figsize, color, fontsize, rot, bins, rwidth, grid, s, autopct, colors, zorder, alpha
+topic: plot
+sub: Pandas plots
+data: none
+level: Essential
+tags: plot arguments, figsize, fontsize, color, colors, rot, rotate labels, bins, rwidth, grid, s marker size, alpha transparency, autopct, zorder, set_ylabel None, plt.grid axis y, lw linewidth, marker o, style a pandas plot, change the size of the plot, change the colour, lab 5, lab 6, lab 7, lab 9
+ask: What do figsize, rot, rwidth, s and autopct do?; How do I change the colour, size and fonts of a pandas plot?
+plain: Almost every option a lab plot uses is an argument of `.plot()` or `.hist()`, written once and understood in one line each.
+plain: Almost every option a lab plot uses is an argument of `.plot()` or `.hist()`. One line each:
+- `figsize=(8, 5)`: width and height of the figure, in inches (every plot).
+- `color="navy"`: colour of the bars, dots or line, as a name or a hex code (one series).
+- `colors=["red", "blue"]`: one colour per slice (pie charts).
+- `fontsize=12`: size of the tick labels (readability).
+- `rot=45`: rotate the category labels (long bar labels).
+- `bins=10`: number of bars (histogram).
+- `rwidth=0.9`: relative bar width, which leaves small gaps between the bars (histogram).
+- `grid=False`: switch the grid off (histogram).
+- `s=40`: dot size (scatter).
+- `alpha=0.5`: transparency, 0 invisible and 1 solid (crowded scatter).
+- `autopct="%.1f%%"`: print each slice as a percentage with one decimal (pie).
+- `marker="o"`, `lw=2`: dots on the line, and the line width (line plots).
+- `zorder=3`: draw order, bigger = on top (a line above the grid).
+```python
+import matplotlib.pyplot as plt
+
+data = pd.Series({"Leinster": 75, "Munster": 37, "Ulster": 24, "Connacht": 16})
+ax = data.plot(kind="bar", figsize=(6, 4), color="teal", fontsize=11, rot=30)
+plt.xlabel("Province", fontsize=12)
+plt.ylabel("Athletes", fontsize=12)
+plt.show()
+```
+step: Pie: the percentage text and removing the stray label
+```python
+ax = data.plot(kind="pie", figsize=(4, 4), autopct="%.1f%%", colors=["royalblue", "red", "coral", "darkgreen"])
+ax.set_ylabel(None)                 # remove the "None"/column-name label pandas puts on the left
+plt.show()
+```
+step: Line plot with a visible grid underneath it
+```python
+s = pd.Series([3, 5, 4, 6, 8, 7], index=pd.date_range("2024-01-31", periods=6, freq="ME"))
+ax = s.plot(marker="o", lw=2, zorder=3)          # zorder=3: draw the line above the grid
+plt.grid(axis="y")                               # horizontal grid lines only
+plt.show()
+```
+step: Axis limits and grid on the axes object
+```python
+ax = pd.Series({2: 0.71, 3: 0.74, 4: 0.77, 5: 0.75}).plot(marker="o", lw=2)
+ax.yaxis.grid()                                  # horizontal grid lines, from the axes object
+ax.set_xlim(1.5, 5.5)                            # x range
+ax.set_ylim(0.6, 0.85)                           # y range
+ax.set_xlabel("k")
+ax.set_ylabel("Accuracy")
+plt.show()
+```
+note: **Two ways to label:** `plt.xlabel("...")` works on the **current** plot; `ax.set_xlabel("...")` works on the axes object `ax` that `.plot()` returned. Use either, but before `plt.show()` ([[plot-labels]]).
+note: `%matplotlib inline` is a Jupyter "magic" that makes plots appear in the notebook. Recent versions do this by default, so a missing line is not the reason your plot is blank ([[plot-fixes]]).
+mistake: `fontsize=` -> sets the tick labels only; the axis **label** size is `plt.xlabel("x", fontsize=12)`.
+mistake: `color=` with a list on a bar chart -> it paints each series, not each bar; use a list of the right length, or `colors=` for a pie.
+mistake: `plt.show()` before the labels -> they appear on the next figure.
+see: plot-labels, plot-bar, plot-hist, plot-scatter, plot-pie, plot-line, plot-fixes, fs-lab-plot-bars-pie, fs-lab-plot-hist-scatter

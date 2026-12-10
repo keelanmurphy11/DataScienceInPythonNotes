@@ -1,0 +1,810 @@
+=== fs-lab-json-countries | Full solution: download a JSON file from a web address, parse it, list names and capitals, report the percentage of EU members and export to CSV
+topic: fullsol
+sub: Lab tasks: files and plain Python
+data: none
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, lab 1, lab1, json parsing, download json, urllib, urlopen, json.loads, europe.json, european countries, countries and capitals, population of each country, percentage of eu members, eu_member, export to csv, csv.DictWriter, writeheader, list of dictionaries, parse json in python, python essentials
+ask: Download a file in JSON format from a URL and parse it; Print each country name with its capital city; Report the percentage of countries that are EU member states; Export the countries to a CSV file with a header line
+plain: **Question.** Download a JSON file about European countries from a web address, parse it, print each country with its capital, extract the populations, report the percentage of countries that are EU members, and write the countries to a CSV file with a header row.
+plain: **Plan.** (1) `urllib.request.urlopen(url)` opens the address; `.read().decode("utf-8")` turns the reply into text. (2) `json.loads(text)` turns the text into Python dictionaries and lists. (3) Loop over the list of countries, checking a key exists before using it. (4) Count the `True` values of `eu_member` and divide by the total. (5) `csv.DictWriter` writes a list of dictionaries to a file, with `writeheader()` for the first line.
+```python
+import urllib.request
+
+url = "http://mlg.ucd.ie/modules/python/europe.json"
+
+try:
+    response = urllib.request.urlopen(url)                # open the web address
+    raw_json = response.read().decode("utf-8")            # bytes -> text
+    print("Successfully downloaded JSON data")
+    print(raw_json[:120], "...")                           # only the start: the text is long
+except Exception as e:
+    print(f"Error downloading data: {e}")
+```
+step: Parse the text into Python data
+```python
+import json
+
+try:
+    europe_data = json.loads(raw_json)                     # text -> dictionary
+    print("Successfully parsed JSON data")
+except Exception as e:
+    print(f"Error parsing JSON: {e}")
+
+print(type(europe_data), list(europe_data.keys()))
+countries = europe_data["countries"]                       # a LIST of dictionaries, one per country
+print(len(countries), "countries; the first one is:")
+print(countries[0])
+```
+step: Print each country name with its capital (check the keys exist first)
+```python
+for country in countries:
+    if "name" in country and "capital" in country:         # make sure the JSON has the format we expect
+        print(f"{country['name']} = {country['capital']}")
+    else:
+        print("Warning: country missing name or capital field")
+```
+step: Extract the population of each country
+```python
+for country in countries[:6]:                              # first six only, to keep this short
+    if "name" in country and "population" in country:
+        print(f"{country['name']} = {country['population']:,}")
+    else:
+        print("Warning: country missing population field")
+total_population = sum(c["population"] for c in countries)
+print(f"All {len(countries)} countries together: {total_population:,}")
+```
+step: The percentage of countries that are EU member states
+```python
+eu_count = 0
+for country in countries:
+    if country["eu_member"]:                               # a real True/False in the JSON, not text
+        eu_count += 1
+total = len(countries)
+percentage = (eu_count / total) * 100
+print(f"{eu_count} out of {total} countries are EU member states ({percentage:.1f}%)")
+
+print(sum(c["eu_member"] for c in countries) / len(countries) * 100)      # the same in one line: True counts as 1
+```
+step: Export the countries to a CSV file with a header line
+```python
+import csv
+
+try:
+    with open("europe.csv", "w", encoding="utf-8", newline="") as fout:
+        fields = ["name", "code", "capital", "population", "area_km2", "eu_member", "currency"]    # the column order
+        writer = csv.DictWriter(fout, fieldnames=fields)
+        writer.writeheader()                                # the header row
+        for country in countries:
+            writer.writerow(country)                        # one dictionary = one row
+    print(f"Successfully exported {len(countries)} countries to europe.csv")
+except IOError as e:
+    print(f"File Error: Could not write to europe.csv - {e}")
+
+with open("europe.csv", encoding="utf-8") as f:            # check it by reading the first lines back
+    for line in list(f)[:3]:
+        print(line.rstrip())
+```
+step: The pandas shortcut for the last two steps (same result, much shorter)
+```python
+df = pd.DataFrame(countries)
+print(df["eu_member"].mean() * 100)                         # mean of True/False = proportion that are True
+df.to_csv("europe_pandas.csv", index=False)
+print(df.head(3))
+```
+note: **What to write in the Markdown cell:** "The JSON holds a list of 20 country records. 14 of the 20 countries (70.0%) are EU member states. The data was exported to europe.csv with a header row." (On the real lab file the counts will be different; the method is the same.)
+note: `json.loads` reads from a **string**; `json.load` reads from an **open file** ([[load-json-module]]). The downloaded reply is text, so use `loads`.
+note: **About the data on this page.** The lab files sit on a university web server that this site cannot reach, so the code here runs on a stand-in copy with the same file name and fields. Your own run gives your own numbers.
+mistake: `json.load(raw_json)` on a string -> `AttributeError`; use `json.loads`.
+mistake: Leaving out `newline=""` when writing a CSV -> blank lines between rows on Windows.
+mistake: Forgetting `writer.writeheader()` -> the file has no header line.
+mistake: `country["capital"]` on a record without that key -> `KeyError`; check `"capital" in country` first ([[py-key-exists]]).
+mistake: `if country["eu_member"] == "True"` -> the JSON value is a real boolean, so just `if country["eu_member"]:`.
+see: load-urllib-download, py-key-exists, py-count-percent, csv-module, load-json-module, load-json-nested, py-try-except-io, fs-py-json-xml, fs-lab-xml-contacts
+
+=== fs-lab-xml-contacts | Full solution: download an XML contact list, parse it with ElementTree, extract name, email and phone into a list of dictionaries, print a table and export to CSV
+topic: fullsol
+sub: Lab tasks: files and plain Python
+data: none
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, lab 1, lab1, xml parsing, download xml, contacts.xml, contact list, elementtree, findall, find, text strip, list of dictionaries, print a table of contacts, export contacts to csv, missing phone number, is not None, parse xml in python, python essentials
+ask: Download a contact list in XML format and parse it; Extract the name, email and phone of each contact into a list of dictionaries; Print the contacts as a table; Export the contacts to a CSV file
+plain: **Question.** Download a contact list in XML format, parse it, extract the name, email address and phone number of each contact into a list of dictionaries, print them as a table, and export them to a CSV file.
+plain: **Plan.** (1) Download the text exactly as for JSON. (2) `xml.etree.ElementTree.fromstring(text)` returns the root element. (3) `root.findall("contact")` gives every `<contact>`; inside each, `find("name")` returns the child element, or **`None` if it is missing**. (4) Read `.text` (always a string, often with spaces and new lines round it, so `.strip()`), and build one dictionary per contact. (5) `csv.DictWriter` exports the list.
+```python
+import urllib.request
+
+url = "http://mlg.ucd.ie/modules/python/contacts.xml"
+
+try:
+    response = urllib.request.urlopen(url)
+    raw_xml = response.read().decode("utf-8")
+    print("Successfully downloaded XML data")
+    print(raw_xml[:200])
+except Exception as e:
+    print(f"Error downloading data: {e}")
+```
+step: Parse the XML text
+```python
+import xml.etree.ElementTree
+
+try:
+    tree = xml.etree.ElementTree.fromstring(raw_xml)       # the root element, <contacts>
+    print("Successfully parsed XML data")
+except Exception as e:
+    print(f"Error parsing XML: {e}")
+
+print(tree.tag, "has", len(tree.findall("contact")), "contact elements")
+```
+step: Extract the three fields of each contact into a list of dictionaries
+```python
+contacts = []
+for entry in tree.findall("contact"):
+    contact = {}
+
+    name_elem = entry.find("name")                          # an element, or None if the tag is missing
+    email_elem = entry.find("email")
+    phone_elem = entry.find("phone")
+
+    if name_elem is not None and email_elem is not None and phone_elem is not None:
+        contact["name"] = name_elem.text.strip()            # .text is a string; strip() removes spaces and new lines
+        contact["email"] = email_elem.text.strip()
+        contact["phone"] = phone_elem.text.strip()
+        contacts.append(contact)
+    else:
+        print("Warning: Skipping contact with missing or empty fields")
+
+print(f"Successfully parsed {len(contacts)} complete contacts")
+print(contacts[0])
+```
+step: Print the contacts as a neat table
+```python
+print(f"{'No.':<4} {'Name':<18} {'Email':<35} {'Phone'}")
+for i, contact in enumerate(contacts, 1):                   # number the rows from 1
+    print(f"{i:<4} {contact['name']:<18} {contact['email']:<35} {contact['phone']}")
+```
+step: Export the contacts to a CSV file
+```python
+import csv
+
+try:
+    with open("contacts.csv", "w", encoding="utf-8", newline="") as fout:
+        writer = csv.DictWriter(fout, fieldnames=["name", "email", "phone"])
+        writer.writeheader()
+        for contact in contacts:
+            writer.writerow(contact)
+    print(f"Successfully exported {len(contacts)} contacts to contacts.csv")
+except IOError as e:
+    print(f"File Error: Could not write to contacts.csv - {e}")
+
+print(open("contacts.csv", encoding="utf-8").read())
+```
+step: The same extraction with `findtext` (returns "" when a tag is missing, so no None checks)
+```python
+rows = []
+for entry in tree.findall("contact"):
+    rows.append({"name": entry.findtext("name", default="").strip(),
+                 "email": entry.findtext("email", default="").strip(),
+                 "phone": entry.findtext("phone", default="").strip()})
+print(pd.DataFrame(rows))                                    # the contact without a phone keeps an empty phone
+```
+note: **What to write in the Markdown cell:** "The XML contains 6 contacts. One has no phone element, so it was skipped, leaving 5 complete contacts, which were printed as a table and written to contacts.csv."
+note: `find` returns an **element** (or `None`), not text: you need `.text`. `findtext` returns the text directly ([[load-xml-more]]).
+note: **About the data on this page.** The lab files sit on a university web server that this site cannot reach, so the code here runs on a stand-in copy with the same file name and tags. Your own run gives your own numbers.
+mistake: `name_elem.text` when `name_elem` is `None` -> `AttributeError: 'NoneType' object has no attribute 'text'`; test `is not None` first ([[load-xml-missing-tags]]).
+mistake: Not stripping the text: `"\n      Aoife Byrne\n    "` -> prints with extra spaces and line breaks; use `.strip()`.
+mistake: `find("contact")` in the loop -> only the first contact; use `findall("contact")`.
+see: load-xml-etree, load-xml-more, load-xml-missing-tags, py-print-table, csv-module, load-urllib-download, fs-py-json-xml, fs-lab-json-countries
+
+=== fs-lab-restaurants-load | Full solution: load a CSV with the csv module (DictReader), report rows and features, and print a table of selected columns
+topic: fullsol
+sub: Lab tasks: files and plain Python
+data: none
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, lab 2, lab2, restaurants.csv, restaurant dataset, load csv with csv module, csv.DictReader, python standard library, without pandas, number of rows and features, print a table, list of dictionaries, noisy restaurant dataset, python essentials
+ask: Load the dataset using Python's built-in csv module; Report the number of rows and features; Display a table showing the name, cuisine and city of each restaurant
+plain: **Question.** Load a CSV file with Python's built-in `csv` module, report how many rows and features it has, and display a table of the name, cuisine and city of each restaurant.
+plain: **Plan.** `csv.DictReader` turns each row into a dictionary (column name -> value), so the whole file becomes a **list of dictionaries**. The number of rows is `len(list)`; the features are the keys of the first dictionary. Every value is a **string**. Print the table with f-string widths.
+```python
+import csv
+
+restaurants = []
+try:
+    with open("restaurants.csv", "r", encoding="utf-8", newline="") as fin:
+        reader = csv.DictReader(fin)
+        for row in reader:
+            restaurants.append(row)
+    print(f"Successfully read {len(restaurants)} rows from restaurants.csv")
+except IOError as e:
+    print(f"File Error: Could not read restaurants.csv - {e}")
+except Exception as e:
+    print(f"Unexpected error: {e}")
+
+print(restaurants[0])
+```
+step: Rows and features
+```python
+feature_names = list(restaurants[0].keys())
+print(f"Rows: {len(restaurants)}")
+print(f"Features: {len(feature_names)}")
+print(feature_names)
+```
+step: A table of name, cuisine and city (first 12 rows)
+```python
+print(f"{'Name':<25} {'Cuisine':<15} {'City'}")
+for row in restaurants[:12]:
+    print(f"{row['restaurant_name']:<25} {row['cuisine']:<15} {row['city']}")
+```
+note: **What to write in the Markdown cell:** "The file has 30 rows (restaurants) and 7 features. The table already shows problems: the cities and cuisines are written in different cases, some are misspelled, and some entries are blank or '???'."
+note: Every value read by the `csv` module is a **string**, including numbers and True/False. They need converting during cleaning ([[fs-lab-restaurants-clean]]).
+note: **About the data on this page.** The lab file is not available when this site is built, so the code here runs on a stand-in `restaurants.csv` with the same columns and the same kinds of mess. Your own run gives your own numbers.
+mistake: Looping over `reader` a second time -> nothing happens (it can be used only once); loop once and keep the rows in a list.
+mistake: `len(restaurants[0])` for the number of rows -> that is the number of **features** of the first row; use `len(restaurants)`.
+see: csv-module, clean-pure-python, py-print-table, fs-lab-restaurants-missing, fs-lab-restaurants-clean, fs-lab-restaurants-export
+
+=== fs-lab-restaurants-missing | Full solution: count the missing values for each feature and remove the rows that contain them (plain Python, with "???" markers)
+topic: fullsol
+sub: Lab tasks: files and plain Python
+data: none
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, lab 2, lab2, restaurants.csv, missing values without pandas, count missing per feature, remove rows with missing values, blank entries, unknown marker, ???, missing markers, strip, list of dictionaries, python standard library, python essentials
+ask: Report the number of missing values for each feature; Remove any rows that contain missing values
+plain: **Question.** Count the missing values in each feature of the restaurant data, then remove every row that contains one.
+plain: **Plan.** Without pandas nothing is marked as "missing" for you: a missing value is just a **blank string** or a marker such as `"???"`. Put the markers in a set, test `value.strip() in missing_markers` for every feature of every row, count them, and keep only the rows with none.
+```python
+import csv
+
+restaurants = []
+with open("restaurants.csv", "r", encoding="utf-8", newline="") as fin:
+    for row in csv.DictReader(fin):
+        restaurants.append(row)
+feature_names = list(restaurants[0].keys())
+
+missing_markers = {"", "???"}                               # what counts as missing in this file
+
+print("Missing values per feature:")
+for feature in feature_names:
+    missing_count = 0
+    for row in restaurants:
+        if row[feature].strip() in missing_markers:
+            missing_count += 1
+    print(f"  {feature:<22} {missing_count}")
+```
+step: Remove the rows that have any missing value (and say which ones)
+```python
+clean_restaurants = []
+for row in restaurants:
+    has_missing = False
+    for f in feature_names:
+        if row[f].strip() in missing_markers:
+            has_missing = True
+            break                                           # one is enough: stop checking this row
+    if has_missing:
+        print(f"Removing row {row['restaurant_id']}: missing value found")
+    else:
+        clean_restaurants.append(row.copy())                # keep a copy of the good rows
+
+print(f"\n{len(clean_restaurants)} rows remaining after removing missing values")
+```
+step: The same two steps in pandas (for comparison)
+```python
+df = pd.read_csv("restaurants.csv", na_values=["???"])      # "" is read as NaN already; tell pandas "???" is missing too
+print(df.isna().sum())
+print(len(df.dropna()), "rows remain")
+```
+note: **What to write in the Markdown cell:** "Five of the 30 rows contain a missing value (a blank or '???'), spread over city, cuisine, has_delivery, has_online_booking and star_rating. After removing those rows, 25 restaurants remain."
+note: If you only check for `""` you miss the `"???"` entries, and they survive into the cleaned data. Always look at the unique values first ([[missing-markers]]).
+note: **About the data on this page.** The lab file is not available when this site is built, so the code here runs on a stand-in `restaurants.csv`. Your own run gives your own numbers.
+mistake: Testing `row[feature] == ""` only -> `"???"` and values that are just spaces are not caught; `.strip()` first and use a set of markers.
+mistake: Removing items from a list **while looping over it** -> some rows are skipped; build a new list instead (as above).
+mistake: `clean_restaurants = restaurants` -> not a copy, both names point to the same list ([[py-copy-alias]]).
+see: clean-pure-python-missing, missing-markers, missing-count, missing-drop, fs-lab-restaurants-load, fs-lab-restaurants-clean
+
+=== fs-lab-restaurants-clean | Full solution: fix irregular cardinality without pandas (set of unique values, case, misspellings, yes/no to True/False, star symbols to numbers)
+topic: fullsol
+sub: Lab tasks: files and plain Python
+data: none
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, lab 2, lab2, restaurants.csv, irregular cardinality, unique values of each feature, set, sorted, fix misspellings, title case, mapping dictionary, dict.get, yes no to true false, boolean map, star symbols to integers, convert to int, try except ValueError, clean without pandas, python standard library, python essentials
+ask: Check the unique values in each feature; Fix any issues with irregular cardinality; Convert yes/no style values to Python booleans; Convert star symbols to numbers
+plain: **Question.** Check the unique values of every feature (except the id and name), and fix the irregular ones: city names in mixed case, misspelled cuisines, yes/no flags written in many ways, and star ratings that are sometimes numbers and sometimes `★` symbols.
+plain: **Plan.** (1) A **set** of the values in a column shows what is really there: `sorted(set(...))` prints them in order. (2) Fix each column with the tool that suits it: `.strip().title()` for case and spaces; a **mapping dictionary** with `.get(value, default)` for misspellings; a dictionary of yes/no spellings -> `True`/`False`; a dictionary of star strings -> numbers, with `int()` inside `try/except` for the rest. (3) Print the unique values again to prove the problem is gone.
+```python
+import csv
+
+restaurants = []
+with open("restaurants.csv", "r", encoding="utf-8", newline="") as fin:
+    for row in csv.DictReader(fin):
+        restaurants.append(row)
+feature_names = list(restaurants[0].keys())
+
+missing_markers = {"", "???"}
+clean_restaurants = [row.copy() for row in restaurants
+                     if not any(row[f].strip() in missing_markers for f in feature_names)]       # rows without missing values
+print(len(clean_restaurants), "rows to clean")
+
+features_to_check = [f for f in feature_names if f not in ["restaurant_id", "restaurant_name"]]
+
+for feature in features_to_check:
+    values = set()
+    for row in clean_restaurants:
+        values.add(row[feature])
+    print(feature, "->", len(values), "distinct")
+    print(sorted(values))                                   # the quotes show trailing spaces such as 'Cork '
+```
+step: City: strip the spaces and standardise the case
+```python
+for row in clean_restaurants:
+    row["city"] = row["city"].strip().title()
+print(sorted({row["city"] for row in clean_restaurants}))
+```
+step: Cuisine: misspellings need a mapping; everything else just needs the case fixing
+```python
+cuisine_map = {"italien": "Italian", "itallian": "Italian", "vegeterian": "Vegetarian", "japenese": "Japanese",
+               "sea food": "Seafood", "indain": "Indian", "tappas": "Tapas"}
+
+for row in clean_restaurants:
+    normalized = row["cuisine"].strip().lower()
+    row["cuisine"] = cuisine_map.get(normalized, normalized.title())     # known typo -> fix; otherwise just Title Case
+print(sorted({row["cuisine"] for row in clean_restaurants}))
+```
+step: Yes/no flags: one dictionary of spellings, used for both columns
+```python
+boolean_map = {"yes": True, "y": True, "1": True, "true": True,
+               "no": False, "n": False, "0": False, "false": False}
+
+for row in clean_restaurants:
+    for col in ["has_delivery", "has_online_booking"]:
+        normalized = row[col].strip().lower()
+        row[col] = boolean_map.get(normalized, row[col])     # unknown spelling: keep the original so you notice it
+print(sorted({row["has_delivery"] for row in clean_restaurants}), sorted({row["has_online_booking"] for row in clean_restaurants}))
+```
+step: Star ratings: symbols to numbers, numbers in text to int
+```python
+star_map = {"★": 1, "★★": 2, "★★★": 3, "★★★★": 4, "★★★★★": 5}
+
+for row in clean_restaurants:
+    value = row["star_rating"].strip()
+    if value in star_map:                                    # a row of stars
+        row["star_rating"] = star_map[value]
+    else:
+        try:
+            row["star_rating"] = int(value)                  # "4" -> 4
+        except ValueError:
+            row["star_rating"] = None                        # not a number: record it as missing
+print(sorted({row["star_rating"] for row in clean_restaurants}))
+```
+step: Check that no irregular values remain
+```python
+for feature in features_to_check:
+    print(feature, sorted({row[feature] for row in clean_restaurants}))
+```
+note: **What to write in the Markdown cell:** "city had 12 spellings (case and spaces) and now has 4; cuisine had 16 and now has 8 after fixing the misspellings; has_delivery and has_online_booking now hold only True and False; star_rating is now an integer from 2 to 5."
+note: `mapping.get(key, default)` is the safe way to use a dictionary: a plain `mapping[key]` raises `KeyError` for any spelling you did not list ([[py-key-exists]]).
+note: The pandas version of every step here is `str.strip().str.title()`, `.replace(mapping)` and `.map(mapping)` ([[card-mapping]], [[fs-clean-categories]]).
+note: **About the data on this page.** The lab file is not available when this site is built, so the code here runs on a stand-in `restaurants.csv`. Your own file has its own typos: read the printed unique values, then write the mapping for **those**.
+mistake: Building the mapping from the corrected spelling only (`{"Italian": "Italian"}`) instead of the **wrong** spellings -> nothing gets fixed.
+mistake: Comparing `"yes"` to `"Yes"` -> no match; lower-case the value (`.lower()`) before looking it up.
+mistake: `row["city"].strip().title()` on its own -> changes nothing; assign the result back into `row["city"]`.
+mistake: `int("★★★")` -> `ValueError`; handle the stars first, then try `int()`.
+see: clean-pure-python-fix, card-before-after, card-mapping, fs-clean-categories, fs-py-clean-function, py-dicts, py-sets, fs-lab-restaurants-missing, fs-lab-restaurants-export
+
+=== fs-lab-restaurants-export | Full solution: print the cleaned data as a table and export it as JSON (json.dump) and as a binary pickle file (pickle.dump), then read both back
+topic: fullsol
+sub: Lab tasks: files and plain Python
+data: none
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, lab 2, lab2, restaurants.csv, export cleaned data, json.dump, indent, pickle.dump, wb, binary format, pickle.load, rb, save a list of dictionaries, display cleaned dataset as a table, python standard library, python essentials
+ask: Display the cleaned dataset as a table; Use the json module to export the cleaned data; Use the pickle module to export the cleaned data in binary format
+plain: **Question.** Display the cleaned restaurant data as a table, then export it twice: as JSON text with the `json` module and as a binary file with the `pickle` module.
+plain: **Plan.** The cleaned data is a list of dictionaries, so `json.dump(data, file, indent=2)` writes readable JSON (open the file in text mode `"w"`), and `pickle.dump(data, file)` writes Python objects exactly as they are (open the file in **binary** mode `"wb"`). Read both back to check them.
+```python
+import csv, json, pickle
+
+# --- the cleaned data (the steps of the previous entries, compressed) ---
+restaurants = []
+with open("restaurants.csv", "r", encoding="utf-8", newline="") as fin:
+    for row in csv.DictReader(fin):
+        restaurants.append(row)
+markers = {"", "???"}
+clean_restaurants = [dict(r) for r in restaurants if not any(v.strip() in markers for v in r.values())]
+cuisine_map = {"italien": "Italian", "itallian": "Italian", "vegeterian": "Vegetarian", "japenese": "Japanese",
+               "sea food": "Seafood", "indain": "Indian", "tappas": "Tapas"}
+boolean_map = {"yes": True, "y": True, "1": True, "true": True, "no": False, "n": False, "0": False, "false": False}
+star_map = {"★": 1, "★★": 2, "★★★": 3, "★★★★": 4, "★★★★★": 5}
+for row in clean_restaurants:
+    row["city"] = row["city"].strip().title()
+    c = row["cuisine"].strip().lower()
+    row["cuisine"] = cuisine_map.get(c, c.title())
+    for col in ["has_delivery", "has_online_booking"]:
+        row[col] = boolean_map.get(row[col].strip().lower(), row[col])
+    s = row["star_rating"].strip()
+    row["star_rating"] = star_map[s] if s in star_map else int(s)
+
+print(f"{'Name':<20} {'Cuisine':<12} {'City':<10} {'Delivery':<10} {'Booking':<10} {'Rating'}")
+for row in clean_restaurants[:8]:
+    print(f"{row['restaurant_name']:<20} {row['cuisine']:<12} {row['city']:<10} {str(row['has_delivery']):<10} {str(row['has_online_booking']):<10} {row['star_rating']}")
+```
+step: Export as JSON (text, human readable)
+```python
+try:
+    with open("restaurants_clean.json", "w", encoding="utf-8") as fout:
+        json.dump(clean_restaurants, fout, indent=2)         # indent=2 makes the file readable
+    print("Successfully wrote restaurants_clean.json")
+except IOError as e:
+    print(f"File Error: Could not write restaurants_clean.json - {e}")
+
+print(open("restaurants_clean.json", encoding="utf-8").read()[:230])
+```
+step: Export as a pickle (binary: the file must be opened with "wb")
+```python
+try:
+    with open("restaurants_clean.pkl", "wb") as fout:
+        pickle.dump(clean_restaurants, fout)
+    print("Successfully wrote restaurants_clean.pkl")
+except IOError as e:
+    print(f"File Error: Could not write restaurants_clean.pkl - {e}")
+```
+step: Read both back and check they hold the same data
+```python
+with open("restaurants_clean.json", encoding="utf-8") as f:
+    from_json = json.load(f)                                 # load (no s) reads from a file
+with open("restaurants_clean.pkl", "rb") as f:
+    from_pickle = pickle.load(f)                             # "rb" = read binary
+
+print(from_json == clean_restaurants, from_pickle == clean_restaurants)
+print(from_pickle[0])
+```
+note: **What to write in the Markdown cell:** "The cleaned data (25 restaurants) was written to restaurants_clean.json as readable text and to restaurants_clean.pkl as a binary pickle. Reading both back gives the same list of dictionaries."
+note: **JSON vs pickle:** JSON is text that other programs and languages can read, but it only holds basic types (strings, numbers, True/False, lists, dictionaries). Pickle stores almost any Python object exactly, but only Python can read it, and you should never unpickle a file you do not trust ([[load-formats-compare]], [[load-pickle]]).
+note: **About the data on this page.** The lab file is not available when this site is built, so the code here runs on a stand-in `restaurants.csv`. Your own run gives your own numbers.
+mistake: `open("file.pkl", "w")` for a pickle -> `TypeError: write() argument must be str, not bytes`; use `"wb"` (and `"rb"` to read).
+mistake: `json.dump(data)` without the file argument, or `json.dumps` when you meant to write a file -> `dumps` makes a string, not a file.
+mistake: Trying to JSON-dump objects JSON does not know (dates, sets) -> `TypeError: Object of type ... is not JSON serializable`.
+see: load-json-module, load-pickle, err-pickle, csv-module, py-try-except-io, fs-save-clean, fs-lab-restaurants-clean
+
+=== load-urllib-download | Download a file or web page with urllib (urlopen, read, decode) and handle download errors
+topic: load
+sub: Web data
+data: none
+level: Essential
+tags: urllib, urllib.request, urlopen, download a file from a url, read a web address in python, response.read, decode utf-8, bytes to text, download json, download xml, download csv text, urlretrieve, download without pandas, URLError, HTTPError, try except download, lab 1
+ask: Use Python to download a file from a URL; Read the contents of a web address into a string
+plain: `urllib.request.urlopen(url)` opens a web address and returns a response. `.read()` gives the **bytes** of the reply, and `.decode("utf-8")` turns the bytes into ordinary **text** that `json.loads` or `ElementTree.fromstring` can parse. (For a plain CSV, `pd.read_csv(url)` does the download for you: [[load-url]].)
+```python
+import urllib.request
+
+url = "http://mlg.ucd.ie/modules/python/europe.json"
+
+response = urllib.request.urlopen(url)        # open the web address
+raw = response.read()                         # the reply as bytes
+print(type(raw))
+text = raw.decode("utf-8")                    # bytes -> text
+print(type(text), len(text), "characters")
+print(text[:90])
+```
+step: Wrap the download in try/except, so a bad address or no internet gives a message instead of a crash
+```python
+def download_text(url):
+    try:
+        response = urllib.request.urlopen(url)
+        return response.read().decode("utf-8")
+    except Exception as e:                    # URLError, HTTPError, timeouts ... all are caught here
+        print(f"Error downloading data: {e}")
+        return None
+
+raw_json = download_text(url)
+print(raw_json is not None)
+```
+step: Parse what you downloaded
+```python
+import json
+data = json.loads(raw_json)                   # for XML: xml.etree.ElementTree.fromstring(raw_xml)
+print(list(data.keys()))
+```
+step: Save the download straight to a file (not run here)
+```python noexec
+urllib.request.urlretrieve(url, "europe.json")          # downloads and saves in one call
+```
+note: Python can only fetch what the **web address allows**; if the server is down, or you are offline, `urlopen` raises `URLError`, so keep the try/except around it.
+note: Web APIs and HTML scraping are covered as concepts: [[load-web-api]], [[load-web-concepts]].
+mistake: Parsing the **bytes** (skipping `.decode`) -> works for some parsers, but `json.loads` on bytes is a different code path: decode first to keep it simple.
+mistake: `urllib.request.urlopen` without importing `urllib.request` -> `AttributeError: module 'urllib' has no attribute 'request'`.
+mistake: Printing the whole reply when it is large -> pages of output; print `text[:200]` first.
+see: load-url, load-json-module, load-xml-etree, load-web-api, py-try-except-io, fs-lab-json-countries, fs-lab-xml-contacts
+
+=== py-key-exists | Check that a dictionary key exists before using it: in, .get() and KeyError
+topic: py
+sub: Collections
+data: none
+level: Essential
+tags: check key exists in dictionary, key in dict, if key in dictionary, dict.get with default, KeyError avoid, missing key, missing field in json, defensive parsing, check the format is what you expect, safe lookup, python dictionary check, lab 1
+ask: Make sure the JSON has the format we expect; What if a record has no capital field?
+plain: Reading `d["key"]` raises **`KeyError`** when the key is not there. Real data often has records with a field missing, so check first with `in`, or use `.get()` which returns `None` (or a default you choose) instead of failing.
+```python
+country = {"name": "Ireland", "capital": "Dublin"}
+
+print("name" in country)                  # True
+print("population" in country)            # False: the key is not there
+print(country.get("population"))          # None, no error
+print(country.get("population", 0))       # your own default
+# country["population"]                    # would raise KeyError: 'population'
+```
+step: Loop over many records and skip (or report) the incomplete ones
+```python
+records = [{"name": "Ireland", "capital": "Dublin"},
+           {"name": "France"},                                   # no capital
+           {"name": "Spain", "capital": "Madrid"}]
+
+for record in records:
+    if "name" in record and "capital" in record:                # both keys must exist
+        print(f"{record['name']} = {record['capital']}")
+    else:
+        print("Warning: country missing name or capital field")
+```
+step: Count how many records are complete, and collect only those
+```python
+complete = [r for r in records if "name" in r and "capital" in r]
+print(len(complete), "of", len(records), "records are complete")
+print([r.get("capital", "unknown") for r in records])            # a default keeps the list the same length
+```
+note: `in` on a dictionary checks the **keys**, not the values ([[py-dicts]]). To check a value use `in d.values()`.
+note: For missing text in XML the equivalent check is `element is not None` ([[load-xml-missing-tags]]).
+mistake: `if country["population"]:` to test whether the key exists -> the `KeyError` happens before the test; use `"population" in country` or `.get`.
+mistake: `d.get("name").upper()` -> `AttributeError` when the key is missing, because `.get()` gave `None`.
+see: py-dicts, load-json-nested, load-xml-missing-tags, py-none-nan, err-keyerror, fs-lab-json-countries
+
+=== py-count-percent | Count how many items meet a condition and report the percentage (loop, sum of True values, comprehension)
+topic: py
+sub: Collections
+data: none
+level: Essential
+tags: percentage of items, how many meet a condition, count and percentage python, percent of countries, percentage true values, eu members percentage, count with a loop, sum of booleans, counter variable, count += 1, len of list comprehension, percentage of list, lab 1
+ask: Report the percentage of countries that are EU member states; How many records satisfy a condition, and what percentage is that?
+plain: Three ways to get the same answer. (1) A **counter** variable and a loop. (2) `sum()` of a True/False condition (True counts as 1). (3) `len()` of a list comprehension. The percentage is always `count / total * 100`.
+```python
+countries = [{"name": "Ireland", "eu_member": True}, {"name": "France", "eu_member": True},
+             {"name": "Norway", "eu_member": False}, {"name": "Spain", "eu_member": True},
+             {"name": "Iceland", "eu_member": False}]
+
+# 1. a counter in a loop
+eu_count = 0
+for country in countries:
+    if country["eu_member"]:
+        eu_count += 1
+total = len(countries)
+percentage = (eu_count / total) * 100
+print(f"{eu_count} out of {total} countries are EU member states ({percentage:.1f}%)")
+```
+step: The shorter versions
+```python
+print(sum(c["eu_member"] for c in countries))                         # True is 1 and False is 0
+print(len([c for c in countries if c["eu_member"]]))                  # keep the matching ones, count them
+print(sum(c["eu_member"] for c in countries) / len(countries) * 100)  # the percentage directly
+```
+step: A condition that is not a True/False field (for example population above 10 million)
+```python
+big = sum(1 for c in countries if c.get("population", 0) > 10_000_000)
+print(big)                                                            # none of these has a population, so 0
+```
+step: The same in pandas
+```python
+d = pd.DataFrame(countries)
+print(d["eu_member"].mean() * 100)                                    # the mean of a True/False column is the share of True
+print(d["eu_member"].value_counts(normalize=True) * 100)
+```
+note: Format a percentage with `f"{value:.1f}%"`; the `%` after the brace is just a character here ([[py-fstrings]]).
+note: Dividing by zero is the one trap: if `total` could be 0 (an empty list), check `if total:` first.
+mistake: `eu_count / total` -> a **fraction** (0.7), not a percentage; multiply by 100.
+mistake: `eu_count = 0` placed **inside** the loop -> it resets on every country.
+mistake: `if country["eu_member"] == True` -> works but is clumsy; `if country["eu_member"]:` is enough.
+see: py-loops, py-comprehensions, py-builtins, py-fstrings, missing-pct-rows, which-percent, fs-lab-json-countries
+
+=== py-print-table | Print a neat text table: f-string column widths, header line, enumerate(start=1) and str() for True/False
+topic: py
+sub: Control flow
+data: none
+level: Essential
+tags: print a table in python, format columns, align columns f-string, left align right align, column width, f"{x:<20}", format spec, enumerate start at 1, number the rows, print table of dictionaries, print list of dictionaries nicely, str of boolean in table, header line, lab 1, lab 2
+ask: Display a table showing the name, cuisine and city for each restaurant; Print the contacts in a formatted table
+plain: In an f-string, `{value:<20}` pads the value to 20 characters **left-aligned**, `{value:>8}` right-aligns, and `{value:^10}` centres. Print a header with the same widths, then one line per record.
+```python
+rows = [{"name": "The Copper Pot", "cuisine": "Irish", "city": "Limerick", "rating": 5},
+        {"name": "Luna Tapas", "cuisine": "Tapas", "city": "Galway", "rating": 4},
+        {"name": "Sakura House", "cuisine": "Japanese", "city": "Cork", "rating": 5}]
+
+print(f"{'Name':<18} {'Cuisine':<10} {'City':<10} {'Rating':>6}")      # header: the same widths as the rows
+print("-" * 47)
+for r in rows:
+    print(f"{r['name']:<18} {r['cuisine']:<10} {r['city']:<10} {r['rating']:>6}")
+```
+step: Number the rows with enumerate(rows, 1)
+```python
+for i, r in enumerate(rows, 1):                    # i starts at 1, not 0
+    print(f"{i:<4} {r['name']:<18} {r['city']}")
+```
+step: Numbers inside a table: thousands separators and decimals
+```python
+print(f"{'Country':<12} {'Population':>12} {'Share':>7}")
+for name, pop in [("Ireland", 5281600), ("France", 68170000)]:
+    print(f"{name:<12} {pop:>12,} {pop / 73451600:>7.1%}")           # ,  = thousands separator;  .1% = percentage
+```
+step: True/False in a column: convert with str() first
+```python
+print(f"{True:<8}|")                # prints 1: a bool formatted with a width is treated as a number
+print(f"{str(True):<8}|")           # prints True, padded
+```
+note: The width must be at least as long as the longest value, otherwise the columns slide out of line.
+note: A pandas DataFrame already prints as a table ([[look-display]]); this is for **lists of dictionaries** and plain Python tasks.
+note: In the f-string use **different quotes** inside and outside: `f"{row['name']}"` ([[py-fstrings]]).
+mistake: Same quote type inside the f-string (`f"{row["name"]}"`) -> `SyntaxError` before Python 3.12.
+mistake: Header and row widths that do not match -> the table looks ragged; use the same widths in both.
+mistake: `{x:<10}` on a number -> the number is left-aligned like text; use `>` for numbers.
+see: py-fstrings, py-loops, py-percent-format, fs-lab-restaurants-load, fs-lab-xml-contacts
+
+=== load-xml-missing-tags | ElementTree: a missing tag gives None (check "is not None"), and strip the whitespace in .text
+topic: load
+sub: JSON and XML
+data: none
+level: Essential
+tags: xml element is none, find returns none, nonetype has no attribute text, check element exists xml, missing tag in xml, contact without phone, strip whitespace in xml text, findtext default, xml text has new lines, skip incomplete records, lab 1
+ask: Skip contacts with missing fields; Why does .text fail with a NoneType error?
+plain: `parent.find("tag")` returns the child **element**, or **`None`** when there is no such child. Asking `.text` of `None` raises `AttributeError`. Test `is not None` first (or use `findtext(tag, default="")`). Text inside tags usually carries spaces and new lines, so `.strip()` it.
+```python
+import xml.etree.ElementTree as ET
+
+xml_text = """<contacts>
+  <contact><name>
+      Aoife Byrne
+  </name><email>aoife@example.org</email><phone>555 0101</phone></contact>
+  <contact><name>Liam Kavanagh</name><email>liam@example.org</email></contact>
+</contacts>"""
+root = ET.fromstring(xml_text)
+
+for entry in root.findall("contact"):
+    phone = entry.find("phone")
+    print(entry.find("name").text)                 # note the spaces and new lines round the first name
+    print("phone element:", phone)                 # an Element for the first contact, None for the second
+```
+step: Check for None before using .text
+```python
+for entry in root.findall("contact"):
+    name_elem, phone_elem = entry.find("name"), entry.find("phone")
+    if name_elem is not None and phone_elem is not None:
+        print(name_elem.text.strip(), "->", phone_elem.text.strip())
+    else:
+        print("Warning: skipping a contact with a missing field")
+```
+step: findtext does the check for you
+```python
+for entry in root.findall("contact"):
+    print(repr(entry.findtext("name", default="").strip()), repr(entry.findtext("phone", default="").strip()))
+```
+note: Use `is not None`, not `if name_elem:` -> an element with no children counts as "empty" in a truth test even though it exists.
+mistake: `entry.find("phone").text` when there is no phone -> `AttributeError: 'NoneType' object has no attribute 'text'`.
+mistake: `if phone_elem.text:` before checking that `phone_elem` exists -> `AttributeError` on `None`.
+mistake: Forgetting `.strip()` -> `"\n      Aoife Byrne\n  "` is not equal to `"Aoife Byrne"`.
+see: load-xml-etree, load-xml-more, err-xml, py-key-exists, fs-lab-xml-contacts
+
+=== py-try-except-io | try / except round file and download code: IOError, FileNotFoundError and "except Exception as e"
+topic: py
+sub: Control flow
+data: none
+level: Essential
+tags: try except file, ioerror, oserror, filenotfounderror, except exception as e, print the error message, handle errors when reading a file, handle errors when writing a file, file error could not read, unexpected error, multiple except blocks, order of except, lab 1, lab 2
+ask: What does except IOError as e do?; How do I catch an error when a file cannot be opened?
+plain: Put the risky lines (opening, reading, writing, downloading) in `try:`. If one fails, Python jumps to the matching `except` and your program carries on. Name the specific error first (`IOError` for file problems), then a general `except Exception as e` as the last resort; `e` holds the error message, so you can print it.
+```python
+try:
+    with open("no_such_file.csv", "r", encoding="utf-8") as fin:
+        text = fin.read()
+    print("read OK")
+except FileNotFoundError as e:                       # the file does not exist
+    print(f"File not found: {e}")
+except IOError as e:                                 # any other problem reading or writing
+    print(f"File Error: {e}")
+except Exception as e:                               # anything else that was not expected
+    print(f"Unexpected error: {e}")
+```
+step: The usual pattern in the lab solutions: specific error first, general last
+```python
+data = [{"a": 1}]
+try:
+    with open("out_test.txt", "w", encoding="utf-8") as fout:
+        fout.write(str(data))
+    print("Successfully wrote out_test.txt")
+except IOError as e:
+    print(f"File Error: Could not write out_test.txt - {e}")
+except Exception as e:
+    print(f"Unexpected error: {e}")
+```
+step: Convert text to a number and fall back to None
+```python
+for value in ["4", "★★★", "x"]:
+    try:
+        number = int(value)
+    except ValueError:                               # int() could not read the text
+        number = None
+    print(repr(value), "->", number)
+```
+note: `IOError` is another name for `OSError`, so it catches missing files, permission problems and a full disk. `FileNotFoundError` is a more specific kind of it.
+note: Order matters: Python uses the **first** except that matches, so `except Exception` first would hide the specific ones.
+note: Do not catch errors just to hide them: print the message (`{e}`) so that you can see what went wrong ([[py-try-except]]).
+mistake: A bare `except:` -> it swallows everything, including typing mistakes; name the error.
+mistake: Putting the whole program inside one `try` -> an error anywhere gives a vague message.
+mistake: Printing "Success" **before** the risky line -> the message appears even when the write fails; print it after.
+see: py-try-except, err-filenotfound, load-working-dir, load-file-open, csv-module, fs-lab-restaurants-export
+
+=== clean-pure-python-missing | Missing values without pandas: find blanks and "???" in a list of dictionaries, count them and remove the rows
+topic: prep
+sub: Missing values
+data: none
+level: Essential
+tags: missing values without pandas, count missing in plain python, blank string is missing, ??? marker, remove rows with missing values python list, list of dictionaries missing, csv module missing values, missing_markers set, strip in set, lab 2
+ask: Without using pandas, count the missing values for each feature and remove the rows that have one
+plain: With the `csv` module, "missing" is not special: it is an empty string or a marker such as `"???"` or `"N/A"`. Make a **set of markers**, test `value.strip() in markers`, and count or filter with a loop (or `any()`).
+```python
+rows = [{"id": "1", "city": "Cork", "rating": "4"},
+        {"id": "2", "city": "", "rating": "5"},                  # blank
+        {"id": "3", "city": "Galway", "rating": "???"},          # unknown marker
+        {"id": "4", "city": "Dublin", "rating": "3"}]
+markers = {"", "???"}
+
+for feature in rows[0].keys():
+    count = sum(1 for r in rows if r[feature].strip() in markers)
+    print(f"{feature:<8} {count}")
+```
+step: Keep only the rows with no missing value
+```python
+clean = [r for r in rows if not any(v.strip() in markers for v in r.values())]
+print(len(clean), "rows remain:", [r["id"] for r in clean])
+```
+step: The percentage of rows with a missing value
+```python
+bad = len(rows) - len(clean)
+print(f"{bad} of {len(rows)} rows ({bad / len(rows) * 100:.1f}%) have a missing value")
+```
+note: In pandas: `na_values=["???"]` in `read_csv`, then `isna().sum()` and `dropna()` ([[missing-markers]], [[missing-pct-rows]]).
+mistake: Only testing `== ""` -> values made of spaces and `"???"` slip through; `.strip()` and test against a set of markers.
+mistake: Deleting from the list while looping over it -> rows are skipped; build a new list.
+see: clean-pure-python, clean-pure-python-fix, missing-markers, missing-pct-rows, fs-lab-restaurants-missing
+
+=== clean-pure-python-fix | Irregular categories without pandas: unique values with a set, then fix with .strip().title(), a mapping dictionary and dict.get
+topic: prep
+sub: Irregular categories (cardinality)
+data: none
+level: Essential
+tags: clean categories without pandas, unique values python set, set of values in a column, sorted set, fix typos with dictionary, dict.get default, strip title lower, yes no to true false python, convert star symbols, irregular cardinality plain python, standardise values loop, lab 2
+ask: Check the unique values in each feature; Fix any issues with irregular cardinality, without pandas
+plain: (1) A **set** of a column shows each distinct value once; `sorted(...)` puts them in order and the quotes reveal trailing spaces. (2) Fix with `.strip().title()` for case and spaces. (3) Use a **mapping dictionary** for typos and abbreviations, read with `.get(value, fallback)` so a spelling you did not list does not crash.
+```python
+rows = [{"cuisine": "Italian "}, {"cuisine": "italien"}, {"cuisine": "ITALIAN"}, {"cuisine": "sea food"}, {"cuisine": "Seafood"}]
+
+values = {r["cuisine"] for r in rows}                      # a set comprehension: each distinct value once
+print(len(values), sorted(values))                          # 'Italian ' has a trailing space you can only see in the quotes
+```
+step: Fix with a mapping and a fallback
+```python
+fix = {"italien": "Italian", "sea food": "Seafood"}
+for r in rows:
+    key = r["cuisine"].strip().lower()
+    r["cuisine"] = fix.get(key, key.title())                # known typo -> the fix; otherwise Title Case
+values = {r["cuisine"] for r in rows}
+print(len(values), sorted(values))
+```
+step: Yes/no flags to real booleans
+```python
+flags = ["Yes", "n", "1", "TRUE", "no"]
+boolean_map = {"yes": True, "y": True, "1": True, "true": True, "no": False, "n": False, "0": False, "false": False}
+print([boolean_map.get(f.strip().lower(), f) for f in flags])
+```
+note: **Report before and after:** print `len(values)` before the fix and after it; that is the evidence that the irregular cardinality has gone ([[card-before-after]]).
+note: The pandas equivalents are `.str.strip().str.title()`, `.replace(mapping)` and `.map(mapping)` ([[card-clean-str]], [[card-mapping]]).
+mistake: Mapping from the **correct** spellings -> nothing is fixed; the dictionary keys must be the **wrong** ones.
+mistake: `mapping[key]` instead of `mapping.get(key, default)` -> `KeyError` on the first spelling you missed.
+see: clean-pure-python, clean-pure-python-missing, card-before-after, card-mapping, py-sets, py-dicts, fs-lab-restaurants-clean

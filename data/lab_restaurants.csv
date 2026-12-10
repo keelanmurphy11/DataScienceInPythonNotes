@@ -1,0 +1,31 @@
+restaurant_id,restaurant_name,city,cuisine,has_delivery,has_online_booking,star_rating
+R001,The Copper Pot,Limerick,Irish,No,yes,5
+R002,Luna Tapas,Galway,JAPANESE,0,Yes,★★★★★
+R003,Sakura House,Cork ,Indian,N,Yes,★★★★★
+R004,Green Fork,,Italian,yes,true,5
+R005,Harbour Catch,Limerick,italien,0,true,4
+R006,Bella Napoli,Dublin,indian,Yes,yes,5
+R007,Spice Route,CORK,indian,True,True,★★★★
+R008,Oak and Ember,Cork,indain,yes,false,★★★★
+R009,Little Lisbon,cork,indain,False,N,2
+R010,Saffron Table,cork,???,N,True,4
+R011,The Salt Cellar,Galway,vegeterian,0,1,3
+R012,Mama Rosa,limerick,seafood,N,1,★★★
+R013,Blue Tide,Galway,french,no,1,★★★
+R014,Tokyo Bites,CORK,ITALIAN,true,false,4
+R015,Curry Leaf,LIMERICK,irish,True,no,
+R016,Olive Branch,Limerick,Japanese,1,no,4
+R017,The Hungry Heron,LIMERICK,tapas,False,Yes,5
+R018,Casa Madrid,Dublin,Seafood,true,True,2
+R019,Seaside Grill,DUBLIN,indian,true,yes,5
+R020,Veggie Patch,Limerick,vegetarian,1,false,★★★★★
+R021,Pasta Presto,CORK,Japanese,true,No,2
+R022,Lotus Garden,Dublin,French,???,Y,★★★
+R023,Fish Wharf,Dublin ,tapas,No,no,3
+R024,Taste of Tuscany,GALWAY,indian,No,yes,3
+R025,Madras Kitchen,Limerick,indain,false,1,★★
+R026,Ume Sushi,Galway,sea food,True,N,★★★★★
+R027,El Toro,Cork,French,1,,★★★
+R028,The Smoky Barrel,Limerick,irish,True,N,4
+R029,Harvest Bowl,Galway,sea food,true,true,3
+R030,Sorrento,DUBLIN,irish,False,false,★★★

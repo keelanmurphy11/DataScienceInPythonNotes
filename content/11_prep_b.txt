@@ -588,7 +588,7 @@ for row in clean:
     counts[row["make"]] = counts.get(row["make"], 0) + 1
 counts
 ```
-see: csv-module, py-dicts
+see: csv-module, py-dicts, clean-pure-python-missing, clean-pure-python-fix, fs-lab-restaurants-load, fs-lab-restaurants-clean
 
 === clean-pipeline | The whole cleaning recipe, in order (copy and adapt)
 topic: prep

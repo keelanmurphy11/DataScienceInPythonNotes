@@ -1,0 +1,41 @@
+fs-lab-json-countries: download json from a url; parse json from the web; list countries and capitals from json; percentage of eu member states; export json data to csv; lab 1 json task; europe.json task; read json with urllib and json.loads; write a list of dictionaries to csv with a header
+fs-lab-xml-contacts: download xml from a url; parse xml contacts; extract name email phone from xml; print contacts as a table; export xml contacts to csv; lab 1 xml task; contacts.xml task; elementtree findall contact
+fs-lab-restaurants-load: load csv with the csv module; read csv without pandas; number of rows and features in a csv; print name cuisine and city; lab 2 first task; restaurants.csv load; csv dictreader to list of dictionaries
+fs-lab-restaurants-missing: count missing values without pandas; remove rows with missing values in plain python; missing values marked with ???; blank values in csv module; lab 2 missing values task; restaurants missing data
+fs-lab-restaurants-clean: irregular cardinality without pandas; fix misspelled cuisines with a dictionary; yes no to true false in plain python; convert star symbols to numbers; clean city names title case; unique values of each feature with a set; lab 2 cleaning task
+fs-lab-restaurants-export: export cleaned data as json; export cleaned data with pickle; json.dump with indent; pickle.dump binary file; display cleaned data as a table; lab 2 export task; save list of dictionaries to json and pickle
+fs-lab-olympics-rank: olympics medals top 10 gold; add total medals column; countries with 20 or more gold; countries that won only bronze; set iso code as index; lab 3 first tasks; olympics2024.csv load; medal table filters
+fs-lab-olympics-weighted: weighted medal total gold 3 silver 2 bronze 1; medals per million population; per capita ranking; top 20 per capita; lab 3 weighted score; lab 3 per population task
+fs-lab-triathlon-prepare: load csv from a url index by number; count missing values per column and drop rows; add finish time column; 10 fastest athletes; lab 4 loading and preparation; triathlon data cleaning
+fs-lab-triathlon-summary: average and slowest finish time; which segment took longest; how many male and female athletes; athletes per province; cross tabulation of province and gender; lab 4 initial analysis
+fs-lab-triathlon-agegroups: age categories with pd.cut; athletes per age category; males and females in each age category; average place per province; average segment times per age category; observed false in groupby; lab 4 further analysis
+fs-lab-plot-bars-pie: bar chart of counts per category; pie chart with percentages; athletes per age category chart; athletes per province pie chart; lab 5 bar and pie charts; value counts then plot
+fs-lab-plot-hist-scatter: histogram of finish times; histogram for female athletes only; scatter plot of two segments; swim vs cycle scatter; lab 5 histogram and scatter plots; plot styling for labs
+fs-lab-happiness-explore: summary statistics and top 5 for each column; correlation between measures; rank pairs of columns by correlation; load happiness data; lab 6 first tasks; world happiness correlations
+fs-lab-happiness-simple-regression: compare the strength of the relationships between the two regression models; simple linear regression with scatter plot and line; gdp predicts health; compare two regression models; regression line by hand; generosity regression; lab 6 simple regression
+fs-lab-happiness-multiple-regression: multiple linear regression with normalised inputs; compare coefficients of predictors; standardscaler then linearregression; strongest factor in regression; lab 6 multiple regression
+corr-ranked-pairs: sort correlations from highest to lowest; list pairs of columns by correlation; strongest correlated pair; combinations of columns; lab 6 ranked correlations
+model-linear-arrays-2d: expected 2d array got 1d array; why coef_ has two brackets; draw the regression line on a scatter plot; reshape for linear regression; double brackets for sklearn input
+fs-lab-music-knn-evaluate: 60/40 random training and test split knn k equals 1; genre classification with knn k equals 1; 60/40 train test split; accuracy and f1 score for each class; confusion matrix of errors; drop non-numeric columns before classification; lab 7 first tasks; music.csv pop or rock
+fs-lab-music-choose-k-subsets: 5-fold cross-validation accuracy for k from 2 to 10; cross validation for k from 1 to 10; plot accuracy against k; find the best k; compare feature subsets; lab 7 choose k; which features give the best accuracy
+model-confusion-plot: plot the confusion matrix; confusionmatrixdisplay with labels; colour map for confusion matrix; show where the errors are
+model-feature-subsets: compare subsets of features; which features work best; loop over dictionary of feature lists; select features and cross validate
+fs-lab-social-vectorise: read tsv of social media posts; count posts per class; countvectorizer without stop words; vocabulary size of the document term matrix; lab 8 preprocessing; social-media.tsv task
+fs-lab-social-knn-cv: knn with 3 neighbours 70% training 30% test accuracy; repeat with a different split did it achieve the same accuracy; report the accuracy for each fold and the overall average; knn with 3 neighbours on text; 70/30 split text classification; why does accuracy change with the split; 5 fold cross validation for text; accuracy of each fold; lab 8 classification
+text-language-detection: detect english or non-english; language identification; why keep stop words for language detection; classify posts by language
+fs-lab-stocks-load-select: load the stock price csv files dates in day month year format; load stock prices with day month year dates; time range of the data; close prices for 2021; combine two stocks into one dataframe; lab 9 loading and selecting; meta and amazon stock data
+fs-lab-stocks-rolling-monthly: resample to monthly time windows and plot; plot the closing prices using a 7-day rolling mean; 7 day rolling mean plot of two stocks; resample to monthly and plot; smooth the stock prices; monthly average stock price; lab 9 rolling and resample
+time-select-year-column: get all rows for 2021; extract close prices for one year; loc with a year string; select a year then a column
+time-data-range: time range covered by the data; first and last date in the data; earliest and latest date; index min and max of dates
+look-float-format: show two decimal places everywhere; stop scientific notation in pandas; display float format; pd.options.display.float_format
+plot-style-arguments: what does figsize do; what does rwidth do; what does autopct do; change plot colour and size; rotate the labels on a bar chart; zorder and grid on a plot; marker o and lw
+load-urllib-download: download a file with python; urllib urlopen; read a web address into a string; decode bytes to text; urlretrieve; error downloading data
+py-key-exists: check if a key is in a dictionary; avoid keyerror; dictionary get with default; make sure the json has the format we expect
+py-count-percent: percentage of items that meet a condition; count how many are true and report percent; how many out of total as percentage; counter in a loop
+py-print-table: print a formatted table; align columns with f strings; number the rows from 1 with enumerate; display a list of dictionaries as a table
+load-xml-missing-tags: skip contacts with missing fields in xml; nonetype object has no attribute text; xml find returns none; strip whitespace from xml text
+py-try-except-io: what does except ioerror as e do; handle file errors; file error could not write; catch errors when reading a file; except exception as e
+clean-pure-python-missing: count missing values with the csv module; remove rows with blanks in plain python; missing markers in a set
+clean-pure-python-fix: unique values with a set; fix typos with a mapping dictionary and get; yes no to booleans in plain python; clean categories without pandas
+group-observed-category: what does observed false mean; groupby on age bins shows empty group; categorical groupby futurewarning
+start-lab-index: lab tasks index; where are the lab solutions; list of all labs; lab 1 to lab 9; which entry is lab 6

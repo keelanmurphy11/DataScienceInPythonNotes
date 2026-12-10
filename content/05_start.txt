@@ -95,6 +95,7 @@ plain: Find the job, open the entry. Searching the same words in the box works t
 - Every full solution, grouped (car sales task, counting, groups and tables, cleaning, plots, dates and time series, models, text mining, Python and file formats): search `full solution`
 - Only the ones about one thing: `full solution: count`, `full solution: missing`, `full solution: plot`, `full solution: time series`, `full solution: regression`
 - The whole car sales task in one page: [[fs-car-all]]
+- The lab tasks (labs 1 to 9: JSON and XML, cleaning without pandas, Olympics, triathlon, plots, happiness regression, music KNN, language detection, stock prices): [[start-lab-index]], or search `lab 5` and so on
 - How `normalize="index"` works in a crosstab: [[crosstab-normalize-explained]]; how `unstack()` works: [[unstack-explained]]
 **Not sure what it is called? Start with a "which one do I need?" guide**
 - Put two tables together (merge, concat, join, two Series side by side): [[which-combine]]
@@ -181,6 +182,6 @@ plain: Every topic in one place, grouped the way the lectures are.
 - **Text mining (Lecture 10):** [[text-countvectorizer]], [[text-stopwords]], [[text-tfidf]], [[text-similarity]], [[text-classify-pipeline]]
 - **Dates and time series (Lecture 11):** [[time-types]], [[time-parse]], [[time-dt-all]], [[time-timedelta]], [[time-resample]], [[time-rolling]], [[time-concepts]], [[time-recipes-index]]
 - **Lecture examples by hand:** [[model-knn-by-hand]], [[model-eval-by-hand]], [[text-challenges-jaguar]], [[time-moving-average-lecture]], [[time-stationary]]
-- **Practice:** search `full solution` for complete worked answers with explanations (the car sales task, counting, groups, cleaning, plots, time series, models, text mining, Python and file formats), starting with [[fs-car-all]]; worked solutions to the practice sets are in "Worked practice questions".
+- **Practice:** search `full solution` for complete worked answers with explanations (the car sales task, counting, groups, cleaning, plots, time series, models, text mining, Python and file formats), starting with [[fs-car-all]]; worked solutions to the practice sets are in "Worked practice questions". **Lab tasks:** every task of labs 1 to 9 with its solution is listed in [[start-lab-index]] (search `lab 4`, `lab 7` ...).
 note: Web APIs and HTML scraping are covered as concepts only: [[load-web-concepts]].
 see: start-quick-lookup

@@ -1,0 +1,184 @@
+{
+  "countries": [
+    {
+      "name": "Ireland",
+      "code": "IE",
+      "capital": "Dublin",
+      "population": 5281600,
+      "area_km2": 70273,
+      "eu_member": true,
+      "currency": "EUR"
+    },
+    {
+      "name": "France",
+      "code": "FR",
+      "capital": "Paris",
+      "population": 68170000,
+      "area_km2": 551695,
+      "eu_member": true,
+      "currency": "EUR"
+    },
+    {
+      "name": "Germany",
+      "code": "DE",
+      "capital": "Berlin",
+      "population": 84482000,
+      "area_km2": 357022,
+      "eu_member": true,
+      "currency": "EUR"
+    },
+    {
+      "name": "Spain",
+      "code": "ES",
+      "capital": "Madrid",
+      "population": 48590000,
+      "area_km2": 505990,
+      "eu_member": true,
+      "currency": "EUR"
+    },
+    {
+      "name": "Italy",
+      "code": "IT",
+      "capital": "Rome",
+      "population": 58850000,
+      "area_km2": 301340,
+      "eu_member": true,
+      "currency": "EUR"
+    },
+    {
+      "name": "Portugal",
+      "code": "PT",
+      "capital": "Lisbon",
+      "population": 10470000,
+      "area_km2": 92212,
+      "eu_member": true,
+      "currency": "EUR"
+    },
+    {
+      "name": "Netherlands",
+      "code": "NL",
+      "capital": "Amsterdam",
+      "population": 17880000,
+      "area_km2": 41850,
+      "eu_member": true,
+      "currency": "EUR"
+    },
+    {
+      "name": "Belgium",
+      "code": "BE",
+      "capital": "Brussels",
+      "population": 11830000,
+      "area_km2": 30528,
+      "eu_member": true,
+      "currency": "EUR"
+    },
+    {
+      "name": "Austria",
+      "code": "AT",
+      "capital": "Vienna",
+      "population": 9160000,
+      "area_km2": 83879,
+      "eu_member": true,
+      "currency": "EUR"
+    },
+    {
+      "name": "Finland",
+      "code": "FI",
+      "capital": "Helsinki",
+      "population": 5600000,
+      "area_km2": 338455,
+      "eu_member": true,
+      "currency": "EUR"
+    },
+    {
+      "name": "Greece",
+      "code": "GR",
+      "capital": "Athens",
+      "population": 10410000,
+      "area_km2": 131957,
+      "eu_member": true,
+      "currency": "EUR"
+    },
+    {
+      "name": "Poland",
+      "code": "PL",
+      "capital": "Warsaw",
+      "population": 36750000,
+      "area_km2": 312696,
+      "eu_member": true,
+      "currency": "PLN"
+    },
+    {
+      "name": "Sweden",
+      "code": "SE",
+      "capital": "Stockholm",
+      "population": 10520000,
+      "area_km2": 450295,
+      "eu_member": true,
+      "currency": "SEK"
+    },
+    {
+      "name": "Denmark",
+      "code": "DK",
+      "capital": "Copenhagen",
+      "population": 5910000,
+      "area_km2": 43094,
+      "eu_member": true,
+      "currency": "DKK"
+    },
+    {
+      "name": "Norway",
+      "code": "NO",
+      "capital": "Oslo",
+      "population": 5520000,
+      "area_km2": 385207,
+      "eu_member": false,
+      "currency": "NOK"
+    },
+    {
+      "name": "Switzerland",
+      "code": "CH",
+      "capital": "Bern",
+      "population": 8790000,
+      "area_km2": 41285,
+      "eu_member": false,
+      "currency": "CHF"
+    },
+    {
+      "name": "United Kingdom",
+      "code": "GB",
+      "capital": "London",
+      "population": 67740000,
+      "area_km2": 242495,
+      "eu_member": false,
+      "currency": "GBP"
+    },
+    {
+      "name": "Iceland",
+      "code": "IS",
+      "capital": "Reykjavik",
+      "population": 383000,
+      "area_km2": 103000,
+      "eu_member": false,
+      "currency": "ISK"
+    },
+    {
+      "name": "Serbia",
+      "code": "RS",
+      "capital": "Belgrade",
+      "population": 6640000,
+      "area_km2": 88361,
+      "eu_member": false,
+      "currency": "RSD"
+    },
+    {
+      "name": "Ukraine",
+      "code": "UA",
+      "capital": "Kyiv",
+      "population": 36700000,
+      "area_km2": 603550,
+      "eu_member": false,
+      "currency": "UAH"
+    }
+  ]
+}

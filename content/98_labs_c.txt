@@ -1,0 +1,887 @@
+=== fs-lab-happiness-explore | Full solution: load the happiness data, summarise it, list the top 5 countries per measure and rank every pair of measures by correlation
+topic: fullsol
+sub: Lab tasks: models
+data: none
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, lab 6, lab6, happiness2024.csv, world happiness index, world happiness report, gdp social support health freedom generosity corruption, summary statistics, describe, top 5 countries for each measure, loop over columns, display, sort_values descending head 5, to_frame, correlation matrix, df.corr, ranked list of correlations, itertools combinations, pairs of columns sorted by correlation, highest and lowest correlation
+ask: Load the happiness data from a URL; Calculate summary statistics and list the top 5 countries for each measure; Calculate the correlations between the measures; Rank the pairs of measures by correlation
+plain: **Question.** Load the 2024 World Happiness data (one row per country, indexed by country name). Calculate summary statistics and list the top 5 countries for each measure. Then calculate the correlations between the measures, and show the pairs ranked from the highest correlation to the lowest.
+plain: **Plan.** `read_csv(url, index_col="country")`. `describe()` gives the summary. A **loop over `df.columns`** prints the top 5 of each measure: sort that column biggest first and take `head(5)`. `df.corr()` gives the correlation matrix; to **rank the pairs**, loop over the unique pairs of columns with `itertools.combinations`, collect one row per pair, and sort the new table.
+```python
+import pandas as pd
+
+df = pd.read_csv("http://mlg.ucd.ie/modules/python/happiness2024.csv", index_col="country")
+print(f"DataFrame has {df.shape[0]} rows, {df.shape[1]} columns")
+print(f"Columns: {df.columns.tolist()}")
+df.head(10)
+```
+step: Summary statistics
+```python
+from IPython.display import display
+
+display(df.describe())
+```
+step: The top 5 countries for each measure (a loop over the columns)
+```python
+for column in df.columns:
+    print(f"Top 5 countries for {column}:")
+    display(df[column].sort_values(ascending=False).head(5).to_frame())      # to_frame: a one-column table prints neatly
+```
+step: The correlation matrix
+```python
+df_c = df.corr()
+display(df_c.round(3))
+```
+step: Rank every pair of measures by correlation
+```python
+from itertools import combinations
+
+rows = []
+for v1, v2 in combinations(df_c.columns, 2):              # every pair once: (gdp, social_support), (gdp, health), ...
+    rows.append({"Measure 1": v1, "Measure 2": v2, "Correlation": df_c[v1][v2]})
+
+ranked = pd.DataFrame(rows).sort_values(by="Correlation", ascending=False)
+ranked.round(3)
+```
+note: **What to write in the Markdown cell:** "The data has 73 countries and 6 measures. The strongest correlation is between gdp and health (0.86), followed by gdp and social_support (0.83): richer countries tend to have longer healthy life expectancy and more social support. Generosity has weak, slightly negative correlations with the other measures (about -0.2 with gdp and social_support), so generous countries are not the wealthier ones. Denmark, Switzerland, Sweden, Norway and Iceland top the gdp measure."
+note: The matrix is symmetric (the correlation of A with B equals B with A) and has 1.0 on the diagonal, so a **ranked pair list** shows each relationship once ([[corr-ranked-pairs]], [[model-corr]]).
+note: **About the data on this page.** The lab file sits on a university web server that this site cannot reach, so the code here runs on a stand-in copy with the same columns. The numbers are made up (but similar in size); your own run gives your own numbers.
+mistake: Reading a correlation as cause and effect -> gdp and health move together, but the data alone cannot say that one causes the other ([[def-correlation-causation]]).
+mistake: `df.corr()` on a table that contains text columns -> in current pandas this raises `ValueError`; keep only numeric columns or use `numeric_only=True`. (Here `country` is the index, so it is not in the way.)
+mistake: Forgetting `ascending=False` in the top-5 -> the bottom 5.
+see: corr-ranked-pairs, model-corr, stats-describe-explained, sort-topn, freq-topn, look-display, fs-lab-happiness-simple-regression
+
+=== fs-lab-happiness-simple-regression | Full solution: simple linear regression of health on gdp, draw the fitted line on the scatter plot, then repeat for generosity and compare the two
+topic: fullsol
+sub: Lab tasks: models
+data: none
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, lab 6, lab6, happiness2024.csv, simple linear regression, LinearRegression, fit, coefficient, intercept, coef_, intercept_, scatter plot with regression line, draw the line by hand, plt.plot, x_min x_max, gdp predicts health, gdp predicts generosity, compare strength of relationships, r squared, input variable and target variable, predictor and response
+ask: Apply simple linear regression with gdp as the input and health as the target; Create a scatter plot with the regression line overlaid; Repeat with generosity as the target and visually compare the strength of the relationships between the two regression models
+plain: **Question.** Fit a simple linear regression with `gdp` as the input (predictor) and `health` as the target (response), and show a scatter plot with the fitted line. Repeat with `generosity` as the target, and compare the strength of the two relationships.
+plain: **Plan.** scikit-learn wants the input as a **2-D** array: `df[["gdp"]].values` (double brackets: a table with one column). Fit with `model.fit(x, y)`. Read the slope from `model.coef_` and the intercept from `model.intercept_`. To draw the line, calculate its height at the smallest and largest x (`m * x + b`) and join the two points with `plt.plot`. Then repeat with the other target on the **same axis scales** so the two pictures can be compared.
+```python
+import pandas as pd
+import matplotlib.pyplot as plt
+from sklearn.linear_model import LinearRegression
+
+df = pd.read_csv("http://mlg.ucd.ie/modules/python/happiness2024.csv", index_col="country")
+
+x = df[["gdp"]].values            # 2-D: (73, 1)
+y = df[["health"]].values         # 2-D: (73, 1)
+print(x.shape, y.shape)
+
+model = LinearRegression()
+model.fit(x, y)
+print(f"Coefficient: {model.coef_[0][0]:.4f}")      # y was 2-D, so coef_ is a 1x1 array: [0][0] gets the number
+print(f"Intercept: {model.intercept_[0]:.4f}")
+```
+step: Scatter plot with the fitted regression line
+```python
+m = model.coef_[0][0]             # the slope as a plain number
+b = model.intercept_[0]           # the intercept as a plain number
+x_min, x_max = x.min(), x.max()
+
+plt.figure(figsize=(8, 5.5))
+plt.scatter(x, y, alpha=0.7)
+plt.plot([x_min, x_max], [m * x_min + b, m * x_max + b], "r", linewidth=2)    # the line y = m x + b between the two ends
+
+plt.xlabel("GDP per Capita", fontsize=12)
+plt.ylabel("Health (Life Expectancy)", fontsize=12)
+plt.title("GDP vs Health: Linear Regression")
+plt.show()
+```
+step: Repeat with generosity as the target
+```python
+y2 = df[["generosity"]].values
+
+model2 = LinearRegression()
+model2.fit(x, y2)
+print(f"Coefficient: {model2.coef_[0][0]:.4f}")
+print(f"Intercept: {model2.intercept_[0]:.4f}")
+
+m2, b2 = model2.coef_[0][0], model2.intercept_[0]
+plt.figure(figsize=(8, 5.5))
+plt.scatter(x, y2, alpha=0.7)
+plt.plot([x_min, x_max], [m2 * x_min + b2, m2 * x_max + b2], "r", linewidth=2)
+plt.xlabel("GDP per Capita", fontsize=12)
+plt.ylabel("Generosity", fontsize=12)
+plt.title("GDP vs Generosity: Linear Regression", fontsize=12)
+plt.show()
+```
+step: Compare the strength of the two relationships with a number (R squared)
+```python
+print(f"R-squared, gdp -> health:     {model.score(x, y):.3f}")       # share of the variation in y that the line explains
+print(f"R-squared, gdp -> generosity: {model2.score(x, y2):.3f}")
+print(f"Correlation, gdp-health:      {df['gdp'].corr(df['health']):.3f}")
+print(f"Correlation, gdp-generosity:  {df['gdp'].corr(df['generosity']):.3f}")
+```
+note: **What to write in the Markdown cell:** "For gdp -> health the coefficient is 0.283: each extra unit of gdp goes with about 0.28 more health contribution. The points hug the line (R-squared 0.73), so it is a strong, positive relationship. For gdp -> generosity the slope is slightly negative (-0.033) and the points are scattered widely round the line (R-squared 0.04), so gdp tells us almost nothing about generosity. The gdp-health relationship is much stronger than the gdp-generosity one."
+note: **Reading the numbers:** the **coefficient** is the slope (change in the target for 1 unit more input); the **intercept** is the predicted target when the input is 0; **R-squared** is the share of the target's variation explained by the line, from 0 to 1 ([[model-linear]], [[model-regression-metrics]]).
+note: Why `[0][0]`? With a 2-D `y`, `coef_` has shape `(1, 1)`. With a 1-D `y` (`df["health"]`) it is `(1,)` and `intercept_` is a plain number ([[model-linear-arrays-2d]]).
+note: **About the data on this page.** The lab file sits on a university web server that this site cannot reach, so the code here runs on a stand-in copy with the same columns. The numbers are made up; your own run gives your own coefficients and R-squared.
+mistake: `df["gdp"].values` (1-D) in `fit` -> `ValueError: Expected 2D array, got 1D array instead`; use `df[["gdp"]]` or `.reshape(-1, 1)`.
+mistake: Swapping x and y -> `fit(x, y)` means *predict y from x*; the input comes first.
+mistake: Calling a line "strong" or "weak" from the coefficient alone -> its size depends on the units; look at the scatter plot, the correlation and R-squared.
+mistake: Concluding that gdp **causes** health -> regression describes association ([[def-correlation-causation]]).
+see: model-linear, model-linear-arrays-2d, plot-scatter-regression, model-regression-metrics, model-xy, fs-lab-happiness-explore, fs-lab-happiness-multiple-regression
+
+=== fs-lab-happiness-multiple-regression | Full solution: multiple linear regression on z-score-normalised inputs and comparing the coefficients to find the strongest factor
+topic: fullsol
+sub: Lab tasks: models
+data: none
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, lab 6, lab6, happiness2024.csv, multiple linear regression, several predictors, z-score normalisation, standardise inputs, StandardScaler, fit_transform, compare coefficients, which factor has the strongest relationship, zip predictors and coefficients, correlated features, coefficients unreliable, health as target
+ask: Select gdp, social_support, freedom and corruption as inputs and health as target; Apply Z-score normalisation to the input data; Build and fit a multiple linear regression model and compare its coefficients to determine which factor has the strongest relationship with health
+plain: **Question.** Use `gdp`, `social_support`, `freedom` and `corruption` as inputs and `health` as the target. Z-score normalise the inputs, fit a multiple linear regression and compare the coefficients to say which factor has the strongest relationship with health.
+plain: **Plan.** Coefficients are only comparable when the inputs are on the **same scale**, so first standardise each input with `StandardScaler` (mean 0, standard deviation 1). Fit `LinearRegression` on the scaled inputs. Print each coefficient next to its predictor name with `zip`, and compare their **sizes** (absolute values).
+```python
+import pandas as pd
+from sklearn.linear_model import LinearRegression
+from sklearn.preprocessing import StandardScaler
+
+df = pd.read_csv("http://mlg.ucd.ie/modules/python/happiness2024.csv", index_col="country")
+
+predictors = ["gdp", "social_support", "freedom", "corruption"]
+X = df[predictors].values                 # 2-D array: 73 rows x 4 columns
+y = df[["health"]].values
+
+scaler = StandardScaler()
+X_scaled = scaler.fit_transform(X)        # each column now has mean 0 and standard deviation 1
+print(X_scaled.mean(axis=0).round(3) + 0.0, X_scaled.std(axis=0).round(3))    # means 0, standard deviations 1 (+ 0.0 only hides a "-0.")
+```
+step: Fit the model and report the coefficients
+```python
+model = LinearRegression()
+model.fit(X_scaled, y)
+
+print("Coefficients:")
+for predictor, coef in zip(predictors, model.coef_[0]):      # pair each name with its coefficient
+    print(f"- {predictor}: {coef:.4f}")
+print(f"Intercept: {model.intercept_[0]:.4f}")
+```
+step: Sort the coefficients by size to answer "which is strongest?"
+```python
+coefs = pd.Series(model.coef_[0], index=predictors)
+print(coefs.abs().sort_values(ascending=False).round(4))       # abs(): a big negative coefficient is a strong relationship too
+print("Strongest:", coefs.abs().idxmax())
+```
+step: Check the caveat: the inputs are strongly correlated with each other
+```python
+print(df[predictors].corr().round(2))
+print("R-squared:", round(model.score(X_scaled, y), 3))
+```
+note: **What to write in the Markdown cell:** "After standardising the inputs, gdp has by far the largest coefficient (0.112); social_support (0.010), corruption (0.006) and freedom (-0.004) are close to zero. So, with these four inputs, gdp has the strongest relationship with health. However, gdp and social_support are strongly correlated (0.83), so the model cannot separate their effects and the coefficients should not be treated as exact measures of importance."
+note: **Why standardise?** A coefficient is "change in the target per 1 unit of that input". If one input is measured in thousands and another between 0 and 1, the raw coefficients are not comparable. After z-scoring, every coefficient is "change in the target per 1 standard deviation", so sizes can be compared ([[scale-standard]]).
+note: **The caveat that the lab solution mentions:** when the inputs are strongly correlated with one another (multicollinearity), the model can give credit to one of them and little to another, and the split can change with small changes in the data. Do not over-read the coefficients ([[model-linear-multiple]]).
+note: **About the data on this page.** The lab file sits on a university web server that this site cannot reach, so the code here runs on a stand-in copy with the same columns. The coefficients are from made-up numbers; your own run gives your own values.
+mistake: Comparing **raw** coefficients of inputs on different scales -> not comparable; standardise first.
+mistake: Expecting column names after `StandardScaler().fit_transform(df[predictors])` -> the result is a NumPy array with no names; keep the `predictors` list for labels.
+mistake: Fitting the scaler on all the data when you later split into train and test -> information leaks from the test set ([[model-leakage]]). Fine for this lab (no test set), but not for prediction.
+mistake: Ignoring the sign -> a negative coefficient means that, holding the others fixed, more of that input goes with **less** health.
+see: model-linear-multiple, scale-standard, model-xy, model-leakage, fs-lab-happiness-simple-regression, model-regression-metrics
+
+=== corr-ranked-pairs | Rank pairs of columns by correlation (combinations loop, or unstack and sort)
+topic: model
+sub: Correlation and regression
+data: none
+level: Essential
+tags: ranked correlation pairs, list of correlations sorted, highest correlation pair, lowest correlation, strongest relationship between two columns, itertools combinations, unstack correlation matrix, correlation table long format, remove duplicate pairs, diagonal of correlation matrix, sort correlations, lab 6
+ask: Show the pairs of measures ranked from the highest to lowest correlation; Which two columns are most strongly correlated?
+plain: A correlation matrix shows every pair twice (A with B, and B with A) and has 1.0 on the diagonal. To **rank the pairs**, make a table with one row per pair and sort it. Two ways: loop over `itertools.combinations` (each pair once), or reshape the matrix with `unstack()`.
+```python
+import pandas as pd
+df = pd.read_csv("happiness2024.csv", index_col="country")
+
+df_c = df.corr()
+print(df_c.round(2))
+```
+step: Way 1: combinations (each pair exactly once)
+```python
+from itertools import combinations
+
+rows = []
+for v1, v2 in combinations(df_c.columns, 2):
+    rows.append({"Measure 1": v1, "Measure 2": v2, "Correlation": df_c[v1][v2]})
+ranked = pd.DataFrame(rows).sort_values(by="Correlation", ascending=False)
+print(ranked.head(3).round(3))
+print(ranked.tail(3).round(3))
+```
+step: Way 2: unstack the matrix into a long table (no loop)
+```python
+long = df_c.unstack()                               # a Series with a (column, row) pair as its index
+long = long[long.index.get_level_values(0) != long.index.get_level_values(1)]      # drop the 1.0 diagonal
+print(long.sort_values(ascending=False).head(4).round(3))          # each pair appears twice, so every row is doubled
+```
+step: Only the strongest, ignoring the sign (a correlation of -0.9 is as strong as +0.9)
+```python
+ranked["Strength"] = ranked["Correlation"].abs()
+print(ranked.sort_values("Strength", ascending=False).head(3).round(3))
+```
+note: `combinations(list, 2)` gives each unordered pair once: for 4 columns, 6 pairs; for 6 columns, 15 pairs.
+note: Ranking by the signed correlation puts the **strongest negative** pair at the bottom; rank by `.abs()` to rank by strength ([[model-corr]]).
+mistake: `df_c[v1][v2]` with the order mixed up -> use `df_c.loc[v1, v2]`, which is clearer and gives the same number.
+mistake: Forgetting that the matrix is symmetric -> every pair is listed twice; use `combinations`.
+see: model-corr, stats-describe-explained, unstack-explained, sort-values, fs-lab-happiness-explore
+
+=== model-linear-arrays-2d | Why LinearRegression wants 2-D input (df[["x"]]), what coef_[0][0] means and how to draw the fitted line by hand
+topic: model
+sub: Correlation and regression
+data: none
+level: Essential
+tags: expected 2d array got 1d array, reshape -1 1, double brackets df[["x"]], values shape, coef_ shape, coef_[0][0], intercept_[0], 1-d versus 2-d target, draw regression line, plt.plot two points, x_min x_max, slope and intercept as numbers, predict two points line, fitted line, lab 6
+ask: Why do I get "Expected 2D array, got 1D array instead"?; Why is it coef_[0][0]?; How do I draw the regression line on a scatter plot?
+plain: scikit-learn expects the **inputs as a 2-D array** (rows = examples, columns = features), even when there is only one feature. `df["gdp"]` is 1-D; `df[["gdp"]]` (double brackets) is 2-D with one column. The target can be 1-D or 2-D, and that decides the shape of `coef_`.
+```python
+import pandas as pd
+from sklearn.linear_model import LinearRegression
+
+df = pd.read_csv("happiness2024.csv", index_col="country")
+
+print(df["gdp"].values.shape)            # (73,)    1-D: LinearRegression.fit rejects this as input
+print(df[["gdp"]].values.shape)          # (73, 1)  2-D with one column: correct
+print(df["gdp"].values.reshape(-1, 1).shape)    # (73, 1)  another way to make it 2-D
+```
+step: The shape of coef_ follows the shape of the target
+```python
+x = df[["gdp"]].values
+
+m1 = LinearRegression().fit(x, df["health"].values)          # 1-D target
+print(m1.coef_, m1.intercept_)                               # [0.28] 0.047  : coef_ is (1,), intercept_ a number
+
+m2 = LinearRegression().fit(x, df[["health"]].values)        # 2-D target
+print(m2.coef_, m2.intercept_)                               # [[0.28]] [0.047] : coef_ is (1, 1), intercept_ is (1,)
+print(m2.coef_[0][0], m2.intercept_[0])                      # the plain numbers
+```
+step: Draw the fitted line yourself: two points are enough for a straight line
+```python
+import matplotlib.pyplot as plt
+
+m, b = m2.coef_[0][0], m2.intercept_[0]
+x_min, x_max = x.min(), x.max()
+
+plt.scatter(x, df["health"], alpha=0.7)
+plt.plot([x_min, x_max], [m * x_min + b, m * x_max + b], "r", linewidth=2)      # y = m x + b at both ends
+plt.xlabel("gdp"); plt.ylabel("health")
+plt.show()
+```
+step: Or let the model draw it with predict
+```python
+import numpy as np
+ends = np.array([[x_min], [x_max]])                  # 2-D again!
+plt.scatter(x, df["health"], alpha=0.7)
+plt.plot(ends, m2.predict(ends), "r", linewidth=2)
+plt.show()
+```
+note: The line is `y = m * x + b`, where `m` is the slope (`coef_`) and `b` the intercept (`intercept_`). With several inputs there is no single line: `coef_` has one number per input ([[model-linear-multiple]]).
+note: The pandas shortcut for a scatter plot with a line is in [[plot-scatter-regression]]; the by-hand version here is the one the lab asks for.
+mistake: `LinearRegression().fit(df["gdp"], df["health"])` -> `ValueError: Expected 2D array, got 1D array instead`. Use double brackets.
+mistake: Quoting `model.coef_` as `[[0.28]]` -> say `0.283`, the number inside.
+mistake: A prediction input of `[0.5]` instead of `[[0.5]]` -> the same 2-D error ([[model-predict-new]]).
+see: model-linear, model-xy, model-predict-new, plot-scatter-regression, err-valueerror, fs-lab-happiness-simple-regression
+
+=== fs-lab-music-knn-evaluate | Full solution: prepare a music dataset for classification, do a 60/40 split, train 1-nearest-neighbour and report accuracy, F1 and a confusion matrix
+topic: fullsol
+sub: Lab tasks: models
+data: none
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, lab 7, lab7, music.csv, spotify, pop or rock, classify genre, class balance, value_counts of target, drop non-numeric columns, drop axis=1 inplace, separate target and features, train_test_split, 60/40 split, test_size 0.4, random_state, KNeighborsClassifier, k=1, accuracy_score, f1_score, pos_label, f1 per class, confusion_matrix, ConfusionMatrixDisplay, display_labels, cmap Oranges
+ask: Load music.csv and examine the number of songs for each label; Remove non-numeric features and separate the target; Generate a 60/40 random training and test split and evaluate the accuracy and F1 score of a KNN classifier with k=1; Use a confusion matrix to show where the errors are
+plain: **Question.** Load `music.csv` and count the songs with each genre label. Remove the non-numeric features and separate the target from the features. Make a 60/40 random train/test split, train a 1-nearest-neighbour classifier, and report the accuracy and the F1 score of each class. Show a confusion matrix of the errors.
+plain: **Plan.** (1) `value_counts()` on the target. (2) `drop([...], axis=1)` for the text columns. (3) `target = df["genre"]` and `data = df.drop("genre", axis=1)`. (4) `train_test_split(data, target, test_size=0.4, random_state=1)`: 60/40 means a **test** share of 0.4. (5) Fit, predict, then `accuracy_score`, `f1_score(..., pos_label=...)` once per class and the confusion matrix.
+```python
+import pandas as pd
+import matplotlib.pyplot as plt
+
+df = pd.read_csv("music.csv")
+print(df.head())
+print(df["genre"].value_counts())            # how many songs of each class: is it balanced?
+```
+step: Remove the non-numeric features and separate the target
+```python
+df.drop(["artist_name", "track_name"], axis=1, inplace=True)       # axis=1: these are COLUMNS; inplace changes df itself
+target = df["genre"]                                               # what we want to predict
+data = df.drop("genre", axis=1).copy()                             # the numeric features only
+print(data.shape, target.shape)
+print(list(data.columns))
+```
+step: A 60/40 random train/test split
+```python
+from sklearn.model_selection import train_test_split
+
+data_train, data_test, target_train, target_test = train_test_split(
+    data, target, test_size=0.4, random_state=1)                   # test_size=0.4 -> 40% test, 60% train
+print(f"Training set has {data_train.shape[0]} examples")
+print(f"Test set has {data_test.shape[0]} examples")
+```
+step: Train a 1-nearest-neighbour classifier and predict the test set
+```python
+from sklearn.neighbors import KNeighborsClassifier
+
+knn = KNeighborsClassifier(n_neighbors=1)
+knn.fit(data_train, target_train)
+predicted = knn.predict(data_test)
+print(predicted[:8])
+```
+step: Accuracy and the F1 score of each class
+```python
+from sklearn.metrics import accuracy_score, f1_score
+
+acc = accuracy_score(target_test, predicted)
+print(f"Accuracy = {acc:.3f}")
+print(f"F1(Rock) = {f1_score(target_test, predicted, pos_label='Rock'):.3f}")      # pos_label: which class counts as 'positive'
+print(f"F1(Pop) = {f1_score(target_test, predicted, pos_label='Pop'):.3f}")
+```
+step: Confusion matrix: where do the errors lie?
+```python
+from sklearn.metrics import confusion_matrix, ConfusionMatrixDisplay
+
+cm = confusion_matrix(target_test, predicted)
+print(cm)
+disp = ConfusionMatrixDisplay(confusion_matrix=cm, display_labels=knn.classes_)      # label the rows and columns with the class names
+disp.plot(cmap="Oranges")
+plt.show()
+```
+note: **What to write in the Markdown cell:** "The data has 500 songs: 254 Rock and 246 Pop, so the classes are almost balanced. With a 60/40 split (300 training and 200 test songs), a 1-nearest-neighbour classifier gets an accuracy of 0.715, with F1 of 0.705 for Rock and 0.725 for Pop. The confusion matrix shows the errors are spread fairly evenly: 29 Pop songs were predicted as Rock and 28 Rock songs as Pop."
+note: **One split is only one estimate.** A different `random_state` gives a different accuracy: that is why the next lab step uses cross-validation ([[fs-lab-music-choose-k-subsets]], [[model-cv]]).
+note: Rows of the confusion matrix are the **true** classes and columns the **predicted** ones, in the order of `knn.classes_` (alphabetical: Pop, then Rock) ([[model-confusion]], [[model-classes-order]]).
+note: **About the data on this page.** The lab file is not available when this site is built, so the code here runs on a stand-in `music.csv` with the same columns. The values are made up; your accuracy and F1 will differ.
+mistake: `df.drop(["artist_name", "track_name"])` without `axis=1` -> `KeyError`: pandas looks for those names in the **rows**.
+mistake: `df = df.drop(..., inplace=True)` -> `df` becomes `None` (`inplace=True` returns nothing).
+mistake: `test_size=0.6` for a "60/40 split" -> 60% test.
+mistake: Leaving `genre` in `data` -> the label is a feature: ~100% accuracy and no meaning ([[model-leakage]]).
+mistake: `f1_score(target_test, predicted)` with text labels and no `pos_label` -> `ValueError: pos_label=1 is not a valid label`.
+see: model-split, model-knn, model-accuracy, model-prf, model-confusion, model-confusion-plot, model-classes-order, rename-drop, fs-lab-music-choose-k-subsets, fs-model-classify-knn
+
+=== fs-lab-music-choose-k-subsets | Full solution: 5-fold cross-validation for k = 1 to 10, plot accuracy against k, pick the best k, then compare three feature subsets
+topic: fullsol
+sub: Lab tasks: models
+data: none
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, lab 7, lab7, music.csv, cross-validation, cross_val_score, cv=5, scoring accuracy, mean accuracy, loop over k, choose k, n_neighbors, dictionary of accuracies, pd.Series plot, marker o, line plot accuracy against k, best value of k, sort_values index[0], feature subsets, which features work best, compare subsets of features, dict of lists, items(), acoustic features, rhythm features
+ask: Use 5-fold cross-validation to evaluate the accuracy of a KNN classifier with k=1; Repeat the process for k from 2 to 10 and plot the accuracy; Which value of k gives the highest accuracy?; Compare classification performance for three feature subsets
+plain: **Question.** Evaluate a KNN classifier (k=1) with 5-fold cross-validation. Repeat for k from 2 to 10, plot the mean accuracy against k and say which k is best. Then, with that k, compare three feature subsets and say which gives the highest accuracy.
+plain: **Plan.** `cross_val_score(model, data, target, cv=5, scoring="accuracy")` returns 5 accuracies; their `.mean()` is the score for that model. Loop over `k`, store each mean in a **dictionary** `{k: accuracy}`, turn it into a `pd.Series` (index = k) and `.plot()` it. The best k is the index of the largest value. For the subsets, loop over a dictionary of name -> list of columns and score `data[columns]` the same way.
+```python
+import pandas as pd
+import matplotlib.pyplot as plt
+from sklearn.model_selection import cross_val_score
+from sklearn.neighbors import KNeighborsClassifier
+
+df = pd.read_csv("music.csv").drop(["artist_name", "track_name"], axis=1)
+target = df["genre"]
+data = df.drop("genre", axis=1).copy()
+
+knn = KNeighborsClassifier(n_neighbors=1)
+fold_scores = cross_val_score(knn, data, target, cv=5, scoring="accuracy")
+print(fold_scores.round(3))                                   # one accuracy per fold
+mean_accuracies = {1: fold_scores.mean()}                     # store the result for k=1
+print(f"KNN (k=1): Mean cross-validation accuracy = {mean_accuracies[1]:.3f}")
+```
+step: Repeat for k = 2 to 10
+```python
+for k in range(2, 11):                                        # 2, 3, ..., 10 (the end is excluded)
+    knn = KNeighborsClassifier(n_neighbors=k)
+    fold_scores = cross_val_score(knn, data, target, cv=5, scoring="accuracy")
+    mean_accuracies[k] = fold_scores.mean()
+    print(f"KNN (k={k}): Mean cross-validation accuracy = {mean_accuracies[k]:.3f}")
+```
+step: Plot accuracy against k
+```python
+df_mean_accuracies = pd.Series(mean_accuracies)               # index = k, values = accuracy
+ax = df_mean_accuracies.plot(figsize=(8.5, 5), fontsize=12, lw=2, marker="o", color="darkorange")
+ax.set_ylabel("Cross-validation Accuracy", fontsize=12)
+ax.set_xlabel("Number of Neighbours (k)", fontsize=12)
+ax.yaxis.grid()                                               # horizontal grid lines
+ax.set_xlim(1, 10)
+plt.show()
+```
+step: The value of k with the highest accuracy
+```python
+df_sorted = df_mean_accuracies.sort_values(ascending=False)
+print(df_sorted.round(3))
+best_k = df_sorted.index[0]                                   # the first label after sorting = the best k
+print(f"Best value is k={best_k}")
+print(df_mean_accuracies.idxmax())                            # the same in one call
+```
+step: Compare three feature subsets (with the best k)
+```python
+feature_subsets = {
+    "rhythm_mood": ["danceability", "energy", "tempo", "valence"],
+    "acoustic_vocal": ["acousticness", "instrumentalness", "liveness", "speechiness"],
+    "energy_loudness": ["energy", "tempo", "valence", "loudness"],
+}
+
+results = {}
+for name, features in feature_subsets.items():                # name -> list of columns
+    data_subset = data[features]                              # only these columns
+    knn = KNeighborsClassifier(n_neighbors=best_k)
+    fold_scores = cross_val_score(knn, data_subset, target, cv=5, scoring="accuracy")
+    results[name] = fold_scores.mean()
+    print(f"{name} feature subset - KNN (k={best_k}): Mean cross-validation accuracy = {results[name]:.3f}")
+
+print("Best subset:", max(results, key=results.get))
+```
+note: **What to write in the Markdown cell:** "With k=1 the cross-validation accuracy is 0.692. Over k=1 to 10 the accuracy varies between 0.66 and 0.72, and the best value is k=10 (0.718), although the curve is fairly flat so the differences between neighbouring k values are small. Of the three feature subsets, acoustic_vocal is clearly best (0.814), followed by energy_loudness (0.710) and rhythm_mood (0.632). So the acoustic and vocal features carry most of the information about the genre, and adding the other features seems to add noise."
+note: **Why cross-validation?** One train/test split depends on luck. 5-fold CV trains and tests five times on different parts of the data and averages, which is a more reliable estimate ([[model-cv]], [[model-choose-k]]).
+note: **A tie goes to the first:** `sort_values` keeps the first of equal values, and an odd `k` avoids ties in two-class voting ([[model-choose-k]]).
+note: KNN uses distances, so a feature measured on a large scale (tempo, loudness) can dominate one measured between 0 and 1. The lab leaves the features unscaled; scaling inside a pipeline is the usual refinement ([[model-pipeline]]).
+note: **About the data on this page.** The lab file is not available when this site is built, so the code here runs on a stand-in `music.csv` with the same columns. The values are made up, so the best k and the best subset on your file may be different. Use the method, not these numbers.
+mistake: Choosing `k` by the accuracy on **one** test split -> luck decides; use the cross-validated mean.
+mistake: `mean_accuracies = {}` created **inside** the loop -> earlier k values are lost.
+mistake: `range(2, 10)` -> stops at 9; to include 10 use `range(2, 11)`.
+mistake: `data["rhythm_mood"]` -> `KeyError`; select with the **list** of columns: `data[features]`.
+mistake: Quoting the best-k accuracy as the final accuracy -> slightly optimistic, because k was chosen on the same data ([[model-overfit]]).
+see: model-cv, model-choose-k, model-feature-subsets, model-knn, model-pipeline, plot-style-arguments, sort-idxmax, fs-lab-music-knn-evaluate
+
+=== model-confusion-plot | Plot a confusion matrix: ConfusionMatrixDisplay with class labels and a colour map
+topic: model
+sub: Evaluation
+data: none
+level: Essential
+tags: confusion matrix plot, ConfusionMatrixDisplay, from_predictions, display_labels, disp.plot, cmap Oranges Blues, draw the confusion matrix, label the confusion matrix with class names, visualise errors of classifier, heatmap of confusion matrix, normalize confusion matrix, lab 7
+ask: Use a confusion matrix to illustrate where the errors lie; How do I draw a confusion matrix with the class names on it?
+plain: `confusion_matrix(true, predicted)` returns just numbers. Wrap them in `ConfusionMatrixDisplay(confusion_matrix=cm, display_labels=model.classes_)` to put the class names on the rows and columns, then `.plot(cmap=...)` to draw it.
+```python
+import pandas as pd
+import matplotlib.pyplot as plt
+from sklearn.model_selection import train_test_split
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.metrics import confusion_matrix, ConfusionMatrixDisplay
+
+df = pd.read_csv("music.csv").drop(["artist_name", "track_name"], axis=1)
+target, data = df["genre"], df.drop("genre", axis=1)
+X_train, X_test, y_train, y_test = train_test_split(data, target, test_size=0.4, random_state=1)
+
+knn = KNeighborsClassifier(n_neighbors=1).fit(X_train, y_train)
+predicted = knn.predict(X_test)
+
+cm = confusion_matrix(y_test, predicted)                 # a 2x2 array of counts
+print(knn.classes_)                                      # the order of the rows and columns
+print(cm)
+
+disp = ConfusionMatrixDisplay(confusion_matrix=cm, display_labels=knn.classes_)
+disp.plot(cmap="Oranges")                                # other colour maps: "Blues", "Greens", "viridis"
+plt.show()
+```
+step: The one-line version
+```python
+ConfusionMatrixDisplay.from_predictions(y_test, predicted, cmap="Blues")      # computes the matrix and labels it for you
+plt.show()
+```
+step: As percentages of each true class (rows add to 1)
+```python
+ConfusionMatrixDisplay.from_predictions(y_test, predicted, normalize="true", cmap="Blues", values_format=".2f")
+plt.show()
+```
+note: **How to read it:** each **row** is a true class, each **column** a predicted class; the diagonal holds the correct predictions and everything else is an error. Say which class is confused with which ([[model-confusion]]).
+note: The class order is `model.classes_` (alphabetical), so label with that, not with a list you typed ([[model-classes-order]]).
+mistake: Typing `display_labels=["Rock", "Pop"]` in the wrong order -> the labels are swapped; use `knn.classes_`.
+mistake: Forgetting `plt.show()` -> a plot may not appear in a script.
+mistake: Reading the columns as the true classes -> they are the **predicted** ones; the rows are the true classes.
+see: model-confusion, model-prf, model-classes-order, model-accuracy, fs-lab-music-knn-evaluate
+
+=== model-feature-subsets | Compare subsets of features with cross-validation (a dictionary of column lists)
+topic: model
+sub: Evaluation
+data: none
+level: Essential
+tags: feature subsets, compare feature sets, which features work best, remove noisy features, select columns for a model, dictionary of lists of columns, loop over dict items, cross_val_score on a subset, feature selection by hand, best subset of features, max of dictionary by value, lab 7
+ask: Which subset of features gives the highest accuracy?; Does removing some features improve classification?
+plain: Sometimes a model does better with **fewer, relevant features** because noisy or misleading ones add errors. To test that, put each candidate feature list in a **dictionary**, loop over it, score every subset with cross-validation, and compare the mean accuracies.
+```python
+import pandas as pd
+from sklearn.model_selection import cross_val_score
+from sklearn.neighbors import KNeighborsClassifier
+
+df = pd.read_csv("music.csv").drop(["artist_name", "track_name"], axis=1)
+target, data = df["genre"], df.drop("genre", axis=1)
+
+feature_subsets = {
+    "rhythm_mood": ["danceability", "energy", "tempo", "valence"],
+    "acoustic_vocal": ["acousticness", "instrumentalness", "liveness", "speechiness"],
+    "all_features": list(data.columns),                      # the baseline: use everything
+}
+
+results = {}
+for name, features in feature_subsets.items():               # .items() gives (key, value) pairs
+    scores = cross_val_score(KNeighborsClassifier(n_neighbors=5), data[features], target, cv=5, scoring="accuracy")
+    results[name] = scores.mean()
+    print(f"{name:<16} {len(features)} features   accuracy = {results[name]:.3f}")
+```
+step: Pick the best subset
+```python
+best = max(results, key=results.get)                         # the key with the largest value
+print("Best subset:", best)
+print(pd.Series(results).sort_values(ascending=False).round(3))
+```
+step: Which single features are most useful? (the same idea with one feature at a time)
+```python
+single = {col: cross_val_score(KNeighborsClassifier(n_neighbors=5), data[[col]], target, cv=5).mean() for col in data.columns}
+print(pd.Series(single).sort_values(ascending=False).round(3).head(4))
+```
+note: Always include the **all-features baseline** so you can say whether removing features helped.
+note: Choosing a subset by looking at cross-validation scores uses the data twice (once to choose, once to evaluate), so the winning score is a little optimistic; a separate held-out test set gives an honest number ([[model-overfit]]).
+mistake: `data[features]` with a **string** -> a Series, not a table; the argument must be a list of names.
+mistake: Comparing subsets with a single train/test split -> the ranking can change with the split; use cross-validation ([[model-cv]]).
+see: model-cv, model-knn, model-choose-k, model-compare, py-dicts, fs-lab-music-choose-k-subsets
+
+=== fs-lab-social-vectorise | Full solution: read a tab-separated file of social media posts, check the class counts and build a document-term matrix without removing stop words
+topic: fullsol
+sub: Lab tasks: text
+data: none
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, lab 8, lab8, social-media.tsv, social media posts, language detection, english or non-english, read_csv sep tab, set_index ID, tsv file, target column, value_counts, CountVectorizer, min_df=10, stop_words None, do not remove stop words, document-term matrix, X.shape, vocabulary size, get_feature_names_out, sparse matrix, vectorise documents
+ask: Read the social media dataset from the TSV file with a unique identifier; Check the number of posts in each class; Create a vector representation of the documents; Check the size of the vocabulary
+plain: **Question.** Read `social-media.tsv` (tab-separated) into a DataFrame indexed by the post `ID`. The target is the `English` column (1 = English, 0 = another language): count the posts in each class. Build a document-term matrix with `CountVectorizer`, **without removing stop words**, ignoring terms that appear in fewer than 10 posts. Report the size of the matrix and of the vocabulary.
+plain: **Plan.** `pd.read_csv(file, sep="\t")` reads tab-separated data and `.set_index("ID")` makes the identifier the row label. `CountVectorizer(min_df=10, stop_words=None)` turns each post into a row of word counts; `fit_transform(df["Content"])` returns the sparse matrix `X`. `X.shape` is (posts, terms) and `get_feature_names_out()` lists the terms.
+```python
+import pandas as pd
+
+df = pd.read_csv("social-media.tsv", sep="\t").set_index("ID")
+print(f"Read {len(df)} documents")
+df.head(10)
+```
+step: The target label and the number of posts in each class
+```python
+target = df["English"]
+print(target.value_counts())
+print(target.value_counts(normalize=True).round(3))        # as proportions
+```
+step: Vectorise the posts (no stop-word removal)
+```python
+from sklearn.feature_extraction.text import CountVectorizer
+
+documents = df["Content"]                                  # a Series of strings, one per post
+vectorizer = CountVectorizer(min_df=10, stop_words=None)   # keep only terms that appear in at least 10 posts; keep stop words
+X = vectorizer.fit_transform(documents)
+print(X.shape)                                             # (number of posts, number of terms)
+```
+step: The vocabulary
+```python
+terms = vectorizer.get_feature_names_out()
+print(f"Vocabulary has {len(terms)} distinct terms")
+print(terms[:20])
+```
+step: A look at what X contains
+```python
+print(type(X))                                             # a sparse matrix: only the non-zero counts are stored
+dtm = pd.DataFrame(X.toarray(), columns=terms, index=df.index)
+print(dtm.iloc[:5, :10])                                   # the first 5 posts, 10 terms (small data only!)
+print("Share of cells that are zero:", round(1 - X.nnz / (X.shape[0] * X.shape[1]), 3))
+```
+note: **What to write in the Markdown cell:** "The file contains 640 posts: 375 are English and 265 are not. Using CountVectorizer with min_df=10 and no stop-word removal gives a document-term matrix of 640 posts by 159 terms. We keep stop words on purpose: words like 'the', 'and' or 'de' are very common in one language and rare in another, so they are useful for detecting the language."
+note: **Why not remove stop words here?** Stop-word removal helps when the task is about *topic*. For *language detection* the common function words are the strongest clues ([[text-stopwords]], [[text-language-detection]]).
+note: `min_df=10` drops terms in fewer than 10 documents: rare words and typos add columns but not information ([[text-min-df]]).
+note: **About the data on this page.** The lab file is not available when this site is built, so the code here runs on a stand-in `social-media.tsv` with the same columns. The posts and counts are made up; your own file gives different sizes.
+mistake: `pd.read_csv("social-media.tsv")` without `sep="\t"` -> everything lands in one column.
+mistake: `CountVectorizer(stop_words="english")` on a language-detection task -> deletes the most useful English words.
+mistake: Passing the whole DataFrame to `fit_transform` -> give it the **text column** only.
+mistake: `vectorizer.shape` -> `AttributeError`; the size is `X.shape` of the matrix it returned.
+see: text-countvectorizer, text-min-df, text-stopwords, text-language-detection, text-sparse, load-read-csv, fs-lab-social-knn-cv
+
+=== fs-lab-social-knn-cv | Full solution: KNN language classifier with a 70/30 split (two different splits) and then 5-fold cross-validation with per-fold accuracy
+topic: fullsol
+sub: Lab tasks: text
+data: none
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, lab 8, lab8, social-media.tsv, language detection, knn with 3 neighbours, train test split 70/30, test_size 0.3, accuracy_score, different split different accuracy, random split variation, cross_val_score, 5-fold cross-validation, accuracy for each fold, fold scores as a Series, mean accuracy across folds, text classification
+ask: Train a kNN model with 3 neighbours and evaluate its accuracy with a single train/test split, 70% training and 30% test; Repeat with a different train/test split: did the classifier achieve the same accuracy score as before?; Use 5-fold cross-validation, report the accuracy for each fold and the overall average accuracy across all 5 folds
+plain: **Question.** Train a 3-nearest-neighbour classifier on the post vectors and evaluate its accuracy with a 70/30 train/test split. Repeat with a different random split and say whether the accuracy is the same. Then evaluate with 5-fold cross-validation, report the accuracy of each fold and the mean accuracy.
+plain: **Plan.** Build `X` and `target` as before. `train_test_split(X, target, test_size=0.3)` gives 70% train and 30% test. Fit, predict and `accuracy_score`. A second split with a different seed gives a different accuracy. `cross_val_score(model, X, target, cv=5, scoring="accuracy")` returns five accuracies: label them with a Series.
+```python
+import pandas as pd
+from sklearn.feature_extraction.text import CountVectorizer
+from sklearn.model_selection import train_test_split, cross_val_score
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.metrics import accuracy_score
+
+df = pd.read_csv("social-media.tsv", sep="\t").set_index("ID")
+target = df["English"]
+X = CountVectorizer(min_df=10, stop_words=None).fit_transform(df["Content"])
+
+# test_size=0.3 means 30% of the posts go to the test set (random_state fixed here so the page always shows the same numbers)
+data_train, data_test, target_train, target_test = train_test_split(X, target, test_size=0.3, random_state=1)
+print(f"Training set has {data_train.shape[0]} posts")
+print(f"Test set has {data_test.shape[0]} posts")
+```
+step: Train a 3-nearest-neighbour model and evaluate it on the test set
+```python
+model = KNeighborsClassifier(n_neighbors=3)
+model.fit(data_train, target_train)
+predicted = model.predict(data_test)
+print(predicted[:10])
+print(f"Accuracy = {accuracy_score(target_test, predicted):.4f}")
+```
+step: Repeat with a different random split
+```python
+data_train, data_test, target_train, target_test = train_test_split(X, target, test_size=0.3, random_state=2)
+model = KNeighborsClassifier(n_neighbors=3)
+model.fit(data_train, target_train)
+predicted = model.predict(data_test)
+print(f"Accuracy = {accuracy_score(target_test, predicted):.4f}")
+```
+step: 5-fold cross-validation: the accuracy of each fold and the mean
+```python
+model = KNeighborsClassifier(n_neighbors=3)
+acc_scores = cross_val_score(model, X, target, cv=5, scoring="accuracy")      # works on the sparse matrix directly
+
+labels = [f"Fold {i}" for i in range(1, len(acc_scores) + 1)]
+s_acc = pd.Series(acc_scores, index=labels)                                   # a labelled Series: easy to read
+print(s_acc.round(4))
+print(f"Mean accuracy: {s_acc.mean():.4f}")
+```
+note: **What to write in the Markdown cell:** "Splitting 70/30 (448 training and 192 test posts) and using 3 neighbours gave an accuracy of 0.885. A second random split gave 0.880: close, but not the same, because each split puts different posts in the test set. Cross-validation removes this dependence: the five fold accuracies range from 0.844 to 0.906, with a mean of 0.870, which is a more reliable estimate of performance." (Without `random_state`, the single-split numbers change every time you run the cell. That is the point of the question.)
+note: Each fold accuracy is the share of correct predictions in the 1/5 of the data held out in that fold; the mean averages them ([[model-cv]]).
+note: **About the data on this page.** The lab file is not available when this site is built, so the code here runs on a stand-in `social-media.tsv`. The posts are made up: your accuracy will differ.
+mistake: Expecting two random splits to give the same accuracy -> they will not; set `random_state` only if you need repeatable results.
+mistake: Fitting the `CountVectorizer` separately inside each split -> a different vocabulary each time; for the lab, vectorise once, as above ([[text-fit-vs-transform]] has the careful version).
+mistake: Reporting the best of several splits -> an over-optimistic number; report the cross-validated mean.
+mistake: `cv=5` on a target that is sorted by class -> non-shuffled folds can be unbalanced; for classifiers scikit-learn stratifies the folds by default.
+see: model-split, model-cv, model-knn, model-accuracy, text-classify, text-language-detection, text-fit-vs-transform, fs-lab-social-vectorise
+
+=== text-language-detection | Language detection as text classification: keep the stop words, vectorise, train KNN and predict a new post
+topic: text
+sub: Classification
+data: none
+level: Essential
+tags: language detection, detect the language of a text, english or not english, classify posts by language, stop words useful, do not remove stop words, language identification with bag of words, text classification with labels 0 and 1, predict language of new post, code switching, short social media posts, lab 8
+ask: How can I classify posts as English or non-English?; Why shouldn't I remove stop words for language detection?
+plain: Language detection is an ordinary **text classification** problem: the label is the language and the features are word counts. The twist is that **stop words are the best clues**: words such as *the*, *and*, *is* are frequent in English and nearly absent in other languages, so removing them throws away the signal. Use `stop_words=None` (the default).
+```python
+import pandas as pd
+from sklearn.feature_extraction.text import CountVectorizer
+from sklearn.neighbors import KNeighborsClassifier
+
+posts = ["the weather is nice today", "i love this song and the video",
+         "what a day it is", "this is the best coffee in town",
+         "el tiempo es muy bonito hoy", "me gusta mucho esta cancion",
+         "que dia tan largo es hoy", "este cafe es el mejor de la ciudad"]
+english = [1, 1, 1, 1, 0, 0, 0, 0]                     # 1 = English, 0 = another language
+
+vectorizer = CountVectorizer(stop_words=None)           # keep "the", "is", "el", "es" ...
+X = vectorizer.fit_transform(posts)
+print(X.shape)
+
+model = KNeighborsClassifier(n_neighbors=3).fit(X, english)
+```
+step: Predict the language of new posts (use transform, not fit_transform)
+```python
+new_posts = ["the music is the best", "el cafe es muy bueno"]
+print(model.predict(vectorizer.transform(new_posts)))      # [1 0]: English, not English
+```
+step: Which words does the vectoriser use? (stop words stay in)
+```python
+print(sorted(vectorizer.get_feature_names_out()))
+print(sorted(CountVectorizer(stop_words="english").fit(posts).get_feature_names_out()))    # what you would lose with stop-word removal
+```
+note: For real posts, the usual refinements are a tokenizer that handles mentions and hashtags, and **character n-grams** (`analyzer="char_wb", ngram_range=(1, 3)`), which work well for languages and short texts ([[text-ngrams]]).
+note: Posts that mix languages (code-switching) are the hard cases: expect more errors there ([[model-confusion]]).
+mistake: `stop_words="english"` -> the English function words disappear, and only the rarer words are left to tell the languages apart.
+mistake: `vectorizer.fit_transform(new_posts)` for prediction -> a new vocabulary that does not match the model's columns; use `transform` ([[text-fit-vs-transform]]).
+see: text-stopwords, text-classify, text-classify-new, text-countvectorizer, text-ngrams, fs-lab-social-vectorise, fs-lab-social-knn-cv
+
+=== fs-lab-stocks-load-select | Full solution: load two stock-price CSVs with day/month/year dates, check the date range, extract 2021 closing prices and combine them into one DataFrame
+topic: fullsol
+sub: Lab tasks: time series
+data: none
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, lab 9, lab9, stock-meta.csv, stock-amazon.csv, stock prices, meta and amazon, load csv with dates, index_col date, parse_dates, date_format, day month year, dd/mm/yyyy, dayfirst, time range of the data, index min max, .date(), extract one year, loc 2021, close prices, two series, combine two series into a dataframe, dictionary of series, datetimeindex, display float format
+ask: Load the stock price CSV files with dates stored in day/month/year format; Check the time range covered by the data; Extract only the close prices for 2021; Create a DataFrame with one column for each stock
+plain: **Question.** Load `stock-meta.csv` and `stock-amazon.csv` (dates are day/month/year). Check the time range of each. Extract the **close** price for the year 2021 from each, giving two Series. Combine them into one DataFrame with a column for each company.
+plain: **Plan.** `read_csv(file, index_col="date", parse_dates=True, date_format="%d/%m/%Y")` reads the date column as real dates and makes it the index. `index.min()` and `index.max()` give the first and last dates. `df.loc["2021"]` selects every row in 2021 (partial date string on a DatetimeIndex) and `["close"]` picks the column. `pd.DataFrame({"Meta": s1, "Amazon": s2})` lines the two Series up by date.
+```python
+import pandas as pd
+from datetime import datetime
+pd.options.display.float_format = "{:,.2f}".format          # show every float with 2 decimals and thousands separators
+
+df_meta = pd.read_csv("stock-meta.csv", index_col="date", parse_dates=True, date_format="%d/%m/%Y")
+print(f"Read {df_meta.shape[0]} observations for Meta")
+print(df_meta.head())
+
+df_amazon = pd.read_csv("stock-amazon.csv", index_col="date", parse_dates=True, date_format="%d/%m/%Y")
+print(f"Read {df_amazon.shape[0]} observations for Amazon")
+print(df_amazon.head())
+print(df_meta.index.dtype)                                   # datetime64: the dates were parsed
+```
+step: The time range covered by each data set
+```python
+start_meta, end_meta = df_meta.index.min(), df_meta.index.max()
+print(f"Meta date range: {start_meta.date()} to {end_meta.date()}")       # .date() drops the time part
+
+start_amazon, end_amazon = df_amazon.index.min(), df_amazon.index.max()
+print(f"Amazon date range: {start_amazon.date()} to {end_amazon.date()}")
+```
+step: The closing prices for 2021
+```python
+meta_2021 = df_meta.loc["2021"]["close"]                     # rows of 2021, then the close column
+print(f"Extracted {meta_2021.shape[0]} observations from 2021 for Meta")
+print(meta_2021.head())
+
+amazon_2021 = df_amazon.loc["2021"]["close"]
+print(f"Extracted {amazon_2021.shape[0]} observations from 2021 for Amazon")
+print(amazon_2021.head())
+print(type(meta_2021))                                       # a Series
+```
+step: One DataFrame with a column for each company
+```python
+df_combined = pd.DataFrame({
+    "Meta": meta_2021,                                       # the dictionary keys become the column names
+    "Amazon": amazon_2021,
+})
+print(df_combined.head())
+print(df_combined.shape, df_combined.isna().sum().sum(), "missing values")
+```
+note: **What to write in the Markdown cell:** "Both files cover the same period, from 2 January 2019 to 29 December 2023, with 1,251 trading days each. In 2021 there are 249 observations for each stock. The combined DataFrame has one row per trading day and two columns, Meta and Amazon, aligned on the date."
+note: The two Series are matched on their **index** (the dates), not on position, so the DataFrame lines up even if one stock traded on a day the other did not (a missing day appears as NaN) ([[merge-series-by-date]]).
+note: `df.loc["2021"]["close"]` and `df.loc["2021", "close"]` give the same Series; the second makes one lookup instead of two ([[time-select-year-column]], [[time-select-dates]]).
+note: **About the data on this page.** The lab files are not available when this site is built, so the code here runs on stand-in `stock-meta.csv` and `stock-amazon.csv` with the same columns (date, open, high, low, close, volume). The prices are made up; yours will differ.
+mistake: `parse_dates=True` **without** `date_format` on day/month/year data -> pandas guesses; 03/04/2021 may become 4 March. Say the format: `date_format="%d/%m/%Y"` ([[time-parse-formats]]).
+mistake: `df.loc["2021"]` -> `KeyError` if the index is **not** a `DatetimeIndex` (dates left as text, or not set as the index).
+mistake: `df_meta["2021"]` -> selects a **column** named 2021; use `.loc["2021"]`.
+mistake: `pd.DataFrame([meta_2021, amazon_2021])` -> the Series go in the **rows**; use a dictionary, or `pd.concat([...], axis=1)`.
+see: time-read-parse-dates, time-select-year-column, time-data-range, time-select-dates, merge-series-by-date, look-float-format, fs-lab-stocks-rolling-monthly
+
+=== fs-lab-stocks-rolling-monthly | Full solution: plot a 7-day rolling mean of two stocks and resample the daily prices to monthly averages
+topic: fullsol
+sub: Lab tasks: time series
+data: none
+level: Essential
+kind: fullsol
+tags: full solution, complete solution, model answer, worked solution, step by step answer, lab 9, lab9, stock prices, meta and amazon, rolling mean, rolling(7).mean, 7-day moving average, smooth the series, plot two lines, zorder, plt.grid axis y, resample monthly, resample ME, monthly average, monthly time series, downsample, day frequency to month frequency, plot the monthly series, trend of share price
+ask: Plot the closing prices using a 7-day rolling mean; Resample the DataFrame to monthly time windows and plot the monthly series
+plain: **Question.** Using the combined 2021 closing prices of Meta and Amazon, plot the 7-day rolling mean. Then resample the data to monthly windows (averaging the prices in each month) and plot the monthly series.
+plain: **Plan.** `df.rolling(7).mean()` replaces each value by the mean of itself and the previous 6 rows (the first 6 rows are NaN). `df.resample("ME").mean()` groups the rows by calendar month (`"ME"` = month end) and averages each group. Plot each with `.plot()`; both columns are drawn on the same axes.
+```python
+import pandas as pd
+import matplotlib.pyplot as plt
+
+df_meta = pd.read_csv("stock-meta.csv", index_col="date", parse_dates=True, date_format="%d/%m/%Y")
+df_amazon = pd.read_csv("stock-amazon.csv", index_col="date", parse_dates=True, date_format="%d/%m/%Y")
+df_combined = pd.DataFrame({"Meta": df_meta.loc["2021"]["close"], "Amazon": df_amazon.loc["2021"]["close"]})
+
+df_rm = df_combined.rolling(7).mean()                       # mean of the last 7 trading days
+print(df_rm.head(8))                                        # the first 6 rows are NaN: not enough earlier days yet
+```
+step: Plot the 7-day rolling mean
+```python
+p = df_rm.plot(figsize=(11, 5.5), fontsize=12, zorder=3)    # zorder=3: the lines sit above the grid
+plt.xlabel("Date", fontsize=12)
+plt.title("7-Day Rolling Mean of Stock Prices", fontsize=12)
+plt.ylabel("Close Price ($)", fontsize=12)
+plt.grid(axis="y")                                          # horizontal grid lines only
+plt.show()
+```
+step: Resample to monthly averages
+```python
+df_monthly = df_combined.resample("ME").mean()             # "ME" = month end: one row per month, the average of that month
+print(df_monthly.round(2).head(4))
+print(len(df_monthly), "months")
+```
+step: Plot the monthly series
+```python
+p = df_monthly.plot(figsize=(11, 5.5), fontsize=12, lw=2, zorder=3)
+plt.title("Monthly Average Stock Prices", fontsize=12)
+plt.xlabel("Month", fontsize=12)
+plt.ylabel("Close Price ($)", fontsize=12)
+plt.grid(axis="y")
+plt.show()
+```
+step: The two stocks sit on very different price scales: compare them relative to their starting price
+```python
+indexed = df_monthly / df_monthly.iloc[0] * 100            # first month = 100
+indexed.plot(figsize=(11, 5), lw=2)
+plt.ylabel("Price (first month = 100)")
+plt.grid(axis="y")
+plt.show()
+```
+note: **What to write in the Markdown cell:** "The 7-day rolling mean smooths out the day-to-day noise, leaving the short-term trend. Meta's price is far higher than Amazon's and moves over a much wider range during the year. The monthly averages show the longer-term pattern even more clearly: Meta's monthly average rises from about 369 in January to about 523 in December (with a dip to about 327 in April and a jump in August), while Amazon stays within a narrow range of roughly 43 to 51." (Use your own plot for the description: in the lab data the two stocks behave differently.)
+note: **Rolling vs resample:** a rolling mean keeps **one value per day** (each averaged with the days before); resampling **shrinks** the series to one value per month ([[time-rolling]], [[time-resample]]).
+note: Pandas 2.2+ names the month-end frequency `"ME"`; older versions used `"M"` ([[time-freq-aliases]]).
+note: **About the data on this page.** The lab files are not available when this site is built, so the code here runs on stand-in price files. The prices are made up; yours will differ.
+mistake: `rolling(7)` -> counts **rows**, not calendar days: with weekends missing, 7 rows is about a week and a half.
+mistake: `resample("M")` on recent pandas -> a deprecation warning or an error; use `"ME"`.
+mistake: `resample` on a table whose index is not a DatetimeIndex -> `TypeError: Only valid with DatetimeIndex`.
+mistake: Plotting two stocks of very different prices on one axis -> the smaller one looks "flat"; compare changes, not levels.
+see: time-rolling, time-rolling-plot, time-resample, time-freq-aliases, time-plot-multi, plot-style-arguments, time-compare-two, fs-lab-stocks-load-select
+
+=== time-select-year-column | Select one year (or month) of a time series and then one column: .loc["2021"]["close"] and .loc["2021", "close"]
+topic: time
+sub: Selecting by date
+data: none
+level: Essential
+tags: select one year, extract 2021 close prices, loc 2021, partial date string, select rows of a year, select a month, loc year then column, close column for a year, year slice of a time series, datetimeindex partial string, slice between two dates, lab 9
+ask: Extract only the close stock prices for the year 2021; How do I select all the rows of one year?
+plain: When the index is a `DatetimeIndex`, a **partial date string** selects everything inside that period: `"2021"` is the whole year, `"2021-03"` is March 2021. Put it in `.loc`, then pick the column. Two equivalent forms: `df.loc["2021"]["close"]` (two steps) and `df.loc["2021", "close"]` (one step).
+```python
+import pandas as pd
+
+df = pd.read_csv("stock-meta.csv", index_col="date", parse_dates=True, date_format="%d/%m/%Y")
+print(type(df.index).__name__)                     # DatetimeIndex: partial strings work
+
+close_2021 = df.loc["2021"]["close"]               # rows first, then the column
+same = df.loc["2021", "close"]                     # rows and column in one go
+print(close_2021.equals(same), len(close_2021))
+print(close_2021.head(3))
+```
+step: One month, and a range of dates
+```python
+print(df.loc["2021-03", "close"].head(3))                         # March 2021
+print(df.loc["2021-03":"2021-05", "close"].shape[0], "rows")      # March to May: both ends included, whole months
+print(df.loc["2021-06-01":"2021-06-10", "close"])                 # a range of days
+```
+step: Count, summarise or plot the selected year
+```python
+print(close_2021.shape[0], "observations;", "mean =", round(close_2021.mean(), 2))
+print(close_2021.agg(["min", "max"]))
+```
+note: In a **slice** `"2021-03":"2021-05"`, both ends are included and a month means the whole month. This is different from a normal list slice ([[time-select-dates]]).
+note: A **single** date string such as `df.loc["2021-03-15"]` selects that day, and a missing day raises `KeyError` (use `df.loc["2021-03-13":"2021-03-14"]`, a slice, which gives an empty result instead).
+mistake: `df["2021"]` -> selects a **column**; use `.loc["2021"]`.
+mistake: Index is text, not dates -> `KeyError: '2021'`; `parse_dates` when loading, or `pd.to_datetime` ([[time-read-parse-dates]]).
+mistake: `df.loc[2021]` (a number) -> not the year; use the string `"2021"`.
+see: time-select-dates, time-set-index, time-read-parse-dates, time-before-after, time-data-range, fs-lab-stocks-load-select
+
+=== look-float-format | Show fewer decimals in every table: pd.options.display.float_format
+topic: look
+sub: Inspect
+data: none
+level: Essential
+tags: float_format, display options, pd.options.display.float_format, set_option, number of decimals in output, thousands separator, show two decimals, round the display, stop scientific notation, format output of dataframe, display.precision, lab 9
+ask: How do I show 2 decimal places everywhere?; How do I stop numbers appearing in scientific notation?
+plain: `pd.options.display.float_format` tells pandas how to **print** every float in every table from then on. It changes the display only, not the stored numbers.
+```python
+import pandas as pd
+import numpy as np
+
+df = pd.DataFrame({"price": [1234.5678, 0.5, 99999.1234], "share": [0.123456, 0.5, 0.987654]})
+print(df)                                                    # default: up to 6 decimals
+
+pd.options.display.float_format = "{:,.2f}".format          # 2 decimals, thousands separator
+print(df)
+```
+step: Other formats
+```python
+pd.options.display.float_format = "{:.1%}".format          # as percentages
+print(df[["share"]])
+pd.options.display.float_format = "{:.3e}".format          # scientific notation, on purpose
+print(df[["price"]])
+```
+step: Switch back to the default
+```python
+pd.reset_option("display.float_format")
+print(df)
+```
+note: It affects only how floats are **shown** (and a `{:,.2f}` format also applies to a column of whole numbers stored as floats). Underlying values keep full precision: `df["price"].iloc[0]` is still `1234.5678`.
+note: For one table only, use `df.round(2)` or `df.style.format("{:.2f}")` ([[look-display]]).
+mistake: `float_format = "{:.2f}"` without `.format` -> a string, not a function: `TypeError`.
+mistake: Forgetting that the setting stays on for the **whole session** -> later tables are rounded too; reset it when you need full precision.
+see: look-display, stats-describe-explained, py-fstrings, fs-lab-stocks-load-select

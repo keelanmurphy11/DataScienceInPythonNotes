@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<contacts>
+  <contact>
+    <name>
+      Aoife Byrne
+    </name>
+    <email>aoife.byrne@example.org</email>
+    <phone>+353 1 555 0101</phone>
+  </contact>
+  <contact>
+    <name>
+      Conor Walsh
+    </name>
+    <email>conor.walsh@example.org</email>
+    <phone>+353 21 555 0102</phone>
+  </contact>
+  <contact>
+    <name>
+      Siobhan Doyle
+    </name>
+    <email>siobhan.doyle@example.org</email>
+    <phone>+353 91 555 0103</phone>
+  </contact>
+  <contact>
+    <name>
+      Liam Kavanagh
+    </name>
+    <email>liam.k@example.org</email>
+  </contact>
+  <contact>
+    <name>
+      Niamh Ryan
+    </name>
+    <email>niamh.ryan@example.org</email>
+    <phone>+353 1 555 0105</phone>
+  </contact>
+  <contact>
+    <name>
+      Fionn Murray
+    </name>
+    <email>fionn.murray@example.org</email>
+    <phone>+353 87 555 0106</phone>
+  </contact>
+</contacts>

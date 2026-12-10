@@ -194,7 +194,7 @@
       });
       for (var i in best) { scores[i] = (scores[i] || 0) + best[i]; matched[i] = (matched[i] || 0) + tw[ti]; }
     });
-    var qn = Math.max(tw.reduce(function (a, b) { return a + b; }, 0), 1), qt = " " + toks(raw).join(" ") + " ", wantSet = fsMode || /\b(set|sets|exercise|project|practice|walkthrough|walk|task|session|mock|exam|solution|solutions)\b/i.test(raw), lq = raw.toLowerCase().replace(/[^a-z0-9_ ]+/g, " ").replace(/\s+/g, " ").trim();
+    var qn = Math.max(tw.reduce(function (a, b) { return a + b; }, 0), 1), qt = " " + toks(raw).join(" ") + " ", wantSet = fsMode || /\b(set|sets|exercise|project|practice|walkthrough|walk|task|session|mock|exam|solution|solutions|lab|labs)\b/i.test(raw), lq = raw.toLowerCase().replace(/[^a-z0-9_ ]+/g, " ").replace(/\s+/g, " ").trim();
     var errCls = (raw.match(/[A-Za-z]+(?:Error|Warning|Exception)/g) || []).map(function (x) { return x.toLowerCase(); });
     var errIntent = errCls.length > 0 || /error|warn|exception|traceback|fail|wrong|not work|\bnot\b|n't|not found|not defined|not exist|doesn|does not|do not|did not|isn't|isnt|won't|wont|can't|cant|cannot|unexpected|invalid|why|fix|mismatch|no attribute|has no|bug|broken|crash|stuck|problem|issue|mistake|missing 1|argument|unhashable|disappear/i.test(raw);
     var list = [];
@@ -221,7 +221,8 @@
       }
       if (AGG[e.id] && qn >= 2 && !/sample|whole|everything|all the|map|coverage|overview|recipe|paper|template/i.test(raw)) s *= 0.72;   /* overview pages should not beat the one specific recipe */
       if (e.id.indexOf("which-") === 0 && qn >= 2) s *= 0.86;   /* the "which one do I need?" guides are broad: specific recipes win near-ties */
-      if ((e.kind === "walkthrough" || e.kind === "fullsol") && !wantSet) s *= 0.35;   /* worked practice solutions rank below the recipes unless asked for */
+      if ((e.kind === "walkthrough" || e.kind === "fullsol") && !wantSet) s *= (e.id.indexOf("fs-lab-") === 0 ? 0.5 : 0.35);   /* lab tasks are phrased exactly like their solutions: damp them much less */
+      //   /* worked practice solutions rank below the recipes unless asked for */
       if (e.pr) s *= 1.15;                                    /* the most commonly needed recipes win near-ties */
       if (e.tp === "err" && !errIntent) s *= 0.8;             /* error pages only lead when the query sounds like a problem */
       if (e.id === lq.replace(/ /g, "-")) s += 60;

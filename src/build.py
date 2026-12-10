@@ -23,7 +23,9 @@ from pygments.formatters import HtmlFormatter
 # ---------------------------------------------------------------- topics
 SUB_ORDER = {
     "fullsol": ["Car sales task: all parts", "Counting", "Clean and prepare", "Groups and tables", "Plots", "Dates and time series",
-                "Models", "Text", "Python and file formats"],
+                "Models", "Text", "Python and file formats",
+                "Lab tasks: files and plain Python", "Lab tasks: tables and groups", "Lab tasks: plots", "Lab tasks: models",
+                "Lab tasks: text", "Lab tasks: time series"],
     "time": ["Start here", "Dates basics", "Formats and parsing", "Date parts and arithmetic", "Time zones and calendars",
              "Selecting by date", "Grouping by time", "Resampling", "Rolling and changes", "Reading time series",
              "Analysis with dates", "Stationarity and exploring", "Prediction with dates", "Plotting time series", "Use cases"],
@@ -226,12 +228,27 @@ FIXTURE_FILES = {
     "rainfall.csv": "rainfall.csv",
     "births.csv": "births.csv",
     "airline.csv": "airline.csv",
+    # stand-ins for the lab files (src/make_lab_data.py): same names and columns as the lab files, plausible but not identical numbers
+    "europe.json": "lab_europe.json",
+    "contacts.xml": "lab_contacts.xml",
+    "restaurants.csv": "lab_restaurants.csv",
+    "olympics2024.csv": "lab_olympics2024.csv",
+    "triathlon.csv": "lab_triathlon.csv",
+    "triathlon_clean.csv": "lab_triathlon_clean.csv",
+    "happiness2024.csv": "lab_happiness2024.csv",
+    "music.csv": "lab_music.csv",
+    "social-media.tsv": "lab_social_media.tsv",
+    "stock-meta.csv": "lab_stock_meta.csv",
+    "stock-amazon.csv": "lab_stock_amazon.csv",
 }
 # data: <kind> in a content file loads df from one of these files (read_csv, no parsing)
 FILE_KINDS = {"world": "world_data.csv", "penguins": "penguins.csv", "tips": "tips.csv", "startup": "startup.csv",
               "names": "names.csv", "rain": "rainfall.csv", "births": "births.csv", "airline": "airline.csv"}
 URL_MAP = {"http://mlg.ucd.ie/modules/python/sample/cars.tsv": "cars_sample.tsv",
            "https://mlg.ucd.ie/modules/python/sample/cars.tsv": "cars_sample.tsv"}
+for _n in ("europe.json", "contacts.xml", "triathlon.csv", "triathlon_clean.csv", "happiness2024.csv"):    # lab files (stand-in copies)
+    for _scheme in ("http", "https"):
+        URL_MAP[f"{_scheme}://mlg.ucd.ie/modules/python/{_n}"] = _n
 _mods = {}
 
 
@@ -256,6 +273,15 @@ def mods():
                 path = URL_MAP[path]
             return orig(path, *a, **k)
         pd.read_csv = read_csv
+        # urllib.request.urlopen on a course URL reads the stand-in copy instead (lab 1 downloads a JSON and an XML file)
+        import urllib.request as _ur
+        _orig_urlopen = _ur.urlopen
+
+        def urlopen(url, *a, **k):
+            if isinstance(url, str) and url in URL_MAP:
+                return io.BytesIO(open(URL_MAP[url], "rb").read())
+            return _orig_urlopen(url, *a, **k)
+        _ur.urlopen = urlopen
         _mods.update(pd=pd, np=np, plt=plt)
     return _mods
 
@@ -264,6 +290,7 @@ def make_ns(kind):
     m = mods()
     pd, np, plt = m["pd"], m["np"], m["plt"]
     ns = {"pd": pd, "np": np, "plt": plt, "__name__": "__main__"}
+    pd.reset_option("display.float_format")   # an entry that sets display.float_format must not change the next entry's output
     if kind == "raw":
         ns["df"] = pd.read_csv("cars.tsv", sep="\t")
     elif kind == "clean":
